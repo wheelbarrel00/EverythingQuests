@@ -481,16 +481,9 @@ end
 
 local function questBelongsToChain(chain, questID)
     if not (chain and chain.items and questID) then return false end
+    local Database = ns:GetSubsystem("ChainGuideDatabase")
     for i = 1, #chain.items do
-        local raw = chain.items[i]
-        if raw and raw.type ~= "chain" then
-            if raw.id == questID then return true end
-            if raw.variations then
-                for j = 1, #raw.variations do
-                    if raw.variations[j].id == questID then return true end
-                end
-            end
-        end
+        if Database:ItemHasQuest(chain.items[i], questID) then return true end
     end
     return false
 end

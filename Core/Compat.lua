@@ -83,13 +83,68 @@ function Compat.CollectQuestLog(out)
     return out, walk(out, flatRow, reported)
 end
 
+local function surnameSeparator()
+    local consts = _G.Constants and _G.Constants.CharacterNameSeparatorConsts
+    return consts and consts.CHARACTERNAME_SURNAME_SEPARATOR or " "
+end
+
 -- On WoW Forever UnitName("player") answers a surname second and chat senders carry both names, while elsewhere the player has no second part
 function Compat.PlayerFullName()
     local name, surname = UnitName("player")
     if type(surname) ~= "string" or surname == "" then return name end
-    local consts = _G.Constants and _G.Constants.CharacterNameSeparatorConsts
-    local sep = consts and consts.CHARACTERNAME_SURNAME_SEPARATOR or " "
-    return name .. sep .. surname
+    return name .. surnameSeparator() .. surname
+end
+
+-- On WoW Forever names are unique across the region, and GetRealmName has answered "" since about 2026-11-20 (read from saved keys)
+local regional
+function Compat.RegionalNames()
+    if regional ~= nil then return regional end
+    local f = _G.RegionalUniqueNamesEnabled
+    if type(f) ~= "function" then regional = false return false end
+    local ok, on = pcall(f)
+    if ok then regional = on == true end
+    return ok and on == true
+end
+
+-- The key EQ keeps a character's records under, the full name alone where names are regional
+function Compat.CharacterKey()
+    local name = Compat.PlayerFullName() or "?"
+    if Compat.RegionalNames() then return name end
+    local realm = GetRealmName and GetRealmName()
+    if type(realm) ~= "string" or realm == "" then realm = _G.GetNormalizedRealmName and _G.GetNormalizedRealmName() end
+    if type(realm) ~= "string" or realm == "" then realm = "?" end
+    return name .. "-" .. realm
+end
+
+-- Where names are regional no two characters share a full name, so a "Full Name-Realm" key folds into it, and a first-name key is left
+function Compat.RegionalKey(key)
+    if type(key) ~= "string" or not Compat.RegionalNames() then return nil end
+    local name = key:match("^(.-)%-")
+    if not name or name == "" or not name:find(surnameSeparator(), 1, true) then return nil end
+    return name
+end
+
+local firstNameKey, firstNameRead
+-- This character's first-name key from 2.12.0, only where one Chain Guide record under its first name has its class and faction. Read once, before any record moves
+function Compat.FirstNameKey()
+    if firstNameRead then return firstNameKey end
+    firstNameRead = true
+    if not Compat.RegionalNames() then return nil end
+    local first, surname = UnitName("player")
+    if type(first) ~= "string" or first == "" or type(surname) ~= "string" or surname == "" then return nil end
+    local _, class = UnitClass("player")
+    local faction = UnitFactionGroup and UnitFactionGroup("player")
+    local cache = _G.EverythingQuestsChainCache
+    if type(cache) ~= "table" or not class or not faction then return nil end
+    local prefix = first .. "-"
+    for k, v in pairs(cache) do
+        if type(k) == "string" and k:sub(1, #prefix) == prefix and type(v) == "table" and v.completed ~= nil
+           and v.class == class and v.faction == faction then
+            if firstNameKey then firstNameKey = nil return nil end
+            firstNameKey = k
+        end
+    end
+    return firstNameKey
 end
 
 -- True while EQOT runs Blizzard's tracker in place of its window, a choice EQOT fixes at login.

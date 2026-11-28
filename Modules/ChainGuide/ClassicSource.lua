@@ -38,7 +38,7 @@ end
 -- Read on every access, so a title the client caches later replaces the English one
 local NAMED = {
     __index = function(chain, key)
-        if key == "name" then return CS:Title(rawget(chain, "rootID")) end
+        if key == "name" then return CS:Title(rawget(chain, "nameID") or rawget(chain, "rootID")) end
     end,
 }
 
@@ -471,6 +471,47 @@ local function homeRoots(D, items, roots, pars, rank)
     return out
 end
 
+-- Only links to quests in this character's chain, as one the character can never take shows no line
+local function linkKey(set, inComp)
+    local ids = {}
+    for q in pairs(set or EMPTY) do
+        if inComp[q] then ids[#ids + 1] = q end
+    end
+    table.sort(ids)
+    return table.concat(ids, ",")
+end
+
+-- Same-titled breadcrumbs linked to exactly the same quests both ways become one card, kept under the lowest id
+local function groupCrumbs(D, comp, kids, pars)
+    if not D.leads then return comp, nil end
+    local inComp = {}
+    for i = 1, #comp do inComp[comp[i]] = true end
+    local byKey = {}
+    for i = 1, #comp do
+        local q = comp[i]
+        if D.leads[q] then
+            local key = tostring(D.names[q]) .. "|" .. linkKey(kids[q], inComp) .. "|" .. linkKey(pars[q], inComp)
+            local g = byKey[key]
+            if g then g[#g + 1] = q else byKey[key] = { q } end
+        end
+    end
+    local groups, drop
+    for _, g in pairs(byKey) do
+        if #g > 1 then
+            table.sort(g)
+            groups, drop = groups or {}, drop or {}
+            groups[g[1]] = g
+            for j = 2, #g do drop[g[j]] = true end
+        end
+    end
+    if not groups then return comp, nil end
+    local out = {}
+    for i = 1, #comp do
+        if not drop[comp[i]] then out[#out + 1] = comp[i] end
+    end
+    return out, groups
+end
+
 local function zoneName(mapID)
     local QBD = ns:GetSubsystem("QuestBrowserData")
     local name = QBD and QBD.ZoneName and QBD:ZoneName(mapID)
@@ -522,13 +563,16 @@ function CS:Ensure()
     local catRange = {}
     local nChains, nQuests, unplaced, widest = 0, 0, 0, 0
     for i = 1, #comps do
-        local items, roots, width = layout(comps[i], kids, pars, rank)
+        local members, crumbs = groupCrumbs(D, comps[i], kids, pars)
+        local items, roots, width = layout(members, kids, pars, rank)
         -- The flag the retail overlays set, which the view, the map pins, the waypoints and the chain's end already read
         for k = 1, #items do
             if D.leads and D.leads[items[k].id] then items[k].breadcrumb = true end
+            if crumbs then items[k].crumbs = crumbs[items[k].id] end
         end
         table.sort(roots, rank)
-        local mapID = homeMap(D, homeRoots(D, items, roots, pars, rank), items)
+        local home = homeRoots(D, items, roots, pars, rank)
+        local mapID = homeMap(D, home, items)
         if mapID then
             local lo, hi
             for k = 1, #items do
@@ -543,6 +587,8 @@ function CS:Ensure()
             local chain = setmetatable({
                 category        = mapID,
                 rootID          = root,
+                -- A chain that opens with a breadcrumb is named after its first quest that is not one, as homeRoots ranks them
+                nameID          = D.leads and D.leads[root] and home[1] ~= root and home[1] or nil,
                 items           = items,
                 range           = lo and { lo, hi } or nil,
                 _generated      = true,
@@ -550,7 +596,11 @@ function CS:Ensure()
                 _overlayApplied = true,
             }, NAMED)
             Database:RegisterChain(chainID, chain)
-            for k = 1, #items do self.chainOf[items[k].id] = chainID end
+            for k = 1, #items do
+                self.chainOf[items[k].id] = chainID
+                local g = items[k].crumbs
+                for j = 1, g and #g or 0 do self.chainOf[g[j]] = chainID end
+            end
 
             local r = catRange[mapID]
             if not r then r = {}; catRange[mapID] = r end
@@ -648,6 +698,45 @@ function CS:StartPoint(questID)
     local A = avail()
     if not (A and questID) then return nil end
     return pickPoint(_starts, A:StartsFor(questID, _starts))
+end
+
+-- How far up from where you stand a map meets your own maps, so a capital on your continent beats one across the sea
+local function nearness(mapID, here)
+    local depth = 0
+    while mapID and mapID > 0 and depth < MAX_MAP_DEPTH do
+        if here[mapID] then return here[mapID] end
+        local info = C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(mapID)
+        mapID = info and info.parentMapID
+        depth = depth + 1
+    end
+    return nil
+end
+
+-- The breadcrumb a grouped card shows: the one in your log, else one you finished, else one you can take now, nearest you first
+function CS:PickCrumb(crumbs)
+    local A = avail()
+    if not (A and crumbs and crumbs[1]) then return crumbs and crumbs[1] end
+    for i = 1, #crumbs do
+        if A:InLog(crumbs[i]) then return crumbs[i] end
+    end
+    for i = 1, #crumbs do
+        if A:IsCompleted(crumbs[i]) then return crumbs[i] end
+    end
+    local here = playerMaps()
+    local best, bestOpen, bestNear
+    for i = 1, #crumbs do
+        local open = A:Explain(crumbs[i], true) and true or false
+        local d = MAX_MAP_DEPTH + 1
+        local n = A:StartsFor(crumbs[i], _starts) or 0
+        for j = 1, n do
+            local near = nearness(_starts[j].mapID, here)
+            if near and near < d then d = near end
+        end
+        if not best or (open and not bestOpen) or (open == bestOpen and d < bestNear) then
+            best, bestOpen, bestNear = crumbs[i], open, d
+        end
+    end
+    return best or crumbs[1]
 end
 
 -- The same widened packing as the start table, srcID*1e9 + kind*1e8 + coordinates
@@ -875,6 +964,8 @@ local function zoneSet(mapID)
             for i = 1, #chain.items do
                 st.chained = st.chained + 1
                 add(chain.items[i].id)
+                local g = chain.items[i].crumbs
+                for j = 2, g and #g or 0 do add(g[j]) end
             end
         end
     end
@@ -935,8 +1026,10 @@ function CS:NextStep(chain)
     fresh()
     local D = data()
     local best, bestRank
+    local Database = database()
     for i = 1, #items do
         local it = items[i]
+        if it.crumbs and Database then it = Database:GetVariation(it) end
         local s = statusOf(it.id)
         if s == "active" or s == "turnin" then return it end
         -- A breadcrumb you are on is still your next step, but one not taken is optional and never pointed at
@@ -974,7 +1067,7 @@ function CS:FindByName(needle)
 
     for i = 1, #ids do
         local chain = Database.chains[ids[i]]
-        if chain.name:lower():find(needle, 1, true) then return chain.id, chain.rootID end
+        if chain.name:lower():find(needle, 1, true) then return chain.id, chain.nameID or chain.rootID end
     end
     for i = 1, #ids do
         local chain = Database.chains[ids[i]]

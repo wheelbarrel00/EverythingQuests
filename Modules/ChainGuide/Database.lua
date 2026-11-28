@@ -124,16 +124,7 @@ local function chainHasQuest(chain, questID)
     local items = chain.items
     if not items then return false end
     for i = 1, #items do
-        local it = items[i]
-        if it and it.type ~= "chain" then
-            if it.id == questID then return true end
-            local vars = it.variations
-            if vars then
-                for j = 1, #vars do
-                    if vars[j].id == questID then return true end
-                end
-            end
-        end
+        if DBmod:ItemHasQuest(items[i], questID) then return true end
     end
     return false
 end
@@ -154,7 +145,39 @@ function DBmod:PickChainForQuest(questID, followedID)
     return best
 end
 
+-- A generated breadcrumb card stands for every same-titled breadcrumb, and shows the one ClassicSource picks
+local function crumbVariant(item)
+    local CS = ns:GetSubsystem("ChainGuideClassicSource")
+    local id = CS and CS.PickCrumb and CS:PickCrumb(item.crumbs) or item.id
+    if id == item.id then return item end
+    local made = item._as
+    if not made then made = {}; item._as = made end
+    local copy = made[id]
+    if not copy then
+        copy = {}
+        for k, v in pairs(item) do copy[k] = v end
+        copy.id, copy._as = id, nil
+        made[id] = copy
+    end
+    return copy
+end
+
+function DBmod:ItemHasQuest(it, questID)
+    if not (it and questID) or it.type == "chain" then return false end
+    if it.id == questID then return true end
+    local vars = it.variations
+    for j = 1, vars and #vars or 0 do
+        if vars[j].id == questID then return true end
+    end
+    local crumbs = it.crumbs
+    for j = 1, crumbs and #crumbs or 0 do
+        if crumbs[j] == questID then return true end
+    end
+    return false
+end
+
 function DBmod:GetVariation(item, character)
+    if item.crumbs then return crumbVariant(item) end
     if not item.variations then return item end
     character = character or self:CurrentCharacter()
     for i = 1, #item.variations do

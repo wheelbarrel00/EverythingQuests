@@ -10,13 +10,17 @@ end
 local _charKey
 local function charKey()
     if _charKey then return _charKey end
-    _charKey = (ns.Compat.PlayerFullName() or "?") .. "-" .. realmName()
+    _charKey = ns.Compat.CharacterKey()
     return _charKey
 end
+
+local function byTime(a, b) return (tonumber(a.t) or 0) < (tonumber(b.t) or 0) end
 
 local function append(new, old)
     if type(new) ~= "table" or type(old) ~= "table" then return new end
     for i = 1, #old do new[#new + 1] = old[i] end
+    for i = 1, #new do if type(new[i]) ~= "table" then return new end end
+    table.sort(new, byTime)
     return new
 end
 
@@ -40,27 +44,75 @@ local PER_CHARACTER = {
     levels = append,
 }
 
--- Through 2.12.0 a WoW Forever character was keyed by its first name alone, so its records move to the full name
-local function migrateFirstNameKey(sv, backups)
+-- Where a stored key's records belong now, for every character where names are regional, or nil where nothing moves
+local function keyMover(new)
+    if ns.Compat.RegionalNames() then
+        local mine = ns.Compat.FirstNameKey()
+        return function(k) return ns.Compat.RegionalKey(k) or (k == mine and new) or nil end
+    end
+    -- Through 2.12.0 a WoW Forever character was keyed by its first name alone
     local first, surname = UnitName("player")
-    if type(first) ~= "string" or type(surname) ~= "string" or surname == "" then return end
-    local old, new = first .. "-" .. realmName(), charKey()
-    if old == new then return end
+    if type(first) ~= "string" or type(surname) ~= "string" or surname == "" then return nil end
+    local old = first .. "-" .. realmName()
+    if old == new then return nil end
+    return function(k) if k == old then return new end end
+end
+
+-- Each key's first login backfilled the same past completions as undated stubs, so a merged quest keeps its dated entries, else one stub
+local function dropDoubledStubs(entries, key)
+    local dated = {}
+    for i = 1, #entries do
+        local e = entries[i]
+        if type(e) == "table" and e.c == key and e.q ~= nil and (e.t or 0) ~= 0 then dated[e.q] = true end
+    end
+    local w = 0
+    for i = 1, #entries do
+        local e = entries[i]
+        local keep = true
+        if type(e) == "table" and e.c == key and e.q ~= nil and (e.t or 0) == 0 then
+            keep = not dated[e.q]
+            dated[e.q] = true
+        end
+        if keep then w = w + 1; entries[w] = e end
+    end
+    for i = #entries, w + 1, -1 do entries[i] = nil end
+end
+
+-- The keys of a table that move, sorted so the merge order never depends on the table's own order
+local function movingKeys(t, target)
+    local olds = {}
+    for k in pairs(t) do
+        local to = target(k)
+        if to and to ~= k then olds[#olds + 1] = k end
+    end
+    table.sort(olds)
+    return olds
+end
+
+local function migrateCharacterKeys(sv, backups)
+    local target = keyMover(charKey())
+    if not target then return end
     -- Merged, not skipped, where both already hold records, as after a downgrade and a second update
     local function move(holder)
         for field, merge in pairs(PER_CHARACTER) do
             local t = holder[field]
-            if type(t) == "table" and t[old] ~= nil then
-                if t[new] == nil then t[new] = t[old] else t[new] = merge(t[new], t[old]) end
-                t[old] = nil
+            if type(t) == "table" then
+                for _, old in ipairs(movingKeys(t, target)) do
+                    local new = target(old)
+                    if t[new] == nil then t[new] = t[old] else t[new] = merge(t[new], t[old]) end
+                    t[old] = nil
+                end
             end
         end
         local entries = holder.entries
         if type(entries) == "table" then
+            local moved = {}
             for i = 1, #entries do
                 local e = entries[i]
-                if type(e) == "table" and e.c == old then e.c = new end
+                local new = type(e) == "table" and e.c and target(e.c)
+                if new and new ~= e.c then e.c = new; moved[new] = true end
             end
+            for new in pairs(moved) do dropDoubledStubs(entries, new) end
         end
     end
     move(sv)
@@ -68,7 +120,8 @@ local function migrateFirstNameKey(sv, backups)
         if type(backups.snapshots[i]) == "table" then move(backups.snapshots[i]) end
     end
     local counts = backups.lastCounts
-    if counts[old] ~= nil then
+    for _, old in ipairs(movingKeys(counts, target)) do
+        local new = target(old)
         counts[new] = (tonumber(counts[new]) or 0) + (tonumber(counts[old]) or 0)
         counts[old] = nil
     end
@@ -181,7 +234,7 @@ function R:OnInitialize()
     self._removed = {}
 
     -- Before the load guard, which counts this character's entries by its key
-    migrateFirstNameKey(self.sv, self.backups)
+    migrateCharacterKeys(self.sv, self.backups)
     self._loadNotice = self:_guardOnLoad()
 
     local entries = self.sv.entries

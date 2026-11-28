@@ -554,7 +554,7 @@ local function addPlace(header, p)
     local QB   = ns:GetSubsystem("QuestBrowser")
     local zone = (QBD and QBD:ZoneName(p.mapID)) or ("map " .. tostring(p.mapID))
     local who  = p.name or (QB and QB.SourceText and QB:SourceText(p.kind))
-    tip:AddLine(header, 0.92, 0.72, 0.02)
+    if header then tip:AddLine(header, 0.92, 0.72, 0.02) end
     tip:AddLine(who and (who .. "  -  " .. zone) or zone, 0.8, 0.8, 0.8, true)
 end
 
@@ -603,7 +603,16 @@ local function buildClassicTooltip(item, statusKey, reason)
 
     addCompletionLine(tip, item.id)
 
-    addPlace(L["Starts"], CS:StartPoint(item.id))
+    -- A grouped breadcrumb card lists one start per breadcrumb, the card's own first
+    local header = L["Starts"]
+    addPlace(header, CS:StartPoint(item.id))
+    local crumbs = item.crumbs
+    for i = 1, crumbs and #crumbs or 0 do
+        if crumbs[i] ~= item.id then
+            local p = CS:StartPoint(crumbs[i])
+            if p then addPlace(nil, p) end
+        end
+    end
     addPlace(L["Turn in"], CS:FinishPoint(item.id))
     tip:AddLine("ID: " .. tostring(item.id), 0.5, 0.5, 0.5)
 
@@ -1024,7 +1033,7 @@ function CV:Render(pane, chain, highlightQuestID, again)
         node._chain   = chain
         node._navKind = (resolved.type == "chain") and "chain" or "quest"
 
-        if highlightQuestID and resolved.type ~= "chain" and resolved.id == highlightQuestID then
+        if highlightQuestID and Database:ItemHasQuest(resolved, highlightQuestID) then
             node.hit:Show()
             highlightRow, highlightCol = rows[i], cols[i]
         end

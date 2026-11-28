@@ -510,6 +510,17 @@ function HF:_renderQuests()
     page.area:SetContentSize(width, math.max(1, shown * ROW_H))
 end
 
+-- A Classic chain's grouped breadcrumb card is done by whichever of its breadcrumbs was handed in, the latest dated one first
+local function stepDone(it, completion)
+    local q, t = it.id, completion[it.id]
+    local crumbs = it.crumbs
+    for i = 1, crumbs and #crumbs or 0 do
+        local ct = completion[crumbs[i]]
+        if ct and (not t or ct > t) then q, t = crumbs[i], ct end
+    end
+    return q, t
+end
+
 local function timelineChains()
     local R         = ns:GetSubsystem("History")
     local Database  = ns:GetSubsystem("ChainGuideDatabase")
@@ -538,7 +549,7 @@ local function timelineChains()
                 local it = items[i]
                 if it and it.type == "quest" then
                     questTotal = questTotal + 1
-                    local t = completion[it.id]
+                    local _, t = stepDone(it, completion)
                     if t then
                         doneN = doneN + 1
                         if t > latest then latest = t end
@@ -630,8 +641,8 @@ function HF:_renderTimeline()
                     local sub = acquire("timeline", "sub", function() return subRow(ctx, content) end)
                     sub:SetPoint("TOPLEFT", content, "TOPLEFT", 0, -y)
                     sub:SetPoint("TOPRIGHT", content, "TOPRIGHT", 0, -y)
-                    local t = completion[it.id]
-                    sub.t1:SetText(questTitle(it.id) or it.name or ("Quest #" .. tostring(it.id)))
+                    local q, t = stepDone(it, completion)
+                    sub.t1:SetText(questTitle(q) or it.name or ("Quest #" .. tostring(q)))
                     sub.t1:SetTextColor(ctx:Color(t and "label" or "muted"))
                     sub.right:SetText(t and fmtTime(t) or DASH)
                     y = y + SUB_H
@@ -1105,8 +1116,8 @@ function HF:_exportTimeline()
         for j = 1, #rec.chain.items do
             local it = rec.chain.items[j]
             if it and it.type == "quest" then
-                local t = completion[it.id]
-                local title = questTitle(it.id) or it.name or ("Quest #" .. tostring(it.id))
+                local q, t = stepDone(it, completion)
+                local title = questTitle(q) or it.name or ("Quest #" .. tostring(q))
                 local when = t and ((t > 0 and date("%Y-%m-%d", t)) or L["(before tracking)"]) or DASH
                 lines[#lines + 1] = ("  - %s [%s]"):format(title, when)
             end

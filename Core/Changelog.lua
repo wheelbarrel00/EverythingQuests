@@ -2,6 +2,19 @@ local _, ns = ...
 
 ns.Changelog = {
     {
+        version = "2.24.1", date = "2026-11-28",
+        sections = {
+            { head = "Bug Fixes", items = {
+                { "Quest History showed each character twice. Since about November 20, WoW Forever no longer gives a realm name (character names there are unique across the whole region), so Quest History began a second record for each character beside its old one and added its past completions a second time. The next time you log in, every character's records are joined into one under its full name, keeping every dated turn-in and dropping the doubled past completions, and the Chain Guide's record of each character is joined the same way. A record kept under a character's first name alone, from before 2.13.0, joins that character when it logs in, if it is the only such record with that character's class and faction.", forever = true },
+                { "Chains named after an optional quest. In the Chain Guide, a chain that opens with a breadcrumb quest was named after that breadcrumb. It is now named after its first quest that is not one, so the Western Plaguelands chain that opened with A Call to Arms: The Plaguelands! is now Clear the Way for the Alliance and Scarlet Diversions for the Horde.", classic = true },
+                { "One card for the same breadcrumb from several cities. Breadcrumb quests that share a title and lead to the same quest, such as A Call to Arms: The Plaguelands! from each of your faction's capitals, each had a card of their own across the top of a chain. They are now one \"(optional)\" card that shows the one you are on or have done, else one you can take now, in your zone or on your continent first, and its tooltip lists where each of them starts. Quest History's Chain Timeline counts whichever of them you handed in.", classic = true },
+            } },
+            { head = "Known Issues", items = {
+                { "Old characters in Quest History's character list. A character kept under its first name alone from before 2.13.0 stays in the list under that name until it logs in, or after that when another character with the same first name has the same class and faction, and one that no longer exists stays there. There is no way to remove a character's history yet.", forever = true },
+            } },
+        },
+    },
+    {
         version = "2.24.0", date = "2026-11-28",
         sections = {
             { head = "New Features", items = {

@@ -6,11 +6,7 @@ local function realmName()
     return GetRealmName and GetRealmName() or "?"
 end
 
-local function charKey()
-    return (ns.Compat.PlayerFullName() or "?") .. "-" .. realmName()
-end
-
--- Through 2.12.0 a WoW Forever character was keyed by its first name alone, so its record moves to the full name
+-- Through 2.12.0 a WoW Forever character was keyed by its first name alone, moved here only where names are not regional
 local function migrateFirstNameKey(cache, new)
     local first, surname = UnitName("player")
     if type(first) ~= "string" or type(surname) ~= "string" or surname == "" then return end
@@ -18,11 +14,43 @@ local function migrateFirstNameKey(cache, new)
     if old ~= new and cache[old] ~= nil and cache[new] == nil then cache[new], cache[old] = cache[old], nil end
 end
 
+local function mergeRecords(into, from)
+    if type(from.completed) == "table" then
+        into.completed = into.completed or {}
+        for q, v in pairs(from.completed) do if v then into.completed[q] = v end end
+    end
+    into.class = into.class or from.class
+    into.faction = into.faction or from.faction
+    if (tonumber(from.lastSeen) or 0) > (tonumber(into.lastSeen) or 0) then into.lastSeen = from.lastSeen end
+end
+
+-- Where names are regional, every character's realm-keyed record folds into its full name, and this character's first-name one into its own
+local function migrateRealmKeys(cache, mine)
+    local first = ns.Compat.FirstNameKey()
+    local moves = {}
+    for k, v in pairs(cache) do
+        if type(v) == "table" and v.completed ~= nil then
+            local to = ns.Compat.RegionalKey(k) or (k == first and mine) or nil
+            if to and to ~= k then moves[#moves + 1] = k end
+        end
+    end
+    table.sort(moves)
+    for _, old in ipairs(moves) do
+        local new = ns.Compat.RegionalKey(old) or mine
+        if cache[new] == nil then cache[new] = cache[old] else mergeRecords(cache[new], cache[old]) end
+        cache[old] = nil
+    end
+end
+
 function C:OnInitialize()
     local DB = ns:GetSubsystem("DB")
     self.cache = DB.chainCache
-    self.charKey = charKey()
-    migrateFirstNameKey(self.cache, self.charKey)
+    self.charKey = ns.Compat.CharacterKey()
+    if ns.Compat.RegionalNames() then
+        migrateRealmKeys(self.cache, self.charKey)
+    else
+        migrateFirstNameKey(self.cache, self.charKey)
+    end
     -- Keep this two-step - wrapping UnitClass in parens or an "or" truncates it to its first return and the locale-independent classFile ends up nil
     local _, classFile
     if UnitClass then _, classFile = UnitClass("player") end
@@ -35,11 +63,14 @@ function C:OnInitialize()
             completed = {},
         }
         self.cache[self.charKey] = rec
-    elseif not rec.class then
-        rec.class = classFile
+    else
+        -- A record folded in from another key can carry another class, so this character's own is set each login
+        rec.class = classFile or rec.class
+        rec.faction = (UnitFactionGroup and UnitFactionGroup("player")) or rec.faction
     end
     rec.name = ns.Compat.PlayerFullName()
-    rec.lastSeen = time()              -- stamp the current char each login so PruneStaleRecords spares it
+    -- Stamped each login, so this record outlives a prune for its time limit after you switch characters
+    rec.lastSeen = time()
     self.char = rec
 end
 

@@ -5,6 +5,20 @@ All notable changes to Everything Quests will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.24.1] - 2026-11-28
+
+On WoW Forever Quest History shows each character once again, and on Classic Era, Burning Crusade Classic and WoW Forever the Chain Guide names chains after their first real quest and shows the same breadcrumb quest from several cities as one card.
+
+### Bug Fixes
+
+- **Quest History showed each character twice.** Since about November 20, WoW Forever no longer gives a realm name (character names there are unique across the whole region), so Quest History began a second record for each character beside its old one and added its past completions a second time. The next time you log in, every character's records are joined into one under its full name, keeping every dated turn-in and dropping the doubled past completions, and the Chain Guide's record of each character is joined the same way. A record kept under a character's first name alone, from before 2.13.0, joins that character when it logs in, if it is the only such record with that character's class and faction.
+- **Chains named after an optional quest.** In the Chain Guide, a chain that opens with a breadcrumb quest was named after that breadcrumb. It is now named after its first quest that is not one, so the Western Plaguelands chain that opened with A Call to Arms: The Plaguelands! is now Clear the Way for the Alliance and Scarlet Diversions for the Horde.
+- **One card for the same breadcrumb from several cities.** Breadcrumb quests that share a title and lead to the same quest, such as A Call to Arms: The Plaguelands! from each of your faction's capitals, each had a card of their own across the top of a chain. They are now one "(optional)" card that shows the one you are on or have done, else one you can take now, in your zone or on your continent first, and its tooltip lists where each of them starts. Quest History's Chain Timeline counts whichever of them you handed in.
+
+### Known Issues
+
+- **Old characters in Quest History's character list.** A character kept under its first name alone from before 2.13.0 stays in the list under that name until it logs in, or after that when another character with the same first name has the same class and faction, and one that no longer exists stays there. There is no way to remove a character's history yet.
+
 ## [2.24.0] - 2026-11-28
 
 On Classic Era and Burning Crusade Classic the Chain Guide shows the quest chains you can follow, and on WoW Forever each starting zone has its own chain again and the quest data is refreshed.
