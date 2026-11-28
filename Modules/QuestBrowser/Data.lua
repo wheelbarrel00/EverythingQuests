@@ -713,7 +713,7 @@ end
 -- Kept for one build only, as a branch in the log can be dropped
 local _status, _reason, _visiting = {}, {}, {}
 
--- A quest whose every way in is shut is shut too, as the Forever Chain Guide reads it
+-- A quest whose every way in is shut is shut too, as the Classic Chain Guide reads it
 local function statusOf(A, D, questID)
     local s = _status[questID]
     if s then return s, _reason[questID], false end

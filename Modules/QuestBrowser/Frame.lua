@@ -1156,11 +1156,29 @@ function QB:GetDirections()
 end
 
 -- Over the world map, which Era and TBC draw at FULLSCREEN when it is large, and otherwise beside the other windows
-local function placeStrata(f)
-    local wm = _G.WorldMapFrame
+local function overMap(f, wm)
     local over = wm and wm:IsShown() and wm.GetFrameStrata
                  and (wm:GetFrameStrata() == "FULLSCREEN" or wm:GetFrameStrata() == "FULLSCREEN_DIALOG")
     f:SetFrameStrata(over and "FULLSCREEN_DIALOG" or "DIALOG")
+end
+
+local _mapHooked
+local function placeStrata(f)
+    local wm = _G.WorldMapFrame
+    -- Opened with the map up, the window follows the map's size until it is opened again without it, and opened before it, stays under a map it opens itself
+    f._withMap = (wm and wm:IsShown()) and true or false
+    overMap(f, wm)
+    if wm and wm.HookScript and not _mapHooked then
+        _mapHooked = true
+        -- Back to DIALOG once the map closes, so the browser and the Chain Guide, which open each other, share a strata
+        wm:HookScript("OnHide", function() f:SetFrameStrata("DIALOG") end)
+        -- Era and TBC's maximize button changes the map's strata without hiding or showing it
+        if ns.HAS_CLASSIC_SPAWNS and not ns.Compat.IsForever() and wm.SynchronizeDisplayState then
+            hooksecurefunc(wm, "SynchronizeDisplayState", function()
+                if f._withMap and f:IsShown() then overMap(f, wm) end
+            end)
+        end
+    end
 end
 
 -- list opens the quest list, as a search does

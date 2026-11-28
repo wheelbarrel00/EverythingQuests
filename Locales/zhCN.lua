@@ -312,9 +312,9 @@ L["Comes later in the chain"] = "任务链后续环节"
 
 -- ─── Modules/ChainGuide/QuestMapButton.lua ───
 L["|cffEBB706EQ Chain Guide:|r quest |cffffffff%d|r%s isn't in any chain I know about."] = "|cffEBB706EQ任务链向导：|r任务 |cffffffff%d|r%s 不在已知任务链库中。"
-L["Chain"] = "任务链"
 L["Find this quest in EQ's Chain Guide"] = "在EQ任务链指南中查找该任务"
 L["Falls back to a Wowhead link in chat if EQ doesn't have a chain for this quest yet."] = "EQ暂无该任务链数据时，聊天输出Wowhead链接作为备选。"
+L["Chain"] = "任务链"
 
 -- ─── Modules/History/Frame.lua ───
 L["(before tracking)"] = "（开始追踪前）"
@@ -577,7 +577,7 @@ L[" for the many hours spent translating Everything Quests into Traditional Chin
 L[" for the many hours spent translating Everything Quests into German."] = "，投入大量时间将 Everything Quests 翻译为德语。"
 L["Better questing across the whole game: markers for your quests on the world map, world quests with reward and faction filters, a guide to Midnight's quest chains, a history of every quest you turn in, and quest progress on nameplates."] = "全面提升任务体验：世界地图任务标记、带奖励与阵营过滤的世界任务、午夜任务链指南、所有已交任务的历史记录，以及姓名板任务进度。"
 L["Better questing for WoW Forever: objective markers on the world map and minimap, every quest giver with something for you, a guide to the quest chains, a history of every quest you turn in, a browser for almost any quest you have not picked up yet, and quest progress on tooltips and nameplates."] = "为WoW Forever提升任务体验：世界地图与小地图目标标记、所有可接任务NPC、任务链指南、所有已交任务的历史记录、几乎任何未接取任务的浏览器，以及鼠标提示与姓名板任务进度。"
-L["Better questing for Classic: objective markers on the world map and minimap, every quest giver with something for you, a history of every quest you turn in, a browser for almost any quest you have not picked up yet, and quest progress on tooltips and nameplates."] = "为怀旧服提升任务体验：世界地图与小地图目标标记、所有可接任务NPC、所有已交任务的历史记录、几乎任何未接取任务的浏览器，以及鼠标提示与姓名板任务进度。"
+L["Better questing for Classic: objective markers on the world map and minimap, every quest giver with something for you, a guide to the quest chains, a history of every quest you turn in, a browser for almost any quest you have not picked up yet, and quest progress on tooltips and nameplates."] = "为怀旧服提升任务体验：世界地图与小地图目标标记、所有可接任务NPC、任务链指南、所有已交任务的历史记录、几乎任何未接取任务的浏览器，以及鼠标提示与姓名板任务进度。"
 L["Its objective tracker is EQ Objective Tracker, a separate addon that installs with it."] = "任务追踪由独立插件EQ Objective Tracker提供，随Everything Quests附带安装。"
 L["by Wheelbarrel00"] = "作者 Wheelbarrel00"
 L["for WoW %s"] = "适用于 WoW %s"

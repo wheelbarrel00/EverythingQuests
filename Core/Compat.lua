@@ -177,6 +177,11 @@ function Compat.RewardXPNeedsSelection()
     return type(_G.C_QuestLog) ~= "table" or type(_G.C_QuestLog.GetInfo) ~= "function"
 end
 
+-- WoW Forever is the one client with the Classic quest data that also has the modern quest log
+function Compat.IsForever()
+    return ns.HAS_CLASSIC_SPAWNS == true and not Compat.RewardXPNeedsSelection()
+end
+
 -- NEVER call this from a mouseover. Each answer costs a SelectQuestLogEntry on Classic, which
 -- moves the player's own quest log, so only rows missing from out are asked about.
 function Compat.CollectRewardXP(rows, last, out)

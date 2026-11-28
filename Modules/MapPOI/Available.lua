@@ -90,7 +90,11 @@ local function readCompleted()
     _completedOk = next(_completed) ~= nil
 end
 
+-- Hand-ins seen this session, as nothing measured says the client's completed list holds a quest during its own QUEST_TURNED_IN
+local _turnedIn = {}
+
 local function isCompleted(questID)
+    if _turnedIn[questID] then return true end
     if _completedOk then return _completed[questID] and true or false end
     if C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted then
         return C_QuestLog.IsQuestFlaggedCompleted(questID) and true or false
@@ -1113,6 +1117,10 @@ function M:OnEnable()
     end)
     Events:On("QUEST_REMOVED",        invalidate)
     Events:On("QUEST_TURNED_IN", function(_, questID)
+        -- Not a quest that comes back, which would stay done for the session and close its siblings and later steps
+        if questID and not M:IsRepeatable(questID) and not (D.daily and D.daily[questID]) then
+            _turnedIn[questID] = true
+        end
         M:RecordDaily(questID)
         invalidate()
     end)

@@ -159,11 +159,13 @@ end
 
 -- Retargeting the world map makes every data provider re-acquire pins, and from an insecure click that refresh runs tainted (C_Timer does not launder it), so openMap skips the retarget when already on this mapID
 local function doOpenMap(mapID)
-    if OpenWorldMap then
+    local wm = WorldMapFrame
+    -- Era and TBC define OpenWorldMap, but it calls HandleUserActionOpenSelf, which only Wrath and later define
+    if OpenWorldMap and wm and wm.HandleUserActionOpenSelf then
         OpenWorldMap(mapID)
-    elseif WorldMapFrame then
-        if ShowUIPanel then ShowUIPanel(WorldMapFrame) end
-        if WorldMapFrame.SetMapID then WorldMapFrame:SetMapID(mapID) end
+    elseif wm and wm.SetMapID then
+        if not wm:IsShown() and _G.ToggleWorldMap then _G.ToggleWorldMap() end
+        pcall(wm.SetMapID, wm, mapID)
     end
 end
 
@@ -186,7 +188,7 @@ end
 local function liveWaypoint(questID)
     local Arrow = ns:GetSubsystem("QuestArrow")
     if not Arrow then return nil end
-    -- On Forever PointFor already asks the game's own marker where EQ has no spot
+    -- On the Classic versions PointFor answers, and on Forever it asks the game's own marker where EQ has no spot
     if classicSource() then
         local m, x, y = Arrow:PointFor(questID)
         return m, x, y
@@ -234,8 +236,14 @@ function W:_goToInLog(questID, title)
     else
         local why = classicSource() and "no position is known for its next objective"
                     or "the game has not given a position for its next objective"
-        print(("|cffEBB706EQ|r: |cffffffff%s|r is super-tracked and the map is open, but %s, so there is no arrow to set."):format(
-            title or "Quest", why))
+        if C_SuperTrack and C_SuperTrack.SetSuperTrackedQuestID then
+            print(("|cffEBB706EQ|r: |cffffffff%s|r is super-tracked and the map is open, but %s, so there is no arrow to set."):format(
+                title or "Quest", why))
+        else
+            -- Era and TBC follow nothing, and the map opens on your own zone
+            print(("|cffEBB706EQ|r: for |cffffffff%s|r %s, so there is no arrow to set. The map is open on your zone."):format(
+                title or "Quest", why))
+        end
     end
     openMap(wm or (C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")))
     return true
@@ -302,7 +310,7 @@ local function nextActionableStep(chain)
     local items, Database, Characters, char = readSteps(chain)
     if not items then return nil end
 
-    -- A quest you are on comes first, as Forever's NextStep does, so a branch you took is the one followed
+    -- A quest you are on comes first, as the Classic chains' NextStep does, so a branch you took is the one followed
     for i = 1, #items do
         local raw = items[i]
         if raw.type ~= "chain" and not raw.breadcrumb then

@@ -312,9 +312,9 @@ L["Comes later in the chain"] = "Kommt später in der Reihe"
 
 -- ─── Modules/ChainGuide/QuestMapButton.lua ───
 L["|cffEBB706EQ Chain Guide:|r quest |cffffffff%d|r%s isn't in any chain I know about."] = "|cffEBB706EQ-Questreihenführer:|r Quest |cffffffff%d|r%s gehört zu keiner mir bekannten Reihe."
-L["Chain"] = "Questreihe"
 L["Find this quest in EQ's Chain Guide"] = "Diese Quest im EQ-Questreihenführer suchen"
 L["Falls back to a Wowhead link in chat if EQ doesn't have a chain for this quest yet."] = "Weicht auf einen Wowhead-Link im Chat aus, wenn EQ für diese Quest noch keine Reihe kennt."
+L["Chain"] = "Questreihe"
 
 -- ─── Modules/History/Frame.lua ───
 L["(before tracking)"] = "(vor der Aufzeichnung)"
@@ -577,7 +577,7 @@ L[" for the many hours spent translating Everything Quests into Traditional Chin
 L[" for the many hours spent translating Everything Quests into German."] = " für die vielen Stunden, die in die Übersetzung von Everything Quests ins Deutsche geflossen sind."
 L["Better questing across the whole game: markers for your quests on the world map, world quests with reward and faction filters, a guide to Midnight's quest chains, a history of every quest you turn in, and quest progress on nameplates."] = "Besseres Questen im ganzen Spiel: Markierungen für deine Quests auf der Weltkarte, Weltquests mit Filtern nach Belohnung und Fraktion, ein Führer durch die Questreihen von Midnight, ein Verlauf aller Quests, die du abgibst, und Questfortschritt auf Namensplaketten."
 L["Better questing for WoW Forever: objective markers on the world map and minimap, every quest giver with something for you, a guide to the quest chains, a history of every quest you turn in, a browser for almost any quest you have not picked up yet, and quest progress on tooltips and nameplates."] = "Besseres Questen für WoW Forever: Zielmarkierungen auf Welt- und Minikarte, jeder Questgeber, der etwas für dich hat, ein Führer durch die Questreihen, ein Verlauf aller Quests, die du abgibst, ein Browser für fast jede Quest, die du noch nicht angenommen hast, und Questfortschritt in Tooltips und auf Namensplaketten."
-L["Better questing for Classic: objective markers on the world map and minimap, every quest giver with something for you, a history of every quest you turn in, a browser for almost any quest you have not picked up yet, and quest progress on tooltips and nameplates."] = "Besseres Questen für Classic: Zielmarkierungen auf Welt- und Minikarte, jeder Questgeber, der etwas für dich hat, ein Verlauf aller Quests, die du abgibst, ein Browser für fast jede Quest, die du noch nicht angenommen hast, und Questfortschritt in Tooltips und auf Namensplaketten."
+L["Better questing for Classic: objective markers on the world map and minimap, every quest giver with something for you, a guide to the quest chains, a history of every quest you turn in, a browser for almost any quest you have not picked up yet, and quest progress on tooltips and nameplates."] = "Besseres Questen für Classic: Zielmarkierungen auf Welt- und Minikarte, jeder Questgeber, der etwas für dich hat, ein Führer durch die Questreihen, ein Verlauf aller Quests, die du abgibst, ein Browser für fast jede Quest, die du noch nicht angenommen hast, und Questfortschritt in Tooltips und auf Namensplaketten."
 L["Its objective tracker is EQ Objective Tracker, a separate addon that installs with it."] = "Als Questtracker dient der EQ Objective Tracker, ein eigenständiges Addon, das automatisch mitinstalliert wird."
 L["by Wheelbarrel00"] = "von Wheelbarrel00"
 L["for WoW %s"] = "für WoW %s"

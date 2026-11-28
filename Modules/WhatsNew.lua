@@ -5,13 +5,16 @@ local WN = ns:RegisterSubsystem("WhatsNew", {})
 
 -- One entry per feature release and none for a patch, in English as the changelog is: each section a heading and its paragraph.
 local RELEASES = {
+    { version = "2.24.0", sections = {
+        { "The Chain Guide", "The Chain Guide now comes to Classic Era and Burning Crusade Classic: the quest chains your race and class can follow, zone by zone, with what you have done, what you can take now and your next step. Click a quest for TomTom's arrow, or Track a chain to follow it on the map. Open it with /eqs chain or the Chain button in the quest log's title bar.", era = true },
+    } },
     { version = "2.23.0", sections = {
         { "A TomTom arrow for the quest you follow", "Tick TomTom arrow for the focused quest in the General tab, and TomTom's arrow points at the quest or world quest you follow and moves along the game's route as you finish objectives. It needs EQ Objective Tracker 2.25.0 or later and TomTom.", retail = true },
         { "Directions that leave the map closed", "Get Directions no longer opens the world map when it sets TomTom's arrow. The map opens only when no arrow can be set." },
     } },
     { version = "2.22.0", sections = {
         { "Reputation and more from the quest giver", "A quest's page in the Quest Browser now shows the reputation it gives, and lists the other quests its quest giver offers or takes in, so you can see what else to pick up or hand in there.", classic = true },
-        { "Get Directions and Show on Map", "Right-click a quest in EQ Objective Tracker for Get Directions, which points TomTom's arrow at the nearest objective you still need, or the hand-in, and opens the map there, or Show on Map, which opens the map and makes the quest's markers pulse.", classic = true, without = "ChainGuide" },
+        { "Get Directions and Show on Map", "Right-click a quest in EQ Objective Tracker for Get Directions, which points TomTom's arrow at the nearest objective you still need, or the hand-in, and opens the map there, or Show on Map, which opens the map and makes the quest's markers pulse.", era = true },
         { "The settings window stays put", "The settings window now opens where you last dragged it." },
     } },
     { version = "2.21.0", sections = {
@@ -19,11 +22,11 @@ local RELEASES = {
     } },
     { version = "2.20.0", sections = {
         { "More places to go", "Everything Quests now places many more quest objectives on the map from AllTheThings and, on Classic Era and WoW Forever, QuestieDB, and a new purple flag marks places to explore and where escorts end. The TomTom arrow follows them as you go.", classic = true },
-        { "Hand-ins on WoW Forever", "Nearly every quest new to WoW Forever now has a marker where you hand it in, from QuestieDB's WoW Forever player traces.", classic = true, sub = "ChainGuide" },
+        { "Hand-ins on WoW Forever", "Nearly every quest new to WoW Forever now has a marker where you hand it in, from QuestieDB's WoW Forever player traces.", forever = true },
     } },
     { version = "2.19.0", sections = {
         { "Pick your nameplate icons", "Under /eqs > Map, the Nameplate Quest Icons card now lets you pick the kill icon and the loot icon on quest mobs' nameplates, and marks elites and bosses with a crown, a gold ring or a boss skull, or not at all. A Preview row shows your picks. A friendly NPC one of your quests needs now gets a chat bubble whatever language your game is in, though the game hides friendly nameplates unless you turn them on in its options." },
-        { "EllesmereUI's nameplates", "With EllesmereUI's nameplates, Everything Quests' icons now sit beside EllesmereUI's own health bar. Unless you have switched Everything Quests' nameplate icons on or off yourself, they start off while EllesmereUI's nameplates are loaded, and a question at login asks which addon's quest icons you want.", sub = "ChainGuide" },
+        { "EllesmereUI's nameplates", "With EllesmereUI's nameplates, Everything Quests' icons now sit beside EllesmereUI's own health bar. Unless you have switched Everything Quests' nameplate icons on or off yourself, they start off while EllesmereUI's nameplates are loaded, and a question at login asks which addon's quest icons you want.", era = false },
     } },
     { version = "2.18.0", sections = {
         { "Hide a quest from your map", "Shift-click a gold \"!\" on the world map, with no chat box open, to pick which of its quests to hide, or tick \"Hide from the map\" on a quest's page in the Quest Browser. A hidden quest leaves your world map and minimap for that character, and \"Hidden by you\" in the Quest Browser lists what you hid, so you can bring it back.", classic = true },
@@ -38,7 +41,7 @@ local RELEASES = {
     } },
     { version = "2.15.0", sections = {
         { "Hover an NPC to see its quests", "An NPC's tooltip now lists the quests in your log that you hand in to it, then the quests it offers you, each with its level, ready quests first. You can turn it off in the Tooltips card of the Map tab: \"Show an NPC's quests on its tooltip\".", classic = true },
-        { "281 more quests on WoW Forever", "Everything Quests now knows 1,283 quests new to WoW Forever, up from 1,002, most of the new ones for characters from level 51 to 60, among them 141 in Mount Hyjal, and 32 more in Azshara.", classic = true, sub = "ChainGuide" },
+        { "281 more quests on WoW Forever", "Everything Quests now knows 1,283 quests new to WoW Forever, up from 1,002, most of the new ones for characters from level 51 to 60, among them 141 in Mount Hyjal, and 32 more in Azshara.", forever = true },
     } },
     { version = "2.14.0", sections = {
         { "Sort your quests by distance", "EQ Objective Tracker's Distance sort now works on this version of the game: Everything Quests measures how far away your quests are, so the nearest comes first and the list re-sorts as you move. It needs EQ Objective Tracker 2.18.0 or later: pick Distance as the Sort Order on its Tracker tab, or on the tracker's sort button.", sub = "QuestDistance" },
@@ -48,37 +51,37 @@ local RELEASES = {
         { "Quests for the professions you have", "Quests that need a profession are now marked only for characters who have it, at the rank it needs, and the Quest Browser names the skill.", classic = true },
     } },
     { version = "2.12.0", sections = {
-        { "Turn off the TomTom arrow for the focused quest", "WoW Forever draws its own arrow to the quest you focus, and with TomTom installed Everything Quests points a TomTom arrow there too. To keep only the game's arrow, untick TomTom arrow for the focused quest in the Tracker card of the General tab. Quests are still focused as before, and Get Directions, the Quest Browser and the Chain Guide, a chain you track included, still set a TomTom arrow when you ask for directions.", classic = true, sub = "ChainGuide" },
+        { "Turn off the TomTom arrow for the focused quest", "WoW Forever draws its own arrow to the quest you focus, and with TomTom installed Everything Quests points a TomTom arrow there too. To keep only the game's arrow, untick TomTom arrow for the focused quest in the Tracker card of the General tab. Quests are still focused as before, and Get Directions, the Quest Browser and the Chain Guide, a chain you track included, still set a TomTom arrow when you ask for directions.", forever = true },
     } },
     { version = "2.11.0", sections = {
-        { "432 more quests on WoW Forever", "Everything Quests now knows 1,002 quests new to WoW Forever, up from 570, among them 163 in Riverglades and many more for characters from level 31 to 40. Tomb Weed is now marked for every Horde character, and the Bandarion Keep quests for Orcs too.", classic = true, sub = "ChainGuide" },
+        { "432 more quests on WoW Forever", "Everything Quests now knows 1,002 quests new to WoW Forever, up from 570, among them 163 in Riverglades and many more for characters from level 31 to 40. Tomb Weed is now marked for every Horde character, and the Bandarion Keep quests for Orcs too.", forever = true },
     } },
     { version = "2.10.0", sections = {
-        { "A zone progress bar on WoW Forever", "With EQ Objective Tracker 2.13.0 or later, its zone progress bar now works on WoW Forever. Everything Quests counts how many of your zone's quests you have handed in, from the Chain Guide's chains for the zone and the other quests that start there. While the bar is on, the Chain Guide and the Quest Browser say why a quest is left out. Turn it on with Show zone progress bar in EQ Objective Tracker's Appearance tab.", classic = true, sub = "ChainGuide" },
+        { "A zone progress bar on WoW Forever", "With EQ Objective Tracker 2.13.0 or later, its zone progress bar now works on WoW Forever. Everything Quests counts how many of your zone's quests you have handed in, from the Chain Guide's chains for the zone and the other quests that start there. While the bar is on, the Chain Guide and the Quest Browser say why a quest is left out. Turn it on with Show zone progress bar in EQ Objective Tracker's Appearance tab.", forever = true },
     } },
     { version = "2.9.0", sections = {
-        { "Level ranges on WoW Forever", "Battleground quests offered for one range of levels, such as the Warsong Gulch and Arathi Basin quests, are no longer marked once you are past the top of that range, and the Quest Browser shows the whole range. Everything Quests also knows 23 more Forever quests.", classic = true, sub = "ChainGuide" },
+        { "Level ranges on WoW Forever", "Battleground quests offered for one range of levels, such as the Warsong Gulch and Arathi Basin quests, are no longer marked once you are past the top of that range, and the Quest Browser shows the whole range. Everything Quests also knows 23 more Forever quests.", forever = true },
     } },
     { version = "2.8.0", sections = {
-        { "Quest History on Classic", "Every quest you turn in is now recorded across your characters, with a Quests page to search and filter and a Stats page for your streak, totals and trends. Each character's past quests are added the first time it logs in after this update. Open it with /eqs history or from the History tab in the options window.", sub = "HistoryFrame", without = "ChainGuide" },
+        { "Quest History on Classic", "Every quest you turn in is now recorded across your characters, with a Quests page to search and filter and a Stats page for your streak, totals and trends. Each character's past quests are added the first time it logs in after this update. Open it with /eqs history or from the History tab in the options window.", sub = "HistoryFrame", era = true },
         { "A video tutorial", "There is now a video tutorial for Everything Quests on YouTube. You can find its link in the options window's About tab, under Tutorials." },
     } },
     { version = "2.7.0", sections = {
         { "Search your settings", "Type in the box at the top of the options window's sidebar to find a setting by name, then pick a result to go straight to it." },
-        { "Dungeon quests on WoW Forever", "Quests new to WoW Forever that belong to one of its dungeons and need no earlier quest now count as dungeon quests in the map's quest filters, the Quest Browser and Quest History's Type filter.", classic = true, sub = "ChainGuide" },
+        { "Dungeon quests on WoW Forever", "Quests new to WoW Forever that belong to one of its dungeons and need no earlier quest now count as dungeon quests in the map's quest filters, the Quest Browser and Quest History's Type filter.", forever = true },
     } },
     { version = "2.6.0", sections = {
-        { "211 more WoW Forever quests", "Everything Quests now knows 534 quests new to WoW Forever, up from 323, and marks 530 of them where you pick them up, with the most new ones in Tirisfal Glades, the Wetlands, Mulgore and Durotar. More of them also carry the level and faction they need, so fewer are marked before you can take them or for the wrong faction.", classic = true, sub = "ChainGuide" },
+        { "211 more WoW Forever quests", "Everything Quests now knows 534 quests new to WoW Forever, up from 323, and marks 530 of them where you pick them up, with the most new ones in Tirisfal Glades, the Wetlands, Mulgore and Durotar. More of them also carry the level and faction they need, so fewer are marked before you can take them or for the wrong faction.", forever = true },
     } },
     { version = "2.5.0", sections = {
-        { "Open the Chain Guide from the tracker", "Right-click a quest on the tracker and pick Open Chain Guide to see its chain, with the quest highlighted. The menu offers it only for quests the Chain Guide lists.", sub = "ChainGuide" },
+        { "Open the Chain Guide from the tracker", "Right-click a quest on the tracker and pick Open Chain Guide to see its chain, with the quest highlighted. The menu offers it only for quests the Chain Guide lists.", era = false },
     } },
     { version = "2.4.0", sections = {
         { "The Promise of Tomorrow", "Patch 12.1.5's campaign has its own place in the Chain Guide with its chapters in order, the quests that take you into the Labyrinth of Kindo'jan are listed under Eversong Woods, and the Catalyst's Voidcore and Venomstone quests under Voidstorm. Following a chain now pins each step that is not in your quest log wherever the game gives its starting point on the map you are looking at.", retail = true },
-        { "The game's own coordinates come first", "Everything Quests' coordinates under the minimap and on the world map now leave out whatever the game's own coordinates already show. The game turns those on by default. To keep Everything Quests' readouts, for example for two decimals, turn the game's off in its options under Map Coordinates.", sub = "ChainGuide" },
+        { "The game's own coordinates come first", "Everything Quests' coordinates under the minimap and on the world map now leave out whatever the game's own coordinates already show. The game turns those on by default. To keep Everything Quests' readouts, for example for two decimals, turn the game's off in its options under Map Coordinates.", era = false },
     } },
     { version = "2.3.0", sections = {
-        { "Quest History on WoW Forever", "Every turn-in across your characters, with the Quests, Chain Timeline and Stats pages, and each character's past quests added the first time it logs in. The Type filter uses the Quest Browser's groups, and hovering a quest in the Chain Guide shows the date this character finished it.", classic = true, sub = "ChainGuide" },
+        { "Quest History on WoW Forever", "Every turn-in across your characters, with the Quests, Chain Timeline and Stats pages, and each character's past quests added the first time it logs in. The Type filter uses the Quest Browser's groups, and hovering a quest in the Chain Guide shows the date this character finished it.", forever = true },
         { "A tab and a key for the Quest Browser", "The Quest Browser has its own tab in the options window, and a Toggle Quest Browser key you can set in the game's Key Bindings.", sub = "QuestBrowser" },
         { "History and the Chain Guide", "Hovering a quest in the Chain Guide shows the date this character finished it, History's reward total counts only quests that earned XP or gold, and its name and Type sorts are quicker on a long history.", retail = true, sub = "HistoryFrame" },
         { "Only what applies to your version", "What's New and the About tab's changelog now leave out what your version of the game does not have, a command or key your version lacks says so, and Everything Quests' keys sit together under one heading in Key Bindings. The scroll bars also stop short of the resize grip." },

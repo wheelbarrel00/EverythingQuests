@@ -99,7 +99,7 @@ function CG:ZoneOptions()
     return out
 end
 
--- Forever's own zone, else a category listing your map or a parent of it, else the first
+-- The Classic chains' own zone, else a category listing your map or a parent of it, else the first
 function CG:HomeCategory()
     local CS = ns:GetSubsystem("ChainGuideClassicSource")
     local here = CS and CS:CategoryForPlayer()
@@ -263,6 +263,32 @@ local function hideOptions()
     if O and O.frame and O.frame:IsShown() then O.frame:Hide() end
 end
 
+-- Over the world map, which Era and TBC draw at FULLSCREEN when it is large, and otherwise at the window's own DIALOG, as the Quest Browser does
+local function overMap(f, wm)
+    local over = wm and wm:IsShown() and wm.GetFrameStrata
+                 and (wm:GetFrameStrata() == "FULLSCREEN" or wm:GetFrameStrata() == "FULLSCREEN_DIALOG")
+    f:SetFrameStrata(over and "FULLSCREEN_DIALOG" or "DIALOG")
+end
+
+local _mapHooked
+local function placeStrata(f)
+    local wm = _G.WorldMapFrame
+    -- Opened with the map up, the window follows the map's size until it is opened again without it, and opened before it, stays under a map it opens itself
+    f._withMap = (wm and wm:IsShown()) and true or false
+    overMap(f, wm)
+    if wm and wm.HookScript and not _mapHooked then
+        _mapHooked = true
+        -- Back to DIALOG once the map closes, so the guide and the Quest Browser, which open each other, share a strata
+        wm:HookScript("OnHide", function() f:SetFrameStrata("DIALOG") end)
+        -- Era and TBC's maximize button changes the map's strata without hiding or showing it
+        if ns.HAS_CLASSIC_SPAWNS and not ns.Compat.IsForever() and wm.SynchronizeDisplayState then
+            hooksecurefunc(wm, "SynchronizeDisplayState", function()
+                if f._withMap and f:IsShown() then overMap(f, wm) end
+            end)
+        end
+    end
+end
+
 -- Drawn again once shown, because a centered chain is placed from the view's width
 function CG:Toggle()
     self:Build()
@@ -272,6 +298,7 @@ function CG:Toggle()
     else
         hideOptions()
         self:CancelSearch()
+        placeStrata(self.frame)
         self.frame:Show()
         self:RenderCurrent()
     end
@@ -280,6 +307,7 @@ end
 function CG:Open()
     self:Build()
     self:ApplySettings()
+    placeStrata(self.frame)
     if not self.frame:IsShown() then
         hideOptions()
         self:CancelSearch()

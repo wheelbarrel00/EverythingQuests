@@ -188,6 +188,11 @@ function Util.ForThisClient(t)
     if t.without and ns:GetSubsystem(t.without) then return false end
     if t.classic and not ns.HAS_CLASSIC_SPAWNS then return false end
     if t.retail and ns.HAS_CLASSIC_SPAWNS then return false end
+    if t.forever ~= nil or t.era ~= nil then
+        local forever = ns.Compat.IsForever()
+        if t.forever ~= nil and t.forever ~= forever then return false end
+        if t.era ~= nil and t.era ~= (ns.HAS_CLASSIC_SPAWNS == true and not forever) then return false end
+    end
     return true
 end
 

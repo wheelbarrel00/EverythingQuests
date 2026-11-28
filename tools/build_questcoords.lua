@@ -649,6 +649,7 @@ local FAR_ITEM_FIX = {
     [96081] = { [1] = { item = 4338, none = true } },
     [97168] = { [2] = { item = 18335, none = true } },
     [97184] = { [2] = { item = 18335, none = true } },
+    [99191] = { [1] = { item = 2592, none = true } },
     [99193] = { [1] = { item = 4338, none = true } },
     [99198] = { [1] = { item = 4338, none = true } },
 }

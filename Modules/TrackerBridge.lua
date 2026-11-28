@@ -262,12 +262,13 @@ local function questsInLog()
     return quests or shown
 end
 
--- EQOT's zone bar counts quest lines, which Forever lacks, so EQ counts the zone where its chain builder runs
+-- EQOT's zone bar counts quest lines, which Forever lacks, so on Forever EQ counts the zone from its own chains
 function Bridge:ApplyZoneCounter()
     local A = api()
     if not (A and A.AddZoneCounter and A.ZoneCountChanged) then return end
     local CS = ns:GetSubsystem("ChainGuideClassicSource")
-    if not CS then return end
+    -- EQ Objective Tracker's bar routes zones on WoW Forever only, and Era and TBC lack the log count read below
+    if not (CS and ns.Compat.IsForever()) then return end
     if self._zoneCounter then return end
     self._zoneCounter = A:AddZoneCounter({
         id    = ZONE_COUNTER_ID,
@@ -328,7 +329,7 @@ local function zoneName(mapID)
     return info and info.name or tostring(mapID)
 end
 
--- On Era and TBC, where the Chain Guide's Get Directions does not load: the arrow, else the place in chat and the map
+-- On Era and TBC, which keep this row in place of the Chain Guide's: the arrow, else the place in chat and the map
 function Bridge:Directions(questID)
     local mapID, x, y, title, Arrow = questPlace(questID)
     if not mapID then return end
@@ -361,19 +362,8 @@ function Bridge:OnEnable()
         return
     end
 
-    if ns:GetSubsystem("ChainGuideWaypoint") then
-        A:AddMenuItem({
-            id         = "eq-directions",
-            providerID = "quests",
-            label      = L["Get Directions"],
-            order      = DIRECTIONS_ORDER,
-            onClick    = function(_, questID)
-                local WP = ns:GetSubsystem("ChainGuideWaypoint")
-                if WP and WP.GoTo then WP:GoTo(questID) end
-            end,
-        })
     -- Era and TBC: on retail and WoW Forever the tracker's own Open in Map & Quest Log already opens the map on the quest
-    elseif ns.HAS_CLASSIC_SPAWNS and ns:GetSubsystem("QuestBrowser") then
+    if ns.HAS_CLASSIC_SPAWNS and not ns.Compat.IsForever() and ns:GetSubsystem("QuestBrowser") then
         A:AddMenuItem({
             id         = "eq-directions",
             providerID = "quests",
@@ -387,6 +377,17 @@ function Bridge:OnEnable()
             label      = L["Show on Map"],
             order      = SHOW_MAP_ORDER,
             onClick    = function(_, questID) Bridge:ShowOnMap(questID) end,
+        })
+    elseif ns:GetSubsystem("ChainGuideWaypoint") then
+        A:AddMenuItem({
+            id         = "eq-directions",
+            providerID = "quests",
+            label      = L["Get Directions"],
+            order      = DIRECTIONS_ORDER,
+            onClick    = function(_, questID)
+                local WP = ns:GetSubsystem("ChainGuideWaypoint")
+                if WP and WP.GoTo then WP:GoTo(questID) end
+            end,
         })
     end
     self:ApplyChainMenu()

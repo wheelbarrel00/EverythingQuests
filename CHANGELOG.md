@@ -5,6 +5,32 @@ All notable changes to Everything Quests will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.24.0] - 2026-11-28
+
+On Classic Era and Burning Crusade Classic the Chain Guide shows the quest chains you can follow, and on WoW Forever each starting zone has its own chain again and the quest data is refreshed.
+
+### New Features
+
+- **The Chain Guide on Classic Era and Burning Crusade Classic.** The Chain Guide now comes to Classic Era and Burning Crusade Classic: about 300 quest chains on Classic Era and 500 on Burning Crusade Classic, built from Everything Quests' quest data for your race and class, filed under the zone where each starts and listed by level. Each quest is a card that shows whether you have done it, are on it or can take it now, with your next step marked. Click a card to point TomTom's arrow at where you pick the quest up, or for a quest in your quest log at the nearest objective you still need, or its hand-in once it is ready (a quest you cannot take now points you at your next step instead), Continue to set it to your next step, and Track to follow a chain with markers on the world map and, with TomTom, the arrow moving on as you hand each quest in. Without TomTom, a click puts the coordinates in chat and opens the world map there. Hover a card for who gives and takes the quest and why you cannot take it yet, and right-click it for its Quest Browser page where it has one. Open it with /eqs chain, Shift-click on the minimap button, a key you can bind, the chain icon on EQ Objective Tracker, Open Chain Guide on a tracked quest's right-click menu, or the new Chain button in the quest log's title bar, beside the close button, which opens the chain of the quest you have selected.
+
+### Improvements
+
+- **Quest History's Chain Timeline on Classic Era and Burning Crusade Classic.** Quest History now has its Chain Timeline page there too, and right-clicking a quest opens it in the Chain Guide, or its Quest Browser page where it has one when it is in no chain.
+- **More of WoW Forever from AllTheThings and QuestieDB.** Everything Quests now marks 1,362 of the 1,579 quests new to WoW Forever, up from 1,358, among them Tattered Journal, whose "!" sits at the places its item drops most in Desolace and Shen'dralas, and more of the riding quests Swift as the Wind and An Epic Ride. 1,341 of the marked quests now have a hand-in marker, up from 1,329, and some objective markers were added or moved.
+- **The Quest Browser opens for a quest in no chain.** On WoW Forever, right-clicking a quest in Quest History that is in no Chain Guide chain now opens its Quest Browser page where it has one, instead of only saying it is in no chain, and right-clicking a tracked chain's world map marker for a quest not in your log opens its Quest Browser page instead of the quest log.
+
+### Bug Fixes
+
+- **Each starting zone has its own chain again.** Since 2.20.0 the Chain Guide on WoW Forever joined your faction's starting zones into one long chain, A Threat Within under Elwynn Forest for the Alliance and The Damned under Tirisfal Glades for the Horde, with dozens of Camping 101 quests side by side in one row. Each starting zone has its own chain again, with its Camping 101 quests folded into one panel, and EQ Objective Tracker's zone progress bar no longer counts other starting zones' quests in Elwynn Forest and Tirisfal Glades, so its totals there are lower.
+- **Your First Riding Ram and Your First Mechanostrider.** On WoW Forever these were marked for every Alliance race. Your First Riding Ram is now marked only for Dwarves, and Your First Mechanostrider only for Gnomes.
+
+### Known Issues
+
+- **A few chains show some steps side by side.** On Classic Era and Burning Crusade Classic a chain is built from the earlier quests the quest data names, so where the data does not name the quest before a step, steps that follow one another in the game sit side by side.
+- **The Chain button needs the game's own quest log.** An addon that replaces the game's quest log window hides the Chain button with it. The Chain Guide's other ways in still work.
+- **Two Zephras Isle riding quests for everyone.** On WoW Forever, Swift as the Wind and An Epic Ride from the same quest giver on Zephras Isle are most likely for Skyborne characters only, but are marked for every character at level 60 there.
+- **A wide chain for mages.** On WoW Forever, a mage's Nar'thalas Almanac chain shows its 30 books side by side in one row.
+
 ## [2.23.0] - 2026-11-27
 
 On retail TomTom's arrow can follow the quest or world quest you follow, and Get Directions, the Chain Guide and the Quest Browser no longer open the world map when they set an arrow.

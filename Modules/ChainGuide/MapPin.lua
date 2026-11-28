@@ -21,6 +21,11 @@ local STATUS_TEXT = {
     pending  = L["Comes later in the chain"],
 }
 
+-- Era and TBC define no QUEST_PING level and would draw these under the map, so the Classic TOCs share the quest pins' override, which defers wherever it is defined
+if EQQuestPinMixin and EQQuestPinMixin.ApplyFrameLevel then
+    Pin.ApplyFrameLevel = EQQuestPinMixin.ApplyFrameLevel
+end
+
 function Pin:OnLoad()
     self:UseFrameLevelType("PIN_FRAME_LEVEL_QUEST_PING")
     self:SetScalingLimits(1, 0.6, 1.4)
@@ -82,13 +87,32 @@ end
 function Pin:OnClick(button)
     if not self.questID then return end
     if button == "RightButton" then
+        -- A step not in your log has no quest log entry to open, so it opens its Quest Browser page, as the map's own "!" does
+        local QB = not self.inLog and ns:GetSubsystem("QuestBrowser")
+        if QB and QB.Available and QB:Available() then
+            QB:Open(self.questID)
+            return
+        end
         if C_AddOns and C_AddOns.LoadAddOn then C_AddOns.LoadAddOn("Blizzard_QuestLog") end
         if QuestMapFrame_OpenToQuestDetails then
             QuestMapFrame_OpenToQuestDetails(self.questID)
+        elseif QuestLogFrame and ShowUIPanel then
+            -- Era and TBC: the old quest log, opened on this quest when it is in the log
+            ShowUIPanel(QuestLogFrame)
+            local indexOf, pick, update = _G.GetQuestLogIndexByID, _G.QuestLog_SetSelection, _G.QuestLog_Update
+            local index = indexOf and indexOf(self.questID)
+            if index and index > 0 and pick then
+                pick(index)
+                if update then update() end
+            end
         elseif ToggleQuestLog then
             ToggleQuestLog()
         end
     elseif self.inLog and C_SuperTrack and C_SuperTrack.SetSuperTrackedQuestID then
         C_SuperTrack.SetSuperTrackedQuestID(self.questID)
+    elseif self.inLog then
+        -- Era and TBC have no quest to follow, so the click sets TomTom's arrow as a card click does
+        local W = ns:GetSubsystem("ChainGuideWaypoint")
+        if W and W.GoTo then W:GoTo(self.questID) end
     end
 end

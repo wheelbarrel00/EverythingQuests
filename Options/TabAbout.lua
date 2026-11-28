@@ -54,15 +54,14 @@ local function colorCode(ui, name)
                                        math.floor(b * 255 + 0.5))
 end
 
--- The Chain Guide's sources tell the three clients apart: retail's quest lines, Forever's own build
 local function description()
     local lead
-    if ns:GetSubsystem("ChainGuideQuestLineSource") then
+    if not ns.HAS_CLASSIC_SPAWNS then
         lead = L["Better questing across the whole game: markers for your quests on the world map, world quests with reward and faction filters, a guide to Midnight's quest chains, a history of every quest you turn in, and quest progress on nameplates."]
-    elseif ns:GetSubsystem("ChainGuide") then
+    elseif ns.Compat.IsForever() then
         lead = L["Better questing for WoW Forever: objective markers on the world map and minimap, every quest giver with something for you, a guide to the quest chains, a history of every quest you turn in, a browser for almost any quest you have not picked up yet, and quest progress on tooltips and nameplates."]
     else
-        lead = L["Better questing for Classic: objective markers on the world map and minimap, every quest giver with something for you, a history of every quest you turn in, a browser for almost any quest you have not picked up yet, and quest progress on tooltips and nameplates."]
+        lead = L["Better questing for Classic: objective markers on the world map and minimap, every quest giver with something for you, a guide to the quest chains, a history of every quest you turn in, a browser for almost any quest you have not picked up yet, and quest progress on tooltips and nameplates."]
     end
     return lead .. " " .. L["Its objective tracker is EQ Objective Tracker, a separate addon that installs with it."]
 end

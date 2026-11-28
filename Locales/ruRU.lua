@@ -322,9 +322,9 @@ L["Comes later in the chain"] = "Будет позже в цепочке"
 
 -- ─── Modules/ChainGuide/QuestMapButton.lua ───
 L["|cffEBB706EQ Chain Guide:|r quest |cffffffff%d|r%s isn't in any chain I know about."] = "|cffEBB706EQ Гид по цепочкам:|r задание |cffffffff%d|r%s не входит ни в одну известную цепочку."
-L["Chain"] = "Цепочка"
 L["Find this quest in EQ's Chain Guide"] = "Найти это задание в Гиде по цепочкам EQ"
 L["Falls back to a Wowhead link in chat if EQ doesn't have a chain for this quest yet."] = "Если у EQ ещё нет цепочки для этого задания, вместо этого отправит ссылку на Wowhead в чат."
+L["Chain"] = "Цепочка"
 
 -- ─── Modules/History/Frame.lua ───
 L["(before tracking)"] = "(до отслеживания)"
@@ -587,7 +587,7 @@ L[" for the many hours spent translating Everything Quests into Traditional Chin
 L[" for the many hours spent translating Everything Quests into German."] = " за многие часы, потраченные на перевод Everything Quests на немецкий язык."
 L["Better questing across the whole game: markers for your quests on the world map, world quests with reward and faction filters, a guide to Midnight's quest chains, a history of every quest you turn in, and quest progress on nameplates."] = "Удобное выполнение заданий во всей игре: метки ваших заданий на карте мира, локальные задания с фильтрами по наградам и фракциям, гид по цепочкам заданий Midnight, история всех сданных заданий и прогресс заданий возле полосок здоровья."
 L["Better questing for WoW Forever: objective markers on the world map and minimap, every quest giver with something for you, a guide to the quest chains, a history of every quest you turn in, a browser for almost any quest you have not picked up yet, and quest progress on tooltips and nameplates."] = "Удобное выполнение заданий в WoW Forever: метки целей на карте мира и мини-карте, все персонажи, у которых есть для вас задания, гид по цепочкам заданий, история всех сданных заданий, обозреватель почти любых заданий, которые вы ещё не взяли, и прогресс заданий в подсказках и возле полосок здоровья."
-L["Better questing for Classic: objective markers on the world map and minimap, every quest giver with something for you, a history of every quest you turn in, a browser for almost any quest you have not picked up yet, and quest progress on tooltips and nameplates."] = "Удобное выполнение заданий в Classic: метки целей на карте мира и мини-карте, все персонажи, у которых есть для вас задания, история всех сданных заданий, обозреватель почти любых заданий, которые вы ещё не взяли, и прогресс заданий в подсказках и возле полосок здоровья."
+L["Better questing for Classic: objective markers on the world map and minimap, every quest giver with something for you, a guide to the quest chains, a history of every quest you turn in, a browser for almost any quest you have not picked up yet, and quest progress on tooltips and nameplates."] = "Удобное выполнение заданий в Classic: метки целей на карте мира и мини-карте, все персонажи, у которых есть для вас задания, гид по цепочкам заданий, история всех сданных заданий, обозреватель почти любых заданий, которые вы ещё не взяли, и прогресс заданий в подсказках и возле полосок здоровья."
 L["Its objective tracker is EQ Objective Tracker, a separate addon that installs with it."] = "Его трекер заданий - отдельный аддон EQ Objective Tracker, который устанавливается вместе с ним."
 L["by Wheelbarrel00"] = "от Wheelbarrel00"
 L["for WoW %s"] = "для WoW %s"

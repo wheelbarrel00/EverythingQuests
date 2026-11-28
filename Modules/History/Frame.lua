@@ -98,7 +98,7 @@ local function acquire(page, kind, make)
 end
 
 local function findChainForQuest(questID)
-    -- WoW Forever's chains exist only once built, and ChainForQuest builds them first
+    -- The Classic versions' chains exist only once built, and ChainForQuest builds them first
     local Classic = ns:GetSubsystem("ChainGuideClassicSource")
     if Classic then return Classic:ChainForQuest(questID) end
 
@@ -427,7 +427,9 @@ local function questRow(ctx, content)
         if self._held and self._held > 0 and self._accepted then
             lines[#lines + 1] = (L["Accepted %1$s, held %2$s"]):format(fmtTime(self._accepted), ns.Util.FmtDurationLong(self._held))
         end
-        if ns:GetSubsystem("ChainGuide") then
+        -- Says what the right-click below does: its chain, else its Quest Browser page
+        local guide = ns:GetSubsystem("ChainGuide")
+        if guide and (not browserFor(self._questID) or findChainForQuest(self._questID)) then
             lines[#lines + 1] = L["Right-click to open in the Chain Guide"]
         elseif browserFor(self._questID) then
             lines[#lines + 1] = L["Right-click for quest details"]
@@ -442,8 +444,12 @@ local function questRow(ctx, content)
             return
         end
         local chainID = findChainForQuest(self._questID)
+        -- A quest in no chain opens its Quest Browser page where it has one
+        local QB = not chainID and browserFor(self._questID)
         if chainID then
             openChain(chainID, self._questID)
+        elseif QB then
+            QB:Open(self._questID)
         else
             print((L["|cffEBB706EQ History|r: |cffffffff%s|r isn't part of any chain in the Chain Guide."]):format(
                 self._fullName or ("Quest #" .. tostring(self._questID))))

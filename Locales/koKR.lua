@@ -322,9 +322,9 @@ L["Comes later in the chain"] = "연계 후반부"
 
 -- ─── Modules/ChainGuide/QuestMapButton.lua ───
 L["|cffEBB706EQ Chain Guide:|r quest |cffffffff%d|r%s isn't in any chain I know about."] = "|cffEBB706EQ 연계 가이드:|r 퀘스트 |cffffffff%d|r%s은 제가 아는 어떤 연계에도 없습니다."
-L["Chain"] = "연계"
 L["Find this quest in EQ's Chain Guide"] = "EQ 연계 가이드에서 이 퀘스트 찾기"
 L["Falls back to a Wowhead link in chat if EQ doesn't have a chain for this quest yet."] = "EQ에 아직 이 퀘스트의 연계가 없으면 채팅에 Wowhead 링크를 표시합니다."
+L["Chain"] = "연계"
 
 -- ─── Modules/History/Frame.lua ───
 L["(before tracking)"] = "(추적 전)"
@@ -587,7 +587,7 @@ L[" for the many hours spent translating Everything Quests into Traditional Chin
 L[" for the many hours spent translating Everything Quests into German."] = " Everything Quests를 독일어로 번역하느라 많은 시간을 쏟아 주셔서 감사합니다."
 L["Better questing across the whole game: markers for your quests on the world map, world quests with reward and faction filters, a guide to Midnight's quest chains, a history of every quest you turn in, and quest progress on nameplates."] = "게임 전체에서 더 나은 퀘스트 진행: 세계 지도의 퀘스트 표식, 보상 및 세력 필터가 있는 전역 퀘스트, 한밤 퀘스트 연계 가이드, 완료한 모든 퀘스트의 기록, 그리고 이름표의 퀘스트 진행도."
 L["Better questing for WoW Forever: objective markers on the world map and minimap, every quest giver with something for you, a guide to the quest chains, a history of every quest you turn in, a browser for almost any quest you have not picked up yet, and quest progress on tooltips and nameplates."] = "WoW Forever를 위한 더 나은 퀘스트 진행: 세계 지도와 미니맵의 목표 표식, 줄 것이 있는 모든 퀘스트 제공자, 퀘스트 연계 가이드, 완료한 모든 퀘스트의 기록, 아직 수락하지 않은 거의 모든 퀘스트를 찾아보는 검색기, 그리고 툴팁과 이름표의 퀘스트 진행도."
-L["Better questing for Classic: objective markers on the world map and minimap, every quest giver with something for you, a history of every quest you turn in, a browser for almost any quest you have not picked up yet, and quest progress on tooltips and nameplates."] = "클래식을 위한 더 나은 퀘스트 진행: 세계 지도와 미니맵의 목표 표식, 줄 것이 있는 모든 퀘스트 제공자, 완료한 모든 퀘스트의 기록, 아직 수락하지 않은 거의 모든 퀘스트를 찾아보는 검색기, 그리고 툴팁과 이름표의 퀘스트 진행도."
+L["Better questing for Classic: objective markers on the world map and minimap, every quest giver with something for you, a guide to the quest chains, a history of every quest you turn in, a browser for almost any quest you have not picked up yet, and quest progress on tooltips and nameplates."] = "클래식을 위한 더 나은 퀘스트 진행: 세계 지도와 미니맵의 목표 표식, 줄 것이 있는 모든 퀘스트 제공자, 퀘스트 연계 가이드, 완료한 모든 퀘스트의 기록, 아직 수락하지 않은 거의 모든 퀘스트를 찾아보는 검색기, 그리고 툴팁과 이름표의 퀘스트 진행도."
 L["Its objective tracker is EQ Objective Tracker, a separate addon that installs with it."] = "추적기는 함께 설치되는 별도 애드온인 EQ Objective Tracker입니다."
 L["by Wheelbarrel00"] = "제작: Wheelbarrel00"
 L["for WoW %s"] = "WoW %s 용"

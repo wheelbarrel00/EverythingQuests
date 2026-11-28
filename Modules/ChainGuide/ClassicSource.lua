@@ -52,13 +52,25 @@ local function link(kids, pars, a, b)
     p[a] = true
 end
 
+-- The gate reads an any-of list in place of an all-of one, but a long one such as Camping 101's ties whole starting zones together
+local LONG_ANY_OF = 4
+
+local function anyOfDrawn(D, q)
+    local list = D.pre[q]
+    return list ~= nil and not (D.preAll[q] and #list >= LONG_ANY_OF)
+end
+
 local function edges(D)
     local kids, pars = {}, {}
     for q, list in pairs(D.pre) do
-        for i = 1, #list do link(kids, pars, list[i], q) end
+        if anyOfDrawn(D, q) then
+            for i = 1, #list do link(kids, pars, list[i], q) end
+        end
     end
     for q, list in pairs(D.preAll) do
-        for i = 1, #list do link(kids, pars, list[i], q) end
+        if not anyOfDrawn(D, q) then
+            for i = 1, #list do link(kids, pars, list[i], q) end
+        end
     end
     for q, nextID in pairs(D.chain) do link(kids, pars, q, nextID) end
     for q, parentID in pairs(D.parent) do link(kids, pars, parentID, q) end
