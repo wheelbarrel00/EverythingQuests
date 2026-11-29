@@ -306,10 +306,17 @@ local function trackerCard(self, content, stack, deps)
 
     -- Saved in EQ Objective Tracker only on Yes, right before the reload it needs to apply.
     if Bridge:SupportsBlizzardTracker() then
+        -- EQ Objective Tracker's Gamepad box can be what runs Blizzard's tracker, and only that box turns it off again
+        local byGamepad = Bridge:BlizzardTrackerReason() == "gamepad"
+        local tip = L["Turns off the EQ Objective Tracker window and brings back the game's own quest tracker. EQ Objective Tracker's other features, such as quest sounds, keep working. The interface reloads to switch."]
+        if byGamepad then
+            tip = tip .. " " .. L["Blizzard's tracker is on now because EQ Objective Tracker's \"Use Blizzard's tracker while the Gamepad UI is on\" box is ticked and the Gamepad UI is on. Change that box in EQ Objective Tracker's options."]
+        end
         local blizz
         blizz = self:CreateCheckbox(content, L["Use Blizzard's quest tracker"],
-            function() return Bridge:GetBlizzardTrackerSetting() end,
+            function() return byGamepad or Bridge:GetBlizzardTrackerSetting() end,
             function(value)
+                if byGamepad then blizz:SetChecked(true); return end
                 local Dialog = ns:GetSubsystem("Dialog")
                 if not Dialog then blizz:SetChecked(not value); return end
                 Dialog:Show({
@@ -333,8 +340,9 @@ local function trackerCard(self, content, stack, deps)
                     onCancel = function() blizz:SetChecked(not value) end,
                 })
             end,
-            L["Turns off the EQ Objective Tracker window and brings back the game's own quest tracker. EQ Objective Tracker's other features, such as quest sounds, keep working. The interface reloads to switch."])
+            tip)
         card:Add(blizz)
+        deps[#deps + 1] = { control = blizz, on = function() return not byGamepad end }
     end
 
     -- Blizzard's tracker has no cogwheel to point at.

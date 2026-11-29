@@ -758,6 +758,31 @@ local function statusOf(A, D, questID)
     return s, reason, guessed and s ~= "closed"
 end
 
+-- One quest's status as the Zones page reads it, for the dungeon guide. StatusPass starts a fresh pass
+function QB:StatusPass()
+    for _, t in ipairs({ _status, _reason, _visiting }) do wipe(t) end
+end
+
+function QB:Status(questID)
+    local A = avail()
+    local D = A and A.Data and A:Data()
+    if not (D and questID and D.gates[questID]) then return nil end
+    local s, reason = statusOf(A, D, questID)
+    return s, reason
+end
+
+function QB:FactionName(factionID)
+    return factionName(factionID)
+end
+
+-- The reputation a quest gives this character, as the Reputation card shows it
+function QB:RepRewards(questID)
+    local A = avail()
+    local D = A and A.Data and A:Data()
+    if not (D and questID) then return nil end
+    return repRewards(A, D, questID)
+end
+
 -- Every quest under its key with this character's status, counting what is not closed, repeatable or daily
 function QB:ZoneIndex()
     local A = avail()

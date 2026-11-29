@@ -56,7 +56,7 @@ read_globals = {
     "QuestMapFrame_UpdateQuestDetailsButtons", "QuestMapFrame_GetDetailQuestID",
     "QuestMapFrame_GetFocusedQuestID", "MapUtil",
     "QuestLogPopupDetailFrame_Show", "QuestLogPopupDetailFrame_Update",
-    "QuestLogPushQuest", "QuestPOIGetIconInfo",
+    "QuestLogPushQuest", "QuestPOIGetIconInfo", "GetQuestLogPushable", "SelectQuestLogEntry", "GetQuestLogSelection", "GetRealZoneText",
     "GetNumAutoQuestPopUps", "GetAutoQuestPopUp", "RemoveAutoQuestPopUp",
     "ShowQuestComplete", "ShowQuestOffer", "SetNormalAtlas",
     "StaticPopup_Show", "StaticPopup_Hide", "StaticPopupDialogs",

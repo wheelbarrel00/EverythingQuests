@@ -5,6 +5,28 @@ All notable changes to Everything Quests will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.26.0] - 2026-11-29
+
+On Classic Era, Burning Crusade Classic and WoW Forever a new Dungeons and Raids guide lists every dungeon and raid with its quests in the order you do them, with Share buttons, your group's quests and a reminder of quests you could still have picked up, and on WoW Forever Everything Quests' Use Blizzard's quest tracker box now shows when EQ Objective Tracker's Gamepad UI box has turned the game's own tracker on.
+
+### New Features
+
+- **Dungeons and Raids guide.** A window of its own that lists every dungeon and raid, and for each one the quests that belong to it in the order you do them. Open it with the Open the dungeon guide button on the new Dungeons and Raids tab of the settings, with `/eqs dungeons`, with a key you bind to Toggle Dungeons and Raids, or by right-clicking a dungeon's quest on the tracker and picking Open dungeon guide. The list on the left puts the dungeons right for your level first, then the other dungeons, then the raids, with a gold "!" where there is a quest to pick up before you go that you can take now, how many of the dungeon's own quests you have done, and a check once you have done them all. Search finds a dungeon by its name or by the name of one of its quests. Each dungeon's page shows its levels where the game lists them, its group size and the zone of its entrance, then its quests in four parts: Unlock first, Pick up before you go, Inside and Afterwards. Each quest shows whether you can take it now, have it in your log, have done it or cannot take it yet, and why, its level in the color of how hard it is for you, and who gives it and where. A chain of quests is one row that opens to its steps, and quests in a run that share one name are numbered across the whole run, so the first of the five Hidden Enemies quests before Ragefire Chasm reads Hidden Enemies, step 1 of 5. Buttons on each quest set a TomTom arrow to it (or open the map there without TomTom), open its chain in the Chain Guide or open it in the Quest Browser. Get Directions points you at the dungeon's entrance, and Prepare for this run lists in chat the quests you can still pick up for it, with links, and points your arrow at the first (or opens the map there without TomTom). In a group, Share and Share all hand the quests in your log to your group, one a second, where the game lets that quest be shared, and each quest shows how many of your groupmates have it, for groupmates whose quest progress Everything Quests can read (see Party quest progress). The page ends with the reputation its quests you have not done yet would earn you. As you enter a dungeon, one line in chat names the quests for it you could still have picked up outside, up to three, with links. The Dungeons and Raids tab turns that line off, and its Only quests this character can take box, on by default, leaves out quests this character can never take, such as the other faction's and other classes'. Which quests belong to which dungeon comes from AllTheThings' quest data and the game's own quest log headings, and a quest given elsewhere whose objective is inside, such as the paladin quest The Test of Righteousness in the Deadmines, is listed under Pick up before you go. The guide is a work in progress, so if a dungeon's quests look wrong or anything else seems off, please let me know on Discord or in the CurseForge comments.
+
+### Improvements
+
+- **Use Blizzard's quest tracker and the Gamepad UI.** On WoW Forever, with EQ Objective Tracker 2.27.0 or later, when its Use Blizzard's tracker while the Gamepad UI is on box has turned the game's own quest tracker on, the Use Blizzard's quest tracker box on the General tab now shows ticked and dimmed, and its tooltip says why and where to change it. Before, it read unticked while the game's tracker was showing.
+
+### Known Issues
+
+- Five of WoW Forever's new dungeons, The Hall of Thanes, Ruins of Lordaeron, Krol'dok Stronghold, Alcaz Prison and Blackmaw Hold, have no entrance in the quest data yet, so their pages have no Get Directions button.
+- The game's dungeon list gives only the lowest level of WoW Forever's new dungeons, so their pages read "Level N and up", and each counts as right for your level up to eight levels above that.
+
+### Notes
+
+- Special thanks to Agaman for all his help.
+- EQ Objective Tracker 2.27.0 gives the tracker a new default look, the one WoW Forever's own quest tracker has. A tracker whose look you changed keeps it, and the Old Default preset on EQ Objective Tracker's Profiles card brings back the previous look.
+
 ## [2.25.0] - 2026-11-28
 
 Quest History can now delete a character's records, from a new Characters card in the History tab of the settings, and on WoW Forever the notes explain why the same character can be listed more than once and which copy is safe to delete.

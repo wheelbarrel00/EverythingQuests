@@ -36,7 +36,7 @@ end
 local ui = EUI:NewContext({
     id      = "EQ",
     title   = "Everything Quests",
-    version = ns.VERSION or "2.25.0",
+    version = ns.VERSION or "2.26.0",
     accent  = EUI.tokens.accents.EQ.accent,
     L       = L,
     tooltip = ns.Util.PinTooltip,
@@ -89,6 +89,13 @@ function Options:QuestBrowser()
     local QB = ns:GetSubsystem("QuestBrowser")
     if QB and QB.Available and QB:Available() then return QB end
     print(L["|cffEBB706EQ|r: the Quest Browser needs the Classic quest data, which this version of the game does not load."])
+    return nil
+end
+
+function Options:Dungeons()
+    local DG = ns:GetSubsystem("Dungeons")
+    if DG and DG.Available and DG:Available() then return DG end
+    print(L["|cffEBB706EQ|r: the dungeon guide needs the Classic quest data, which this version of the game does not load."])
     return nil
 end
 
@@ -213,6 +220,10 @@ local function eqSlashHandler(msg)
     elseif msg == "history" then
         local HF = ns:GetSubsystem("HistoryFrame")
         if HF and HF.Toggle then HF:Toggle() else unavailable() end
+        return
+    elseif msg == "dungeons" or msg == "raids" then
+        local DG = Options:Dungeons()
+        if DG then DG:Toggle() end
         return
     elseif msg == "quests" or msg:match("^quests%s") then
         local QB = Options:QuestBrowser()

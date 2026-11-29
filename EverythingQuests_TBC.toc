@@ -2,7 +2,7 @@
 ## Title: Everything Quests
 ## Notes: Quest markers on the world map and minimap, quest icons on nameplates, the Quest Browser, Quest History, the Chain Guide, auto-accept and auto-turn-in, and the /eqs options window.
 ## Author: Wheelbarrel00
-## Version: 2.25.0
+## Version: 2.26.0
 ## Dependencies: EQObjectiveTracker
 ## SavedVariables: EverythingQuestsDB, EverythingQuestsChainCache, EverythingQuestsHistory, EverythingQuestsHistoryBackups
 ## SavedVariablesPerCharacter: EverythingQuestsCharDB
@@ -130,6 +130,8 @@ Modules\MapPOI\Holidays.lua
 # SCOPE, which is why this pair follows the locales.
 Modules\QuestBrowser\Data.lua
 Modules\QuestBrowser\Frame.lua
+Modules\Dungeons\Data.lua
+Modules\Dungeons\Frame.lua
 
 # QuestAuto registers only events this client knows, Minimap calls no quest API at all, and EQOT's
 # API module resolves for TrackerBridge.
@@ -195,6 +197,7 @@ Options\TabGeneral.lua
 Options\TabMap.lua
 Options\TabChainGuide.lua
 Options\TabQuestBrowser.lua
+Options\TabDungeons.lua
 Options\TabHistory.lua
 Options\TabAbout.lua
 
@@ -234,6 +237,7 @@ Data\QuestAvailable_TBC.lua
 # so the map can filter by category. Derived from the dump, because the client's own
 # GetQuestTagInfo answers only for quests it already knows.
 Data\QuestCategory_TBC.lua
+Data\Dungeons_TBC.lua
 
 # Which world event each holiday quest belongs to. Without it every holiday quest pins all year:
 # nothing in the gate table above marks a holiday, and the flag that looked like it did marks

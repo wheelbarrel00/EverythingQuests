@@ -221,7 +221,7 @@ return function(dir)
         h.fn(h.hidden and hidden or categories)
     end
 
-    local quests, duplicates, notes, encounters = {}, 0, {}, {}
+    local quests, duplicates, notes, encounters, instances = {}, 0, {}, {}, {}
     local function walk(node, ctx)
         if type(node) ~= "table" or node == inert then return end
         local kind = rawget(node, "kind")
@@ -234,7 +234,18 @@ return function(dir)
         ctx = { map = ctx.map, inst = ctx.inst, u = ctx.forced or t.u or ctx.u, forced = ctx.forced, awp = t.awp or ctx.awp,
                 rwp = t.rwp or ctx.rwp, phase = t.phase or ctx.phase }
         if kind == "CreateMap" then ctx.map = node.id
-        elseif kind == "CreateInstance" then ctx.inst = node.id end
+        elseif kind == "CreateInstance" and type(node.id) == "number" then
+            ctx.inst = node.id
+            local i = instances[node.id] or { id = node.id, maps = {}, points = {} }
+            instances[node.id] = i
+            local seen = {}
+            for _, m in ipairs(i.maps) do seen[m] = true end
+            for _, m in ipairs(numbers(t.maps) or {}) do if not seen[m] then seen[m] = true; i.maps[#i.maps + 1] = m end end
+            if type(t.mapID) == "number" and not seen[t.mapID] then i.maps[#i.maps + 1] = t.mapID end
+            if #i.points == 0 then i.points = pointsOf(t) end
+            i.raid = i.raid or (t.isRaid and true) or nil
+            i.parent = i.parent or ctx.map
+        end
         if kind == "CreateQuest" and type(node.id) == "number" then
             local q = normalize(node.id, t, ctx)
             if quests[node.id] then
@@ -266,5 +277,6 @@ return function(dir)
     local merged = {}
     for _, note in pairs(notes) do merged[#merged + 1] = note end
     table.sort(merged, function(a, b) return a.id < b.id end)
-    return { quests = quests, files = #files, duplicates = duplicates, merged = merged, encounters = encounters }
+    return { quests = quests, files = #files, duplicates = duplicates, merged = merged, encounters = encounters,
+             instances = instances }
 end

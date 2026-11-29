@@ -2,7 +2,7 @@
 ## Title: Everything Quests
 ## Notes: Unified replacement for the Blizzard quest experience - world map overlays, nameplate quest icons, quest history, and a Midnight chain guide. The objective tracker installs alongside it as EQ Objective Tracker.
 ## Author: Wheelbarrel00
-## Version: 2.25.0
+## Version: 2.26.0
 ## Dependencies: EQObjectiveTracker
 ## SavedVariables: EverythingQuestsDB, EverythingQuestsChainCache, EverythingQuestsHistory, EverythingQuestsHistoryBackups
 ## SavedVariablesPerCharacter: EverythingQuestsCharDB
@@ -171,6 +171,12 @@ Modules\History\Session.lua
 # check-toc: flavor-only Modules/QuestBrowser/Data.lua
 # check-toc: flavor-only Modules/QuestBrowser/Frame.lua
 # check-toc: flavor-only Options/TabQuestBrowser.lua
+# check-toc: flavor-only Modules/Dungeons/Data.lua
+# check-toc: flavor-only Modules/Dungeons/Frame.lua
+# check-toc: flavor-only Options/TabDungeons.lua
+# check-toc: flavor-only Data/Dungeons_Classic.lua
+# check-toc: flavor-only Data/Dungeons_TBC.lua
+# check-toc: flavor-only Data/Dungeons_Forever.lua
 
 # Builds the Chain Guide from the same tables, as Classic quests belong to no client quest line.
 # check-toc: flavor-only Modules/ChainGuide/ClassicSource.lua

@@ -976,6 +976,13 @@ function M:CanEverTake(questID)
     return raceAllows(math.floor(gates % 1e8 / 1e4)) and hasBit(gates % 1e4, _classBit)
 end
 
+-- The same two gates for a quest that has no gate row here, such as one picked up inside a dungeon
+function M:CanTakeMasks(races, classes)
+    if not (_classBit and (_raceBit or _raceEveryOf)) then readPlayer() end
+    if not (_classBit and (_raceBit or _raceEveryOf)) then return nil end
+    return raceAllows(races or 0) and hasBit(classes or 0, _classBit)
+end
+
 -- An item-started quest reaches over a thousand points on one map. One spot can hold over two dozen quests
 local MAX_PER_QUEST = 4
 

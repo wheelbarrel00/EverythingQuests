@@ -13,4 +13,9 @@
         local Q = O and O:QuestBrowser()
         if Q then Q:Toggle() end
     </Binding>
+    <Binding name="EVERYTHINGQUESTS_TOGGLE_DUNGEONS" category="BINDING_HEADER_EVERYTHINGQUESTS">
+        local O = EverythingQuests and EverythingQuests:GetSubsystem("Options")
+        local D = O and O:Dungeons()
+        if D then D:Toggle() end
+    </Binding>
 </Bindings>

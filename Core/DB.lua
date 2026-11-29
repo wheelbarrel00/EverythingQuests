@@ -100,6 +100,11 @@ DB.defaults = {
             width = 1000,
             height = 660,
         },
+        dungeons = {
+            ownOnly = true,
+            nearOnly = false,
+            reminder = true,
+        },
         historyWindow = {
             width = 1000,
             height = 660,

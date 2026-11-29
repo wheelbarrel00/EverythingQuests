@@ -15,6 +15,7 @@ local DIRECTIONS_ORDER = 35
 local SHOW_MAP_ORDER = 36
 -- Lands between Open in Map & Quest Log (40) and Pop Out Quest Details (50).
 local CHAIN_MENU_ORDER = 45
+local DUNGEON_MENU_ORDER = 46
 
 local function eqot()
     return _G.EQObjectiveTracker
@@ -82,6 +83,28 @@ function Bridge:ApplyChainMenu()
             local CG = ns:GetSubsystem("ChainGuide")
             CG:Open()
             CG:NavigateChain(chainID, questID)
+        end,
+    })
+end
+
+-- Only on a quest that belongs to a dungeon or raid in the guide's data
+function Bridge:ApplyDungeonMenu()
+    local A = api()
+    local DG = ns:GetSubsystem("Dungeons")
+    if not (A and DG and DG.Available and DG:Available()) then return end
+    A:AddMenuItem({
+        id         = "eq-dungeons",
+        providerID = "quests",
+        label      = L["Open dungeon guide"],
+        order      = DUNGEON_MENU_ORDER,
+        shouldShow = function(_, questID)
+            local D = ns:GetSubsystem("DungeonsData")
+            return D ~= nil and D:ForQuest(questID) ~= nil
+        end,
+        onClick    = function(_, questID)
+            local D = ns:GetSubsystem("DungeonsData")
+            local id = D and D:ForQuest(questID)
+            if id then DG:Open(id) end
         end,
     })
 end
@@ -200,6 +223,14 @@ end
 function Bridge:GetBlizzardTrackerSetting()
     local A = api()
     return (A and A.GetBlizzardTrackerSetting and A:GetBlizzardTrackerSetting()) and true or false
+end
+
+-- Why Blizzard's tracker runs this session: "setting", "gamepad" (EQOT's WoW Forever box with the Gamepad UI on), or nil
+function Bridge:BlizzardTrackerReason()
+    local A = api()
+    if not (A and type(A.BlizzardTrackerReason) == "function") then return nil end
+    local ok, why = pcall(A.BlizzardTrackerReason, A)
+    return ok and why or nil
 end
 
 function Bridge:SetBlizzardTrackerSetting(on)
@@ -391,6 +422,7 @@ function Bridge:OnEnable()
         })
     end
     self:ApplyChainMenu()
+    self:ApplyDungeonMenu()
 
     self:ApplyChainIcon()
     self:ApplyEQIcon()
