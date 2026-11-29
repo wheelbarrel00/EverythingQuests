@@ -5,6 +5,10 @@ local WN = ns:RegisterSubsystem("WhatsNew", {})
 
 -- One entry per feature release and none for a patch, in English as the changelog is: each section a heading and its paragraph.
 local RELEASES = {
+    { version = "2.25.0", sections = {
+        { "Delete a character from Quest History", "The History tab of the settings has a new Characters card listing every character Everything Quests keeps quest history or a Chain Guide record for, with its number of quests and the date of its last dated turn-in. Delete removes a character's quest history and Chain Guide record, and removes it from the saved backups, after you confirm. It cannot be undone. Use it for a character you deleted or renamed, or, on Classic Era, Burning Crusade Classic and retail, one you moved to another realm. The character you are playing cannot be deleted." },
+        { "Why the same character can be listed twice", "On WoW Forever, Quest History saved characters under their first name and realm before 2.13.0, and some of those older records are still listed. Log in once with each character you still play, and its older record usually joins it. A first-name record still listed after that, such as one for a character you deleted, is safe to delete, unless you used Clear chain cache in the Chain Guide tab, 180 days have passed since that character last logged in before 2.13.0, or another character with that first name, class and faction, even one you deleted, also left one.", forever = true },
+    } },
     { version = "2.24.0", sections = {
         { "The Chain Guide", "The Chain Guide now comes to Classic Era and Burning Crusade Classic: the quest chains your race and class can follow, zone by zone, with what you have done, what you can take now and your next step. Click a quest for TomTom's arrow, or Track a chain to follow it on the map. Open it with /eqs chain or the Chain button in the quest log's title bar.", era = true },
     } },

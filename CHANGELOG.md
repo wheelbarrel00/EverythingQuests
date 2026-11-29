@@ -5,6 +5,18 @@ All notable changes to Everything Quests will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.25.0] - 2026-11-28
+
+Quest History can now delete a character's records, from a new Characters card in the History tab of the settings, and on WoW Forever the notes explain why the same character can be listed more than once and which copy is safe to delete.
+
+### New Features
+
+- **Delete a character from Quest History.** The History tab of the settings has a new Characters card. It lists every character Everything Quests keeps quest history or a Chain Guide record for, with its number of quests and the date of its last dated turn-in, the character you are playing first. Delete removes that character's quest history and its Chain Guide record, and removes it from the saved backups, after you confirm. It cannot be undone, and if that character logs in again with Quest History recording, it starts over with its past quests undated. The character you are playing has no Delete button, since its records would come straight back with its next quest. Use it for a character you deleted or renamed, whose history stays under its old name, or, on Classic Era, Burning Crusade Classic and retail, one you moved to another realm, whose history stays under its old realm.
+
+### Notes
+
+- **Why a WoW Forever character can be listed more than once.** If a WoW Forever character is listed more than once in the Characters card, log in once with each character you still play before you delete anything. Quest History keeps each character's records under a key made from its name, and on WoW Forever that key has changed three times. Through 2.12.0 it was the first name and realm, such as "Name-CAMWOW US1 Realm 4 PvP". From 2.13.0 it was the full name, surname included, and realm. Then, from about November 20, WoW Forever stopped giving a realm name (character names there are unique across the whole region), so Quest History began a second record under the full name with an empty realm, until 2.24.1 joined each character's full-name records under its full name alone. A record still listed under a first name without a surname is from before 2.13.0, and the first character with that first name, class and faction to log in takes it. Once you have logged in with each character, a first-name record still listed belongs to a character you no longer have, such as one you deleted in game or one from the October stress test, with two exceptions. Everything Quests finds the owner through the Chain Guide's record under that old name, so if that record is gone, because you used Clear chain cache in the Chain Guide tab or 180 days passed since that character last logged in before 2.13.0, the first-name record cannot join. And if another first-name record has the same first name, class and faction, even one left by a character you no longer have, neither joins. In either case the record may hold a current character's history from before 2.13.0.
+
 ## [2.24.1] - 2026-11-28
 
 On WoW Forever Quest History shows each character once again, and on Classic Era, Burning Crusade Classic and WoW Forever the Chain Guide names chains after their first real quest and shows the same breadcrumb quest from several cities as one card.

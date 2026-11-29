@@ -99,6 +99,23 @@ function C:PruneStaleRecords(now, ttl)
     return removed
 end
 
+-- The cache also holds tables such as questCoords, which carry no completed list
+function C:RecordKeys()
+    local list = {}
+    for k, v in pairs(self.cache or {}) do
+        if type(k) == "string" and type(v) == "table" and v.completed ~= nil then list[#list + 1] = k end
+    end
+    return list
+end
+
+function C:DeleteRecord(key)
+    if not self.cache or key == self.charKey then return false end
+    local v = self.cache[key]
+    if type(v) ~= "table" or v.completed == nil then return false end
+    self.cache[key] = nil
+    return true
+end
+
 -- Where the Classic data loads, the availability gate's own reads, so the guide and the map cannot disagree
 local function classicGate()
     return ns.CLASSIC_QUEST_AVAILABLE and ns:GetSubsystem("AvailableQuests")

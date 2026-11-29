@@ -140,8 +140,7 @@ local function ensureSV()
     return sv
 end
 
--- Stored timestamps are UTC epoch, so a shifted local day must be rendered back with date("!...") or it shifts twice
--- Forcing isdst=false on both broken-down times cancels the standard-time error so the offset stays DST-correct
+-- Stored times are UTC epoch, so a local day renders with date("!...") or it shifts twice, and isdst=false on both halves keeps the offset DST-correct
 local function tzOffset()
     local now = time()
     local u, l = date("!*t", now), date("*t", now)
@@ -162,8 +161,7 @@ local function ensureBackupSV()
     return b
 end
 
--- Every stored field must be listed here. This copy is what a backup restore writes back over
--- sv.entries, so an omitted field survives normal play and is erased by the restore.
+-- Every stored entry field must be listed, or a backup restore erases it
 local function copyEntries(src)
     local out = {}
     for i = 1, #src do
@@ -603,8 +601,7 @@ function R:AcceptedAt(questID)
     return mine and mine[questID]
 end
 
--- A task, bonus objective or world quest enters and leaves the quest log on its own with no
--- turn-in, so an accept recorded for one would later be read as an abandon nobody made.
+-- A task, bonus objective or world quest leaves the log with no hand-in, so its accept would read as an abandon
 local function transientQuest(questID)
     local ql = _G["C_QuestLog"]
     if ql and ql.IsQuestTask then
@@ -619,8 +616,7 @@ local function transientQuest(questID)
     return false
 end
 
--- The record is cleared even when recording is off. Leaving an older one in place is worse than
--- having none, because the next hand-in then measures a duration from the wrong day.
+-- Cleared even when recording is off, or the next hand-in measures from a stale accept
 function R:RecordAccept(questID)
     if not questID then return end
     -- Settle a pending removal while its marker and accept time are still here, assuming a hand-in's QUEST_TURNED_IN lands before any re-accept
@@ -662,8 +658,7 @@ function R:_settleRemoval(questID)
         self._turnedIn[questID] = nil
         return
     end
-    -- Only a quest this addon watched being accepted can be one the player abandoned. Anything
-    -- else arriving here is a task, a bonus objective, or a quest that predates recording.
+    -- Only a quest seen accepted can have been abandoned
     if not at or not enabled() then return end
 
     local key = charKey()
@@ -675,13 +670,11 @@ function R:_settleRemoval(questID)
         h = math.max(0, now - at),
     }
     while #list > MAX_ABANDONED do table.remove(list, 1) end
-    -- The list above is a capped detail buffer, so the total is counted separately or the figure
-    -- on the Totals pane silently stops growing at the cap and still reads as a lifetime number.
+    -- Counted apart from the capped list, or the lifetime total stops at the cap
     self.sv.abandonCount[key] = (self.sv.abandonCount[key] or 0) + 1
 end
 
--- Recorded for the quest journal, which has no surface yet. Nothing reads it back, so it can
--- only ever be missing data rather than a wrong number on a pane.
+-- Recorded for the quest journal, which has no surface yet, so no pane shows what it holds
 function R:RecordLevel(level)
     level = tonumber(level)
     if not level or level <= 0 or not enabled() then return end
@@ -692,8 +685,7 @@ function R:RecordLevel(level)
     list[#list + 1] = { l = level, t = (GetServerTime and GetServerTime()) or time() }
 end
 
--- Pruning against an EMPTY log would discard every pending duration, so a log that reports
--- nothing is left alone.
+-- A log that reports nothing is left alone, or every pending duration would go
 function R:PruneAccepts()
     local mine = self.sv.accepted[charKey()]
     if not mine or not next(mine) then return 0 end
@@ -928,6 +920,84 @@ end
 
 function R:CurrentCharacter()
     return charKey()
+end
+
+-- Every key a record is kept under, this character's first, with its quest count and newest dated quest
+function R:CharacterRecords()
+    local byKey = {}
+    local function note(k)
+        if type(k) ~= "string" or k == "" then return nil end
+        local r = byKey[k]
+        if not r then r = { key = k, quests = 0, last = 0 }; byKey[k] = r end
+        return r
+    end
+    local mine = charKey()
+    note(mine)
+    local entries = self.sv.entries
+    for i = 1, #entries do
+        local e = entries[i]
+        local r = type(e) == "table" and note(e.c)
+        if r then
+            r.quests = r.quests + 1
+            local t = tonumber(e.t) or 0
+            if t > r.last then r.last = t end
+        end
+    end
+    for field in pairs(PER_CHARACTER) do
+        local t = self.sv[field]
+        if type(t) == "table" then for k in pairs(t) do note(k) end end
+    end
+    local C = ns:GetSubsystem("ChainGuideCharacters")
+    if C and C.RecordKeys then
+        for _, k in ipairs(C:RecordKeys()) do note(k) end
+    end
+    local list = {}
+    for k, r in pairs(byKey) do
+        r.current = (k == mine)
+        list[#list + 1] = r
+    end
+    table.sort(list, function(a, b)
+        if a.current ~= b.current then return a.current end
+        return a.key < b.key
+    end)
+    return list
+end
+
+local function scrubCharacter(holder, key)
+    for field in pairs(PER_CHARACTER) do
+        if type(holder[field]) == "table" then holder[field][key] = nil end
+    end
+    local entries = holder.entries
+    if type(entries) ~= "table" then return 0 end
+    local n, w = #entries, 0
+    for i = 1, n do
+        local e = entries[i]
+        if not (type(e) == "table" and e.c == key) then w = w + 1; entries[w] = e end
+    end
+    for i = n, w + 1, -1 do entries[i] = nil end
+    return n - w
+end
+
+-- Never this character, whose records would come straight back. The backups lose it too, or the load guard could restore it
+function R:DeleteCharacter(key)
+    if type(key) ~= "string" or key == charKey() then return nil end
+    local removed = scrubCharacter(self.sv, key)
+    local b = self.backups
+    if b then
+        for i = 1, #b.snapshots do
+            if type(b.snapshots[i]) == "table" then scrubCharacter(b.snapshots[i], key) end
+        end
+        b.lastCounts[key] = nil
+    end
+    self._pendingTitles = nil
+    self._completion, self._mine = {}, {}
+    local entries = self.sv.entries
+    for i = 1, #entries do
+        self:_updateCompletion(entries[i].q, entries[i].t or 0, entries[i].c)
+    end
+    local C = ns:GetSubsystem("ChainGuideCharacters")
+    if C and C.DeleteRecord then C:DeleteRecord(key) end
+    return removed
 end
 
 function R:GetCharacters()

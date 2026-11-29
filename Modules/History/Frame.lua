@@ -730,7 +730,6 @@ local function text(ctx, card, style, str, x, y, width)
     return fs
 end
 
--- A row of figures: each a muted label over its number, the tiles parted by a divider
 local function tiles(ctx, card, list, y, perRow)
     perRow = perRow or 3
     local w = (_cardW - CARD_PAD * 2) / perRow
@@ -919,7 +918,6 @@ local function trendsCard(ctx, card)
     local R = ns:GetSubsystem("History")
     if not (R and R.Trends) then return CARD_PAD end
     local stats = HF._views.stats
-    -- Built once, on this card, which is made once too
     if not stats.gran then
         stats.gran = ctx:CreateRadioGroup(card, nil, { { value = "daily", label = L["Daily"] }, { value = "weekly", label = L["Weekly"] } },
             function() return HF._trendGran end, function(v) HF._trendGran = v; HF:_renderStats() end, 9999)
@@ -1063,6 +1061,14 @@ function HF:Render()
     if t == "quests"   then self:_renderQuests() end
     if t == "timeline" then self:_renderTimeline() end
     if t == "stats"    then self:_renderStats() end
+end
+
+function HF:CharacterDeleted(key)
+    if self._charFilter == key then self._charFilter = nil end
+    if self._trendCharFilter == key then self._trendCharFilter = nil end
+    local page = self._views and self._views.quests
+    if page and page.char and page.char.Refresh then page.char:Refresh() end
+    self:Render()
 end
 
 function HF:Toggle()
