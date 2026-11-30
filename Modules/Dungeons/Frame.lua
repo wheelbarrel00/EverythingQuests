@@ -12,7 +12,7 @@ local PAD_TOP, PAD_SIDE, PAD_BOTTOM = 20, 24, 28
 local META_GAP, BLOCK_GAP, LANE_GAP, LABEL_GAP = 4, 14, 16, 6
 local ROW_PAD, ICON_W, LEVEL_W, LINE_GAP, STEP_H = 12, 18, 26, 2, 18
 local PARTY_W, ACTION_W, ACTION_GAP = 56, 26, 2
-local SHARE_H = 22
+local SHARE_H, BOSS_H, CHIP_GAP = 22, 28, 6
 local SEP = "  \194\183  "
 
 local GOSSIP_AVAILABLE = "Interface\\GossipFrame\\AvailableQuestIcon"
@@ -42,12 +42,14 @@ local function cfg()
 end
 
 local LANE_TITLE = {
+    attune = function() return L["Attunement"] end,
     unlock = function() return L["Unlock first"] end,
     pickup = function() return L["Pick up before you go"] end,
     inside = function() return L["Inside"] end,
     after  = function() return L["Afterwards"] end,
 }
 local LANE_HINT = {
+    attune = function() return nil end,
     unlock = function() return L["Do these before the locked quests below open up"] end,
     pickup = function() return nil end,
     inside = function() return L["Picked up in the dungeon"] end,
@@ -191,6 +193,50 @@ function DG:OpenBrowser(questID)
     if QB and QB.Available and QB:Available() then QB:Open(questID) end
 end
 
+-- WoW Forever's Looking For Group window takes the activities, and Era's and TBC's are set through their dropdowns
+function DG:FindGroup()
+    local D = data()
+    if not (D and self._sel) then return end
+    if InCombatLockdown() then
+        print(L["|cffEBB706EQ|r: Looking For Group cannot open during combat."])
+        return
+    end
+    local acts = D:Activities(self._sel)
+    if #acts == 0 then return end
+    -- One search holds one category, as the window's own picks do
+    local first = C_LFGList.GetActivityInfoTable(acts[1])
+    local cat = type(first) == "table" and first.categoryID
+    local same = {}
+    for _, act in ipairs(acts) do
+        local info = C_LFGList.GetActivityInfoTable(act)
+        if type(info) == "table" and info.categoryID == cat then same[#same + 1] = act end
+    end
+    acts = same
+    local browse = _G.LFGBrowseFrame
+    if type(_G.LFGVanilla_ShowFrame) == "function" then
+        pcall(_G.LFGVanilla_ShowFrame, 2)
+        if browse and browse.SetSelectedSearchActivities then pcall(browse.SetSelectedSearchActivities, browse, acts) end
+    elseif type(_G.ShowLFGParentFrame) == "function" then
+        pcall(_G.ShowLFGParentFrame, 2)
+        if browse and cat and browse.CategoryDropdown and browse.ActivityDropdown then
+            pcall(function()
+                browse.CategoryDropdown:SetValue(cat)
+                browse.ActivityDropdown:ValueReset()
+                for _, act in ipairs(acts) do browse.ActivityDropdown:ValueSetSelected(act, true) end
+                -- The activity menu stays disabled until it is set up again with a category
+                if browse.RefreshDropdowns then browse:RefreshDropdowns() end
+                _G.LFGBrowse_DoSearch()
+            end)
+        end
+    end
+end
+
+local function canFindGroup()
+    if InCombatLockdown() then return false end
+    if not (type(_G.LFGVanilla_ShowFrame) == "function" or type(_G.ShowLFGParentFrame) == "function") then return false end
+    return not (C_LFGInfo and C_LFGInfo.CanPlayerUsePremadeGroup) or C_LFGInfo.CanPlayerUsePremadeGroup() == true
+end
+
 -- Prints the quests still to pick up with links, and points the arrow at the first one
 function DG:Prepare()
     local D = data()
@@ -311,6 +357,32 @@ local function makeInsideCard(ctx, content)
     return c
 end
 
+-- A key's tag, with where the key comes from on hover
+local function makeKeyTag(ctx, parent)
+    local t = ctx:CreateTag(parent, "", "outline")
+    t:EnableMouse(true)
+    t:SetScript("OnEnter", function(s) ctx:ShowTooltip(s, s._title, s._body) end)
+    t:SetScript("OnLeave", function() ctx:HideTooltip() end)
+    return t
+end
+
+local function makeBossRow(ctx, content)
+    local r = CreateFrame("Frame", nil, content)
+    r:SetHeight(BOSS_H)
+    local _, edges = ctx:Paint(r, nil, "divider", "T")
+    r.div = edges[1]
+    r.name = ctx:CreateText(r, "", "value")
+    r.name:SetPoint("LEFT", r, "LEFT", ROW_PAD, 0)
+    r.tag = ctx:CreateTag(r, "", "accent")
+    r.tag:SetPoint("RIGHT", r, "RIGHT", -ROW_PAD, 0)
+    r:EnableMouse(true)
+    r:SetScript("OnEnter", function(s)
+        if s._body then ctx:ShowTooltip(s, L["Quests that need this boss"], s._body) end
+    end)
+    r:SetScript("OnLeave", function() ctx:HideTooltip() end)
+    return r
+end
+
 local function statusIcon(ctx, r, status, lane)
     r.icon:SetVertexColor(1, 1, 1)
     r.icon:SetTexCoord(0, 1, 0, 1)
@@ -342,6 +414,10 @@ end
 local function tagsFor(row)
     local tags = {}
     if row.isChain then tags[#tags + 1] = (L["Chain, %d of %d"]):format(row.done, #row.steps) end
+    local D = data()
+    local raid
+    for _, st in ipairs(row.steps or {}) do raid = raid or (D and D:AttuneOf(st.id)) end
+    if raid and raid ~= DG._sel then tags[#tags + 1] = (L["%s attunement"]):format(D:Name(raid)) end
     local A = avail()
     if A and A.LeadsTo and A:LeadsTo(row.id) then tags[#tags + 1] = L["Breadcrumb, optional"] end
     if row.repeatable then tags[#tags + 1] = L["Repeatable"] end
@@ -515,6 +591,8 @@ function DG:Build()
         L["Shares every quest of this dungeon in your log with your group, one a second."])
     f._prepare = ctx:CreateButton(content, L["Prepare for this run"], nil, function() DG:Prepare() end,
         L["Lists the quests you can still pick up for this dungeon in chat, with links, and points your arrow at the first."])
+    f._findGroup = ctx:CreateButton(content, L["Find a group"], nil, function() DG:FindGroup() end,
+        L["Opens Looking For Group on this dungeon or raid and searches for groups."])
     f._ready = makeCard(ctx, content)
     f._readyText = ctx:CreateText(f._ready, "", "label")
     f._readyText:SetPoint("LEFT", f._ready, "LEFT", 14, 0)
@@ -535,9 +613,16 @@ function DG:Build()
             Events:Debounce("eq.dungeons.refresh", 0.5, function() DG:Refresh() end)
         end
         for _, event in ipairs({ "QUEST_ACCEPTED", "QUEST_TURNED_IN", "QUEST_REMOVED", "QUEST_LOG_UPDATE", "PLAYER_LEVEL_UP",
-                                 "PLAYER_LEVEL_CHANGED", "GROUP_ROSTER_UPDATE", "UPDATE_FACTION" }) do
+                                 "PLAYER_LEVEL_CHANGED", "GROUP_ROSTER_UPDATE", "UPDATE_FACTION", "BAG_UPDATE_DELAYED",
+                                 "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "LFG_LIST_AVAILABILITY_UPDATE" }) do
             Events:On(event, changed)
         end
+        local function itemArrived(_, itemID)
+            local D = data()
+            if D and D._askedItems and D._askedItems[itemID] then changed() end
+        end
+        Events:On("GET_ITEM_INFO_RECEIVED", itemArrived)
+        Events:On("ITEM_DATA_LOAD_RESULT", itemArrived)
     end
     -- Party progress arrives over addon messages, which change the store without an event of their own
     f:HookScript("OnShow", function()
@@ -667,7 +752,7 @@ function DG:RenderPage()
     release()
     local content = f._content
     local width = contentWidth(f)
-    local parts = { f._title, f._meta, f._directions, f._shareAll, f._prepare, f._ready, f._foot, f._noEntrance }
+    local parts = { f._title, f._meta, f._directions, f._shareAll, f._prepare, f._ready, f._foot, f._noEntrance, f._findGroup }
     if not (self._sel and D:Info(self._sel)) then
         for _, p in ipairs(parts) do p:Hide() end
         f._empty:Show()
@@ -693,8 +778,12 @@ function DG:RenderPage()
     f._shareAll:SetPoint("RIGHT", f._prepare, "LEFT", -8, 0)
     f._shareAll:SetText((L["Share all (%d)"]):format(#page.share))
     f._shareAll:SetShown(#page.share > 0 and (GetNumGroupMembers and GetNumGroupMembers() or 0) > 1)
-    f._directions:ClearAllPoints()
     local anchor = f._shareAll:IsShown() and f._shareAll or f._prepare
+    f._findGroup:ClearAllPoints()
+    f._findGroup:SetPoint("RIGHT", anchor, "LEFT", -8, 0)
+    f._findGroup:SetShown(canFindGroup() and #D:Activities(id) > 0)
+    if f._findGroup:IsShown() then anchor = f._findGroup end
+    f._directions:ClearAllPoints()
     f._directions:SetPoint("RIGHT", anchor, "LEFT", -8, 0)
     f._directions:SetShown(d.entrance ~= nil)
     f._noEntrance:ClearAllPoints()
@@ -705,6 +794,27 @@ function DG:RenderPage()
     f._meta:SetPoint("TOPLEFT", content, "TOPLEFT", PAD_SIDE, -y)
     f._meta:SetText(metaLine(D, id))
     y = y + (f._meta:GetStringHeight() or 13) + BLOCK_GAP
+
+    local keys = D:Keys(id)
+    if #keys > 0 then
+        local x, rowH = PAD_SIDE, 0
+        for _, k in ipairs(keys) do
+            local tag = acquire("keyTag", function() return makeKeyTag(ctx, content) end)
+            tag:SetParent(content)
+            tag:SetStyle(k.have and "outline" or "accent")
+            local fmt
+            if k.inLog then fmt = L["%s: in your quest log"]
+            elseif k.quest then fmt = k.have and L["%s: done"] or L["%s: not done yet"]
+            else fmt = k.have and L["%s: in your bags"] or L["%s: not in your bags"] end
+            tag:SetText(fmt:format(k.name))
+            tag._title, tag._body = k.name, #k.lines > 0 and table.concat(k.lines, "\n") or nil
+            if x > PAD_SIDE and x + tag:GetWidth() > width - PAD_SIDE then x, y = PAD_SIDE, y + rowH + CHIP_GAP end
+            tag:SetPoint("TOPLEFT", content, "TOPLEFT", x, -y)
+            x = x + tag:GetWidth() + CHIP_GAP
+            rowH = math.max(rowH, tag:GetHeight())
+        end
+        y = y + rowH + BLOCK_GAP
+    end
 
     f._ready:ClearAllPoints()
     f._ready:SetPoint("TOPLEFT", content, "TOPLEFT", PAD_SIDE, -y)
@@ -720,6 +830,11 @@ function DG:RenderPage()
         label:SetPoint("TOPLEFT", content, "TOPLEFT", PAD_SIDE, -y)
         local hint = LANE_HINT[lane.key]()
         local count = #lane.rows > 0 and (SEP .. #lane.rows) or ""
+        if lane.key == "attune" then
+            local item = d.attuneItem and D:ItemName(d.attuneItem)
+            count = (item and (SEP .. item) or "") .. SEP .. (L["%d of %d done"]):format(lane.done, lane.total)
+            if d.attuneOtherClient then hint = L["Needed on Classic Era. WoW Forever may not need it."] end
+        end
         label:SetText(LANE_TITLE[lane.key]() .. count .. (hint and (SEP .. hint) or ""))
         y = y + (label:GetStringHeight() or 12) + LABEL_GAP
         local card = acquire(lane.key == "inside" and "insideCard" or "card",
@@ -729,9 +844,17 @@ function DG:RenderPage()
         card:SetWidth(cardW)
         local cy = 0
         if #lane.rows == 0 then
-            local empty = acquire("emptyLine", function() return ctx:CreateText(content, "", "hint") end)
+            -- In a frame parented to the card, so the card does not draw over it
+            local empty = acquire("emptyLine", function()
+                local holder = CreateFrame("Frame", nil, content)
+                holder:SetSize(1, 1)
+                holder.text = ctx:CreateText(holder, "", "hint")
+                holder.text:SetPoint("TOPLEFT", holder, "TOPLEFT", 0, 0)
+                return holder
+            end)
+            empty:SetParent(card)
             empty:SetPoint("TOPLEFT", card, "TOPLEFT", 14, -12)
-            empty:SetText(lane.key == "after" and L["No follow-ups for this dungeon."] or L["Nothing here for this character."])
+            empty.text:SetText(lane.key == "after" and L["No follow-ups for this dungeon."] or L["Nothing here for this character."])
             cy = 38
         end
         for _, row in ipairs(lane.rows) do cy = drawRow(ctx, card, row, lane.key, cy, cardW) end
@@ -739,12 +862,47 @@ function DG:RenderPage()
         y = y + cy + LANE_GAP
     end
 
-    local rep = {}
-    for _, r in ipairs(page.rep or {}) do rep[#rep + 1] = ("%s %+d"):format(r.name, r.amount) end
+    local bosses = page.bosses or {}
+    if #bosses > 0 then
+        local label = acquire("label", function() return ctx:CreateText(content, "", "groupLabel") end)
+        label:SetPoint("TOPLEFT", content, "TOPLEFT", PAD_SIDE, -y)
+        label:SetText(L["Bosses"] .. SEP .. #bosses)
+        y = y + (label:GetStringHeight() or 12) + LABEL_GAP
+        local card = acquire("card", function() return makeCard(ctx, content) end)
+        card:SetParent(content)
+        card:SetPoint("TOPLEFT", content, "TOPLEFT", PAD_SIDE, -y)
+        card:SetWidth(cardW)
+        local cy = 0
+        for _, b in ipairs(bosses) do
+            local r = acquire("bossRow", function() return makeBossRow(ctx, content) end)
+            r:SetParent(card)
+            r:SetPoint("TOPLEFT", card, "TOPLEFT", 0, -cy)
+            r:SetWidth(cardW)
+            r.div:SetShown(cy > 0)
+            r.name:SetText(b.name)
+            local titles = {}
+            for _, q in ipairs(b.quests) do titles[#titles + 1] = D:Title(q) end
+            r.tag:SetShown(#titles > 0)
+            if #titles > 0 then
+                r.tag:SetText(#titles > 1 and ("%s  +%d"):format(titles[1], #titles - 1) or titles[1])
+            end
+            r._body = #titles > 0 and table.concat(titles, "\n") or nil
+            cy = cy + BOSS_H
+        end
+        card:SetHeight(cy)
+        y = y + cy + LANE_GAP
+    end
+
+    local foot = {}
+    if page.xp then
+        local n = type(BreakUpLargeNumbers) == "function" and BreakUpLargeNumbers(page.xp) or tostring(page.xp)
+        foot[#foot + 1] = (L["about %s XP at your level"]):format(n)
+    end
+    for _, r in ipairs(page.rep or {}) do foot[#foot + 1] = ("%s %+d"):format(r.name, r.amount) end
     f._foot:ClearAllPoints()
     f._foot:SetPoint("TOPLEFT", content, "TOPLEFT", PAD_SIDE, -y)
     f._foot:SetWidth(cardW)
-    f._foot:SetText(#rep > 0 and ((L["If you do every quest here: %s"]):format(table.concat(rep, SEP))) or "")
+    f._foot:SetText(#foot > 0 and ((L["If you do every quest here: %s"]):format(table.concat(foot, SEP))) or "")
     y = y + (f._foot:GetStringHeight() or 12)
     f._area:SetContentSize(width, y + PAD_BOTTOM)
 end

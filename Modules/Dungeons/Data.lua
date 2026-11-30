@@ -329,7 +329,7 @@ function DD:Rows(id, lane)
             local head = current or steps[#steps]
             rows[#rows + 1] = {
                 id = head.id, ids = ids, steps = steps, isChain = #steps > 1, done = done,
-                title = #steps > 1 and chainTitle(steps) or head.label or head.title, level = head.level,
+                title = (#steps > 1 and lane ~= "attune") and chainTitle(steps) or head.label or head.title, level = head.level,
                 status = (#steps > 1 and done == #steps) and "done" or head.status,
                 reason = head.reason, where = head.where, start = head.start, repeatable = head.repeatable,
                 party = head.party, share = head.status == "log" or head.status == "ready",
@@ -339,11 +339,28 @@ function DD:Rows(id, lane)
     return rows
 end
 
--- The whole page: four lanes, the readiness counts, the reputation, and the quests to share
+-- The whole page: a raid's attunement and the four lanes, the counts, reputation, XP, bosses and the quests to share
 function DD:Page(id)
     local QB = browser()
     if QB and QB.StatusPass then QB:StatusPass() end
     local page = { lanes = {}, counts = { pickup = 0, log = 0, locked = 0, inside = 0 }, done = 0, total = 0, share = {} }
+    local d = self:Info(id)
+    if d and d.attune then
+        local rows = self:Rows(id, "attune")
+        if #rows > 0 then
+            local done, total = 0, 0
+            for _, r in ipairs(rows) do
+                for _, st in ipairs(r.steps) do
+                    if st.status ~= "closed" then
+                        total = total + 1
+                        if st.status == "done" then done = done + 1 end
+                    end
+                    if st.status == "log" or st.status == "ready" then page.share[#page.share + 1] = st.id end
+                end
+            end
+            page.lanes[1] = { key = "attune", rows = rows, done = done, total = total }
+        end
+    end
     for _, lane in ipairs(LANES) do
         local rows = self:Rows(id, lane)
         page.lanes[#page.lanes + 1] = { key = lane, rows = rows }
@@ -365,7 +382,177 @@ function DD:Page(id)
         end
     end
     page.rep = self:Reputation(page)
+    page.xp = self:XP(page)
+    page.bosses = self:Bosses(id, page)
     return page
+end
+
+-- The raid whose attunement a quest is part of, the lowest raid id where it is part of two
+function DD:AttuneOf(questID)
+    return ns.CLASSIC_DUNGEON_ATTUNES and ns.CLASSIC_DUNGEON_ATTUNES[questID]
+end
+
+-- The XP a quest gives at the player's level: a fifth less for each level past five below it, down to a tenth, rounded
+function DD:QuestXP(questID, level)
+    local row = ns.CLASSIC_DUNGEON_XP and ns.CLASSIC_DUNGEON_XP[questID]
+    if not row then return nil end
+    local qLevel, xp = row[1], row[2]
+    local mult = math.max(1, math.min(10, 2 * (qLevel - level) + 20))
+    xp = xp * mult / 10
+    if xp <= 100 then return 5 * math.floor((xp + 2) / 5) end
+    if xp <= 500 then return 10 * math.floor((xp + 5) / 10) end
+    if xp <= 1000 then return 25 * math.floor((xp + 12) / 25) end
+    return 50 * math.floor((xp + 25) / 50)
+end
+
+-- The XP the dungeon's own quests still open to this character give, nil at the level cap where quests give none
+function DD:XP(page)
+    local level = UnitLevel and UnitLevel("player") or 0
+    local cap = type(GetMaxPlayerLevel) == "function" and GetMaxPlayerLevel() or nil
+    if level <= 0 or (cap and level >= cap) then return nil end
+    local sum, any = 0, false
+    for _, lane in ipairs(page.lanes) do
+        if lane.key == "pickup" or lane.key == "inside" then
+            for _, r in ipairs(lane.rows) do
+                for _, st in ipairs(r.steps) do
+                    if st.status ~= "done" and st.status ~= "closed" and not st.repeatable then
+                        local xp = self:QuestXP(st.id, level)
+                        if xp then sum, any = sum + xp, true end
+                    end
+                end
+            end
+        end
+    end
+    return any and sum > 0 and sum or nil
+end
+
+-- The bosses in order, each with the page's quests still to do that need one of its creatures killed or looted
+function DD:Bosses(id, page)
+    local d = self:Info(id)
+    local out = {}
+    if not (d and d.bosses) then return out end
+    local mobs = ns.CLASSIC_QUEST_NPCS
+    local byNpc = {}
+    for _, lane in ipairs(page.lanes) do
+        for _, r in ipairs(lane.rows) do
+            for _, st in ipairs(r.steps) do
+                if st.status ~= "done" and st.status ~= "closed" then
+                    for _, v in ipairs(mobs and mobs[st.id] or {}) do
+                        local npc = v % 1e7
+                        byNpc[npc] = byNpc[npc] or {}
+                        local list = byNpc[npc]
+                        if list[#list] ~= st.id then list[#list + 1] = st.id end
+                    end
+                end
+            end
+        end
+    end
+    for _, b in ipairs(d.bosses) do
+        local quests, seen = {}, {}
+        for _, npc in ipairs(b[2]) do
+            for _, q in ipairs(byNpc[npc] or {}) do
+                if not seen[q] then seen[q] = true; quests[#quests + 1] = q end
+            end
+        end
+        out[#out + 1] = { name = b[1], quests = quests }
+    end
+    return out
+end
+
+-- An item the client has not cached yet is asked for once, and its GET_ITEM_INFO_RECEIVED redraws the page
+DD._askedItems = {}
+local function itemName(itemID)
+    if C_Item and C_Item.GetItemNameByID then
+        local ok, name = pcall(C_Item.GetItemNameByID, itemID)
+        if ok and type(name) == "string" and name ~= "" then return name end
+    end
+    if type(GetItemInfo) == "function" then
+        local ok, name = pcall(GetItemInfo, itemID)
+        if ok and type(name) == "string" and name ~= "" then return name end
+    end
+    if not DD._askedItems[itemID] and C_Item and C_Item.RequestLoadItemDataByID then
+        DD._askedItems[itemID] = true
+        pcall(C_Item.RequestLoadItemDataByID, itemID)
+    end
+    local shipped = ns.CLASSIC_DUNGEON_NAMES
+    return shipped and shipped.item[itemID]
+end
+DD.ItemName = function(_, itemID) return itemName(itemID) end
+
+local function carried(itemID)
+    local fn = (C_Item and C_Item.GetItemCount) or GetItemCount
+    if type(fn) ~= "function" then return nil end
+    local ok, n = pcall(fn, itemID)
+    return ok and type(n) == "number" and n > 0 or false
+end
+
+-- The Group Finder's name for an activity in the player's language, such as a wing
+local function activityName(act)
+    if C_LFGList and C_LFGList.GetActivityInfoTable then
+        local ok, info = pcall(C_LFGList.GetActivityInfoTable, act)
+        if ok and type(info) == "table" and type(info.fullName) == "string" and info.fullName ~= "" then return info.fullName end
+    end
+    return nil
+end
+
+-- The dungeon's keys: its name, whether the character has it, and where it comes from
+function DD:Keys(id)
+    local d = self:Info(id)
+    local out = {}
+    local A = avail()
+    for _, k in ipairs(d and d.keys or {}) do
+        local key = { lines = {} }
+        if k.items then
+            for _, it in ipairs(k.items) do
+                key.name = key.name or itemName(it)
+                if carried(it) then key.have = true end
+            end
+            if key.have == nil then key.have = carried(k.items[1]) end
+        elseif k.quests then
+            key.name = self:Title(k.quests[1])
+            key.quest = k.quests[1]
+            -- Having the quest in the log is enough to enter, as for The Black Morass
+            key.inLog = A and A:InLog(k.quests[1]) or false
+            key.have = (A and A:IsCompleted(k.quests[1])) or key.inLog
+        end
+        local from
+        for _, q in ipairs(k.from or {}) do if not from and self:CanTake(q) ~= false then from = q end end
+        from = from or (k.from and k.from[1])
+        key.fromQuest = from
+        if from then key.lines[#key.lines + 1] = (L["From the quest %s"]):format(self:Title(from)) end
+        local src = k.drop and sourceName(k.drop)
+        if src then key.lines[#key.lines + 1] = (L["Drops from %s"]):format(src) end
+        local wings = {}
+        for _, act in ipairs(k.wings or {}) do wings[#wings + 1] = activityName(act) end
+        if #wings > 0 then key.lines[#key.lines + 1] = (L["Opens %s"]):format(table.concat(wings, ", ")) end
+        local boss = k.summons and sourceName({ 1, k.summons })
+        if boss then key.lines[#key.lines + 1] = (L["Summons %s"]):format(boss) end
+        if k.heroic then key.lines[#key.lines + 1] = L["Needed for Heroic difficulty"] end
+        if key.name then out[#out + 1] = key end
+    end
+    return out
+end
+
+-- The dungeon's Group Finder activities the game's own window would list for this character now
+function DD:Activities(id)
+    local d = self:Info(id)
+    local out = {}
+    if not (d and d.lfg and C_LFGList and C_LFGList.GetAvailableActivities and C_LFGList.GetActivityInfoTable) then return out end
+    local offered = {}
+    for _, act in ipairs(d.lfg) do
+        local ok, info = pcall(C_LFGList.GetActivityInfoTable, act)
+        local cat = ok and type(info) == "table" and info.categoryID
+        if cat and not offered[cat] then
+            offered[cat] = {}
+            local filter = _G.LFGUtil_GetFilteredActivities
+            local ok2, list
+            if type(filter) == "function" then ok2, list = pcall(filter, cat)
+            else ok2, list = pcall(C_LFGList.GetAvailableActivities, cat) end
+            for _, a in ipairs(ok2 and type(list) == "table" and list or {}) do offered[cat][a] = true end
+        end
+        if cat and offered[cat][act] then out[#out + 1] = act end
+    end
+    return out
 end
 
 -- What doing the dungeon's own quests still open to this character gives, by the Quest Browser's Reputation card rules

@@ -1,7 +1,8 @@
 The quest data in Data/Quest*_Classic.lua and Data/Quest*_Forever.lua includes quest givers, finishers, objectives,
 exploration places, creature and object locations and names, item sources, levels, race and class limits, skill and
 reputation requirements, quest flags and prerequisites taken from QuestieDB (https://github.com/Questie/QuestieDB), and the WoW Forever data also includes quest hand-ins,
-objectives and locations from its WoW Forever player traces and fixes. QuestieDB's license follows, then the GPLv3
+objectives and locations from its WoW Forever player traces and fixes. The quest XP figures in Data/Dungeons_*.lua
+are taken from QuestieDB's quest XP tables. QuestieDB's license follows, then the GPLv3
 text it refers to.
 
 # Licensing

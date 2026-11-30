@@ -3,44 +3,15 @@
 --   lua5.1 tools/build_bosses.lua <AllTheThings db folder> <source folder> <DungeonEncounter.csv> [<DungeonEncounter.csv> ...]
 --
 -- The client's own DungeonEncounter table names each fight, matched by name to the creature dump in the source folder,
--- AllTheThings (MIT) adds the creatures of its encounters, NAMED below adds the creatures a fight's name does not carry,
--- and ALSO the bosses no table names. A heroic copy ("Nazan (1)") matches its boss's name. Only creatures the dump ranks
--- elite, rare elite or boss are kept. TBC takes Era's table too, which names more of the old dungeons' bosses than its own.
+-- AllTheThings (MIT) adds the creatures of its encounters, and tools/boss_names.lua the creatures a fight's name does
+-- not carry (NAMED) and the bosses no table names (ALSO). A heroic copy ("Nazan (1)") matches its boss's name. Only
+-- creatures the dump ranks elite, rare elite or boss are kept. TBC takes Era's table too, which names more of the old
+-- dungeons' bosses than its own.
 
 local here = debug.getinfo(1, "S").source:match("^@(.*[/\\])") or "tools/"
 
--- The creatures in a fight the client names after a group, by a name the dump spells otherwise, or after only one of them.
-local NAMED = {
-    ["High Inquisitor Whitemane"] = { "Scarlet Commander Mograine" },
-    ["Sneed"] = { "Sneed's Shredder" },
-    ["Atal'ai Defenders"] = { "Gasher", "Loro", "Hukku", "Zolo", "Mijan", "Zul'Lor" },
-    ["Ring of Law"] = { "Gorosh the Dervish", "Grizzle", "Eviscerator", "Ok'thor the Breaker", "Anub'shiah", "Hedrum the Creeper" },
-    ["The Seven"] = { "Anger'rel", "Seeth'rel", "Dope'rel", "Gloom'rel", "Vile'rel", "Hate'rel", "Doom'rel" },
-    ["The Vault"] = { "Watchman Doomgrip" },
-    ["The Lost Dwarves"] = { "Baelog", "Eric \"The Swift\"", "Olaf" },
-    ["Silithid Royalty"] = { "Princess Yauj", "Vem", "Lord Kri" },
-    ["Twin Emperors"] = { "Emperor Vek'lor", "Emperor Vek'nilash" },
-    ["Edge of Madness"] = { "Gri'lek", "Hazza'rah", "Renataki", "Wushoolay" },
-    ["The Four Horsemen"] = { "Highlord Mograine", "Thane Korth'azz", "Lady Blaumeux", "Sir Zeliek" },
-    ["Geilhast"] = { "Gelihast" },
-    ["Kirtonos"] = { "Kirtonos the Herald" },
-    ["Ras Frostwhisperer"] = { "Ras Frostwhisper" },
-    ["Willey Hopebreaker"] = { "Cannon Master Willey" },
-    ["Commander Malor"] = { "Malor the Zealous" },
-    ["Instructor Galford"] = { "Archivist Galford" },
-    ["Lord Aurius Rivendare"] = { "Baron Rivendare" },
-    ["Ghaz'rilla"] = { "Gahz'rilla" },
-    ["Reliquary of Souls"] = { "Essence of Suffering", "Essence of Desire", "Essence of Anger" },
-    ["Opera Hall"] = { "Dorothee", "Roar", "Strawman", "Tinhead", "The Crone", "The Big Bad Wolf", "Romulo", "Julianne" },
-    ["Chess Event"] = { "Echo of Medivh" },
-    ["Eredar Twins"] = { "Lady Sacrolash", "Grand Warlock Alythess" },
-    ["Vazruden the Herald"] = { "Nazan", "Vazruden" },
-    ["Warchief Rend Blackhand"] = { "Gyth" },
-}
-
--- Bosses and named elites Era's quests need that no encounter table or AllTheThings encounter names, such as the summoned Dungeon Set 2 bosses
-local ALSO = { "Goraluk Anvilcrack", "Sergeant Bly", "Fras Siabi", "Death Knight Darkreaver", "Solakar Flamewreath",
-               "Isalien", "Jarien", "Sothos", "Mor Grayhoof", "Theldren", "Overmaster Pyron" }
+local listed = dofile(here .. "boss_names.lua")
+local NAMED, ALSO = listed.NAMED, listed.ALSO
 
 -- The dump's rank field: 1 elite, 2 rare elite, 3 boss. 0 is an ordinary creature sharing a boss's name, such as an illusion.
 local NPC_NAME, NPC_RANK = 1, 6

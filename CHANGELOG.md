@@ -5,6 +5,38 @@ All notable changes to Everything Quests will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.27.0] - 2026-11-29
+
+On Classic Era, Burning Crusade Classic and WoW Forever the Dungeons and Raids guide now shows the attunement quests of each raid that needs one, the keys a dungeon needs and whether you have them, each dungeon's bosses with the quests that need them, a Find a group button that opens the game's Looking For Group window on that dungeon, and the XP its quests would give you.
+
+### New Features
+
+- **Raid attunements.** A raid that needs an attunement opens with an Attunement part above its other quests: the quests that lead to it for your character, with the item they give, such as the Drakefire Amulet for Onyxia's Lair, and how many of them you have done. A chain in it is named after the step you are on. On Classic Era that is Onyxia's Lair, Molten Core, Blackwing Lair and Naxxramas, Burning Crusade Classic adds Karazhan, Serpentshrine Cavern, Tempest Keep, The Battle for Mount Hyjal and Black Temple, and on WoW Forever it is Onyxia's Lair, Molten Core and Blackwing Lair. Those quests stay on the page of the dungeon where you do them too, such as Blackrock Spire, marked with the raid's name, for example "Onyxia's Lair attunement".
+- **Keys.** A dungeon that needs a key AllTheThings' data knows of shows it under its name: whether you carry it, such as "Crescent Key: not in your bags", or, for a quest that opens the way, whether it is in your quest log or done, such as The Black Morass. Hover the key to see, where the data knows them, where it comes from (the quest that gives it or what drops it) and the parts of the dungeon it opens, such as Dire Maul's North and West wings, and whether it is only for Heroic difficulty or summons a boss. On Burning Crusade Classic that includes the Heroic keys.
+- **Bosses.** Each dungeon and raid page lists its bosses in the game's own encounter order. A boss that one of the page's quests you have not done needs, to kill it or loot it, shows that quest's name, and hovering it lists every such quest, such as Edwin VanCleef for The Defias Brotherhood.
+- **Find a group.** A button beside Get Directions opens the game's Looking For Group window already set to that dungeon or raid, with each of its parts the window lists for your level, such as Scarlet Monastery's wings, and searching for groups. It shows while the game's window lists that dungeon or raid for your level, outside combat. On WoW Forever, which has no dungeon queue, this is the quickest way to find a group for a dungeon.
+
+### Improvements
+
+- **XP for a dungeon's quests.** The last line of a dungeon's page now also says about how much XP its quests you have not done yet would give you at your level, beside the reputation they would earn you. Quests well below your level give less, as the game reduces them, and at the level cap the line shows no XP.
+- **Level ranges for WoW Forever's new dungeons.** Their pages now show their highest level too, from the game's Group Finder, such as "Levels 13 to 20" for The Hall of Thanes, instead of "Level N and up", and they count as right for your level only within that range.
+
+### Bug Fixes
+
+- An empty part of a dungeon's page, such as Afterwards on a dungeon with no follow-ups, showed a blank box instead of saying "Nothing here for this character." or "No follow-ups for this dungeon."
+
+### Known Issues
+
+- Boss names are in English on every client, as Everything Quests ships them from the game's English tables.
+- On WoW Forever, Molten Core's and Blackwing Lair's attunements come from Classic Era's data, and their pages say so. WoW Forever may not need them.
+- On WoW Forever, the XP line leaves out quests the quest XP data does not know yet, which is most quests in its new dungeons, so those pages show less XP than you would get, or none.
+- Naxxramas's attunement is three quests, one each for Honored, Revered and Exalted with the Argent Dawn, and until you have done one, its part counts each of them you could still take, so it can read "0 of 3 done".
+- On Burning Crusade Classic, The Mechanar lists its two Gatewatchers after its other bosses, and Gruul's Lair and Sunwell Plateau are not in the guide, as no quests belong to them.
+
+### Notes
+
+- The XP figures come from QuestieDB's quest XP data.
+
 ## [2.26.0] - 2026-11-29
 
 On Classic Era, Burning Crusade Classic and WoW Forever a new Dungeons and Raids guide lists every dungeon and raid with its quests in the order you do them, with Share buttons, your group's quests and a reminder of quests you could still have picked up, and on WoW Forever Everything Quests' Use Blizzard's quest tracker box now shows when EQ Objective Tracker's Gamepad UI box has turned the game's own tracker on.

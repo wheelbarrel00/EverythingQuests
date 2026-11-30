@@ -1,7 +1,13 @@
 -- Builds Data/Dungeons_<flavor>.lua, the Dungeons and Raids guide's catalog, from AllTheThings (MIT), the client's own
--- Map and LFGDungeons tables, EQ's shipped quest tables and the quest dump.
--- usage: lua5.1 tools/build_dungeons.lua <flavor Classic|TBC|Forever> <ATT db dir> <second ATT db dir or -> <src dir> <client table dir> [<second client table dir>]
-local FLAVOR, ATT1, ATT2, SRC, WAGO, WAGO2 = arg[1], arg[2], arg[3], arg[4], arg[5], arg[6]
+-- Map, LFGDungeons, ContentTuning, GroupFinderActivity and DungeonEncounter tables, EQ's shipped quest tables, the quest
+-- dump and the quest XP tables given with --xp (a later file wins for a quest both list).
+-- usage: lua5.1 tools/build_dungeons.lua <flavor Classic|TBC|Forever> <ATT db dir> <second ATT db dir or -> <src dir> <client table dir> [<second client table dir>] [--xp=<file> ...]
+local XP_FILES, pos = {}, {}
+for _, a in ipairs(arg) do
+    local x = a:match("^%-%-xp=(.+)$")
+    if x then XP_FILES[#XP_FILES + 1] = x else pos[#pos + 1] = a end
+end
+local FLAVOR, ATT1, ATT2, SRC, WAGO, WAGO2 = pos[1], pos[2], pos[3], pos[4], pos[5], pos[6]
 assert(FLAVOR and ATT1 and ATT2 and SRC and WAGO, "usage: build_dungeons.lua <flavor> <ATT db> <ATT db or -> <src dir> <client table dir> [<client table dir>]")
 local here = arg[0]:match("^(.*[/\\])") or "./"
 local root = here .. "../"
@@ -151,6 +157,146 @@ if WAGO2 then
         local name = LFG_NAME[r.Name_lang] or r.Name_lang
         local hi = tonumber(r.MaxLevel)
         if hi and hi > 0 then eraMax[name] = math.max(eraMax[name] or 0, hi) end
+    end
+end
+
+-- The Group Finder's dungeon and raid activities on each map, and their lowest level and highest suggested level.
+local activities, actLevels = {}, {}
+for _, r in ipairs(csv(WAGO .. "/GroupFinderActivity.csv") or {}) do
+    if r.GroupFinderCategoryID == "2" or r.GroupFinderCategoryID == "114" then
+        local m, id = tonumber(r.MapID), tonumber(r.ID)
+        activities[m] = activities[m] or {}
+        activities[m][#activities[m] + 1] = id
+        local lo, hi = tonumber(r.MinLevel), tonumber(r.MaxLevelSuggestion)
+        local have = actLevels[m]
+        if lo and lo > 0 and hi and hi > 0 then
+            actLevels[m] = have and { math.min(have[1], lo), math.max(have[2], hi) } or { lo, hi }
+        end
+    end
+end
+for _, list in pairs(activities) do table.sort(list) end
+
+-- Each map's bosses as the client lists them, from its own table and else the second client's.
+local encounterRows, olderMaps = {}, {}
+for n, dir in ipairs({ WAGO, WAGO2 or WAGO }) do
+    local byMap = {}
+    for _, r in ipairs(csv(dir .. "/DungeonEncounter.csv") or {}) do
+        local m = tonumber(r.MapID)
+        byMap[m] = byMap[m] or {}
+        -- Difficulties 0 and 1 are both a dungeon's normal one
+        local diff = tonumber(r.DifficultyID) or 0
+        byMap[m][#byMap[m] + 1] = { name = r.Name_lang, order = tonumber(r.OrderIndex) or 0, id = tonumber(r.ID),
+                                    diff = diff == 1 and 0 or diff }
+    end
+    for m, rows in pairs(byMap) do
+        if not encounterRows[m] then encounterRows[m] = rows end
+        if n == 2 then olderMaps[m] = true end
+    end
+end
+local BOSS_NAMES = dofile(here .. "boss_names.lua").NAMED
+-- Creatures by name, the elites, rare elites and bosses only
+local npcByName = {}
+local function norm(name) return (name:lower():gsub("[^%w]", "")) end
+for id, row in pairs(npcs) do
+    if type(row[1]) == "string" and (row[6] == 1 or row[6] == 2 or row[6] == 3) then
+        local key = norm((row[1]:gsub("%s*%(%d+%)$", "")))
+        npcByName[key] = npcByName[key] or {}
+        table.insert(npcByName[key], id)
+    end
+end
+for _, ids in pairs(npcByName) do table.sort(ids) end
+-- Seasonal versions share a map under other difficulties, so a name no creature carries there is a seasonal boss
+local droppedBosses = {}
+local function bossesOf(map, dungeon, areas, encounterOrder, raid)
+    local groups, sizes = {}, {}
+    for _, r in ipairs(encounterRows[map] or {}) do
+        groups[r.diff] = groups[r.diff] or {}
+        table.insert(groups[r.diff], r)
+    end
+    local diffs = {}
+    for d, rows in pairs(groups) do
+        diffs[#diffs + 1] = d
+        sizes[d] = #rows
+        table.sort(rows, function(a, b) if a.order ~= b.order then return a.order < b.order end return a.id < b.id end)
+    end
+    table.sort(diffs, function(a, b) if sizes[a] ~= sizes[b] then return sizes[a] > sizes[b] end return a < b end)
+    local seen, seenNpc, out = {}, {}, {}
+    for _, d in ipairs(diffs) do
+        for _, r in ipairs(groups[d]) do
+            if not seen[r.name] then
+                seen[r.name] = true
+                local ids, fresh = {}, false
+                local named = {}
+                local names = { r.name }
+                for _, n in ipairs(BOSS_NAMES[r.name] or {}) do names[#names + 1] = n end
+                for _, n in ipairs(names) do
+                    for _, id in ipairs(npcByName[norm(n)] or {}) do named[#named + 1] = id end
+                end
+                -- Where one of a name's creatures spawns in the dungeon, the others are namesakes, not its heroic copies
+                local inside, insideName = {}, {}
+                for _, id in ipairs(named) do
+                    local spawns = npcs[id] and npcs[id][7]
+                    if type(spawns) == "table" then
+                        for a in pairs(spawns) do
+                            if areas[a] then
+                                inside[#inside + 1] = id
+                                insideName[norm(npcs[id][1])] = true
+                                break
+                            end
+                        end
+                    end
+                end
+                for _, id in ipairs(named) do
+                    local row = npcs[id]
+                    local copyOf = row[1]:match("^(.-)%s*%(%d+%)$")
+                    if copyOf and type(row[7]) ~= "table" and insideName[norm(copyOf)] then inside[#inside + 1] = id end
+                end
+                for _, id in ipairs(#inside > 0 and inside or named) do
+                    ids[#ids + 1] = id
+                    if not seenNpc[id] then fresh = true end
+                    seenNpc[id] = true
+                end
+                if fresh or (#ids == 0 and not olderMaps[map]) then out[#out + 1] = { r.name, ids }
+                elseif #ids == 0 then droppedBosses[#droppedBosses + 1] = r.name .. " (" .. dungeon .. ")" end
+            end
+        end
+    end
+    local primary, alphabetical = diffs[1] and groups[diffs[1]] or {}, true
+    for k = 2, #primary do if primary[k].name < primary[k - 1].name then alphabetical = false end end
+    local rank, ranked = {}, 0
+    for i, b in ipairs(out) do
+        for _, id in ipairs(b[2]) do
+            local at = encounterOrder[id]
+            if at and (not rank[i] or at < rank[i]) then rank[i] = at end
+        end
+        if rank[i] then ranked = ranked + 1 end
+    end
+    -- The client orders the fights only in the older client's dungeons and in raids, so an alphabetical list or a newer dungeon takes AllTheThings' order
+    if (alphabetical or not (olderMaps[map] or raid)) and ranked >= 2 and ranked * 2 >= #out then
+        local idx = {}
+        for i in ipairs(out) do idx[i] = i end
+        local last = #out + 1000
+        table.sort(idx, function(a, b)
+            local ra, rb = rank[a] or (last + a), rank[b] or (last + b)
+            if ra ~= rb then return ra < rb end
+            return a < b
+        end)
+        local sorted = {}
+        for k, i in ipairs(idx) do sorted[k] = out[i] end
+        out = sorted
+    end
+    return out
+end
+
+-- The quest XP tables: [questID] = { quest level, XP at that level }.
+local questXP = {}
+for _, path in ipairs(XP_FILES) do
+    local chunk = assert(loadfile(path))
+    local XP = { db = {} }
+    setfenv(chunk, { QuestieLoader = { ImportModule = function() return XP end } })
+    chunk()
+    for q, v in pairs(XP.db) do
+        if type(v) == "table" and (v[1] or 0) > 0 and (v[2] or 0) > 0 then questXP[q] = { v[1], v[2] } end
     end
 end
 
@@ -393,7 +539,7 @@ local ENTRANCE_AREA = { [251] = 2367, [255] = 2366, [750] = 3606 }
 local zoneMaps = {}
 for _, m in pairs(area2ui) do if m and m > 0 then zoneMaps[m] = true end end
 
-local membership, out = {}, {}
+local membership, out, pageQuests = {}, {}, {}
 local LANE_RANK = { inside = 1, pickup = 2, after = 3, unlock = 4 }
 -- WoW Forever has not opened these raids. Each stays out while the quest data marks any of its quests not released.
 local FOREVER_NOT_RELEASED = { [76] = "Zul'Gurub", [743] = "Ruins of Ahn'Qiraj", [744] = "Ahn'Qiraj Temple", [754] = "Naxxramas" }
@@ -418,6 +564,39 @@ local function lvlOf(qid)
     if g then return math.floor(g / 1e9) % 100 end
     local r = quests[qid]
     return r and r[Q_QUESTLEVEL] or 0
+end
+
+-- Quests joined into chains where each step has one step before it and one after it among them.
+local function chainsOf(members)
+    local rows = {}
+    local prevOf, nextCount, nextOf = {}, {}, {}
+    for q in pairs(members) do
+        local ps = {}
+        for _, p in ipairs(prereqs(q)) do if members[p] then ps[#ps + 1] = p end end
+        if #ps == 1 then prevOf[q] = ps[1]; nextCount[ps[1]] = (nextCount[ps[1]] or 0) + 1; nextOf[ps[1]] = q end
+    end
+    local inChain = {}
+    local heads = {}
+    for q in pairs(members) do
+        local p = prevOf[q]
+        if not (p and nextCount[p] == 1) then heads[#heads + 1] = q end
+    end
+    table.sort(heads, function(a, b)
+        local la, lb = lvlOf(a), lvlOf(b)
+        if la ~= lb then return la < lb end
+        return a < b
+    end)
+    for _, h in ipairs(heads) do
+        local chain, q = {}, h
+        while q and not inChain[q] do
+            chain[#chain + 1] = q
+            inChain[q] = true
+            local n = nextOf[q]
+            q = (n and nextCount[q] == 1 and prevOf[n] == q) and n or nil
+        end
+        rows[#rows + 1] = chain
+    end
+    return rows
 end
 
 -- Each quest marked at an entrance goes to the dungeon behind it, and where several share one entrance, such as
@@ -460,6 +639,36 @@ do
         end
     end
 end
+
+-- AllTheThings' attunement markers: a raid's own marker is its attunement lane, every other one a key
+local WING_ACTIVITY = { [-354] = 837, [-355] = 813, [-356] = 815, [-357] = 814, [-361] = 805, [-362] = 829, [-363] = 827,
+                        [-364] = 828, [-365] = 816, [-366] = 1603 }
+local markers = {}
+for n, r in ipairs({ att, att2 }) do
+    for _, a in ipairs(r and r.attunements or {}) do
+        if a.inst then
+            markers[a.inst] = markers[a.inst] or {}
+            table.insert(markers[a.inst], { a = a, second = n == 2 })
+        end
+    end
+end
+local encounterNpc = {}
+for _, r in ipairs({ att, att2 }) do
+    for _, e in ipairs(r and r.encounters or {}) do if not encounterNpc[e.id] then encounterNpc[e.id] = e.npcs[1] end end
+end
+local function rewardQuests(item)
+    local found, seen = {}, {}
+    for _, r in ipairs({ att, att2 }) do
+        for qid, q in pairs(r and r.quests or {}) do
+            for _, it in ipairs(q.rewards or {}) do
+                if it == item and not seen[qid] and quests[qid] then seen[qid] = true; found[#found + 1] = qid end
+            end
+        end
+    end
+    table.sort(found)
+    return found
+end
+local attuneOf = {}
 
 for _, id in ipairs(ids) do
     local i = inst[id]
@@ -540,47 +749,6 @@ for _, id in ipairs(ids) do
         end
     end
 
-    -- One lane's quests joined into chains where each step has one step before it and one after it in the lane.
-    local lanes = { unlock = {}, pickup = {}, inside = {}, after = {} }
-    for laneName, rows in pairs(lanes) do
-        local members = {}
-        for q, l in pairs(lane) do if l == laneName then members[q] = true end end
-        local prevOf, nextCount, nextOf = {}, {}, {}
-        for q in pairs(members) do
-            local ps = {}
-            for _, p in ipairs(prereqs(q)) do if members[p] then ps[#ps + 1] = p end end
-            if #ps == 1 then prevOf[q] = ps[1]; nextCount[ps[1]] = (nextCount[ps[1]] or 0) + 1; nextOf[ps[1]] = q end
-        end
-        local inChain = {}
-        local heads = {}
-        for q in pairs(members) do
-            local p = prevOf[q]
-            if not (p and nextCount[p] == 1) then heads[#heads + 1] = q end
-        end
-        table.sort(heads, function(a, b)
-            local la, lb = lvlOf(a), lvlOf(b)
-            if la ~= lb then return la < lb end
-            return a < b
-        end)
-        for _, h in ipairs(heads) do
-            local chain, q = {}, h
-            while q and not inChain[q] do
-                chain[#chain + 1] = q
-                inChain[q] = true
-                local n = nextOf[q]
-                q = (n and nextCount[q] == 1 and prevOf[n] == q) and n or nil
-            end
-            rows[#rows + 1] = chain
-        end
-    end
-    for q, l in pairs(lane) do
-        needExtra(q)
-        if l ~= "unlock" or set[q] then
-            local rank = LANE_RANK[l] + (byObj[q] and 0.5 or 0)
-            local had = membership[q]
-            if not had or rank < had[2] or (rank == had[2] and id < had[1]) then membership[q] = { id, rank } end
-        end
-    end
 
     -- An Era-space point on a map WoW Forever redrew is converted, as the quest data is.
     local function convert(m, x, y)
@@ -616,8 +784,122 @@ for _, id in ipairs(ids) do
     local lv = levels[name]
     local lo, hi = lv and lv[1], lv and lv[2]
     if lo and not hi then hi = eraMax[name] end
+    if not hi and actLevels[i.map] then lo, hi = lo or actLevels[i.map][1], actLevels[i.map][2] end
+
+    -- A raid takes its own marker from the first database, else the second's, noted, since the second is another client's.
+    local own = {}
+    for _, mk in ipairs(markers[id] or {}) do if not mk.second then own[#own + 1] = mk end end
+    local raidOwn = false
+    for _, mk in ipairs(own) do if mk.a.kind == "CreateInstance" then raidOwn = true end end
+    local use = own
+    if i.raid and not raidOwn then
+        for _, mk in ipairs(markers[id] or {}) do if mk.second and mk.a.kind == "CreateInstance" then use[#use + 1] = mk end end
+    end
+    local attune, attuneItem, attuneSecond, keys, keyAt = nil, nil, nil, {}, {}
+    local function addChain(q, depth)
+        if attune[q] or depth > 30 or not quests[q] or gone(q) then return end
+        attune[q] = true
+        for _, pq in ipairs(prereqs(q)) do if not repeatable(pq) then addChain(pq, depth + 1) end end
+    end
+    for _, mk in ipairs(use) do
+        local a = mk.a
+        if i.raid and a.kind == "CreateInstance" then
+            attune = attune or {}
+            attuneSecond = mk.second or nil
+            for _, need in ipairs(a.needs) do
+                if need[1] == "q" then addChain(need[2], 1)
+                else
+                    attuneItem = attuneItem or need[2]
+                    for _, q in ipairs(rewardQuests(need[2])) do addChain(q, 1) end
+                end
+            end
+        else
+            local itemIds, questIds = {}, {}
+            for _, need in ipairs(a.needs) do
+                if need[1] == "i" then itemIds[#itemIds + 1] = need[2] else questIds[#questIds + 1] = need[2] end
+            end
+            local k = itemIds[1] and ("i" .. itemIds[1]) or ("q" .. (questIds[1] or 0))
+            local key = keyAt[k]
+            if not key then
+                key = { items = itemIds, quests = questIds, wings = {} }
+                keyAt[k] = key
+                keys[#keys + 1] = key
+                if itemIds[1] then
+                    local from = rewardQuests(itemIds[1])
+                    if from[1] then
+                        key.from = from
+                        for _, q in ipairs(from) do needExtra(q); pageQuests[q] = true end
+                    else
+                        -- AllTheThings' parent where the dump also has it as a drop source (it files vendor items under the vendor)
+                        local attSrc = att.itemSources[itemIds[1]] or (att2 and att2.itemSources[itemIds[1]])
+                        local dumpIt = items[itemIds[1]]
+                        local dropped = false
+                        for _, v in ipairs(attSrc and dumpIt and dumpIt[attSrc[1] + 1] or {}) do if v == attSrc[2] then dropped = true end end
+                        if not dropped then attSrc = nil end
+                        local it = items[itemIds[1]]
+                        local npc = it and type(it[2]) == "table" and it[2][1]
+                        local obj = it and type(it[3]) == "table" and it[3][1]
+                        if attSrc then key.drop = { attSrc[1], attSrc[2] }
+                        elseif npc then key.drop = { 1, npc } elseif obj then key.drop = { 2, obj } end
+                        nameSource(key.drop)
+                    end
+                    for _, it in ipairs(itemIds) do nameSource({ 3, it }) end
+                end
+                for _, q in ipairs(questIds) do needExtra(q); pageQuests[q] = true end
+                if a.diff == 2 then key.heroic = true end
+                if a.kind == "CreateEncounter" then key.summons = encounterNpc[a.id]
+                elseif a.kind == "CreateNPC" then key.summons = a.id end
+                nameSource(key.summons and { 1, key.summons })
+            end
+            if a.wing and WING_ACTIVITY[a.wing] then key.wings[#key.wings + 1] = WING_ACTIVITY[a.wing] end
+        end
+    end
+    if attune then
+        for q in pairs(attune) do
+            needExtra(q)
+            pageQuests[q] = true
+            if not attuneOf[q] or id < attuneOf[q] then attuneOf[q] = id end
+        end
+    end
+    -- One lane's quests joined into chains, a raid's attunement quests shown in its attunement lane alone
+    local lanes = {}
+    for _, laneName in ipairs({ "unlock", "pickup", "inside", "after" }) do
+        local members = {}
+        for q, l in pairs(lane) do if l == laneName and not (attune and attune[q]) then members[q] = true end end
+        lanes[laneName] = chainsOf(members)
+    end
+    for q, l in pairs(lane) do
+        needExtra(q)
+        pageQuests[q] = true
+        if (l ~= "unlock" or set[q]) and not (attune and attune[q]) then
+            local rank = LANE_RANK[l] + (byObj[q] and 0.5 or 0)
+            local had = membership[q]
+            if not had or rank < had[2] or (rank == had[2] and id < had[1]) then membership[q] = { id, rank } end
+        end
+    end
+    local areas = {}
+    for a in pairs(i.allAreas or {}) do areas[a] = true end
+    if i.area then areas[i.area] = true end
+    -- The encounter order of the one difficulty AllTheThings lists most bosses under
+    local byDiff, bestDiff = {}, nil
+    for _, enc in ipairs(att.encounters) do
+        if enc.inst == id then
+            local d = enc.diff or 0
+            byDiff[d] = byDiff[d] or {}
+            table.insert(byDiff[d], enc)
+        end
+    end
+    for d, group in pairs(byDiff) do
+        if not bestDiff or #group > #byDiff[bestDiff] or (#group == #byDiff[bestDiff] and d < bestDiff) then bestDiff = d end
+    end
+    local encounterOrder = {}
+    for n, enc in ipairs(bestDiff and byDiff[bestDiff] or {}) do
+        for _, npc in ipairs(enc.npcs) do encounterOrder[npc] = encounterOrder[npc] or n end
+    end
     out[#out + 1] = { id = id, map = i.map, area = i.area, name = name, raid = i.raid, size = RAID_SIZE[id] or (i.raid and nil or 5),
-                      min = lo, max = hi, uiMaps = i.maps, entrance = entrance, lanes = lanes, added = i.objectiveAdded }
+                      min = lo, max = hi, uiMaps = i.maps, entrance = entrance, lanes = lanes, added = i.objectiveAdded,
+                      lfg = activities[i.map], bosses = bossesOf(i.map, name, areas, encounterOrder, i.raid), keys = keys,
+                      attune = attune and chainsOf(attune) or nil, attuneItem = attuneItem, attuneSecond = attuneSecond }
 end
 
 table.sort(out, function(a, b)
@@ -634,9 +916,13 @@ local function chainList(rows)
     return "{" .. table.concat(parts, ",") .. "}"
 end
 local o = { "local _, ns = ...\n\n",
-    "-- Generated by tools/build_dungeons.lua from AllTheThings (MIT), the client's Map and LFGDungeons tables and EQ's quest data. Do not edit.\n",
+    "-- Generated by tools/build_dungeons.lua from AllTheThings (MIT), the client's own tables, the quest XP tables and\n",
+    "-- EQ's quest data. Do not edit.\n",
     "-- [instance] = AllTheThings' id: map = GetInstanceInfo's instance id, uiMaps = the dungeon's own floors,\n",
-    "-- entrance = { uiMapID, x, y }, lanes = quest ids in four lanes, a table for a chain of steps.\n",
+    "-- entrance = { uiMapID, x, y }, lanes = quest ids in four lanes, a table for a chain of steps, lfg = its Group Finder\n",
+    "-- activities, bosses = { name, creature ids } in order, keys = { items, quests, from = the quests rewarding the item,\n",
+    "-- drop = { 1 creature or 2 object, id }, wings = the activities it opens, heroic, summons = a creature },\n",
+    "-- attune = the raid's attunement quests, attuneItem = the item it gives, attuneOtherClient = from the other client's data.\n",
     "ns.CLASSIC_DUNGEONS = {\n" }
 local order = {}
 for _, d in ipairs(out) do
@@ -645,11 +931,38 @@ for _, d in ipairs(out) do
     o[#o + 1] = string.format("[%d]={map=%d,area=%s,name=%q,raid=%s,size=%s,min=%s,max=%s,uiMaps=%s,entrance=%s,\n",
         d.id, d.map, tostring(d.area), d.name, d.raid and "true" or "nil", tostring(d.size), tostring(d.min), tostring(d.max),
         arr(d.uiMaps), e)
+    if d.lfg then o[#o + 1] = "  lfg=" .. arr(d.lfg) .. ",\n" end
+    if #d.bosses > 0 then
+        local parts = {}
+        for _, b in ipairs(d.bosses) do parts[#parts + 1] = string.format("{%q,%s}", b[1], arr(b[2])) end
+        o[#o + 1] = "  bosses={" .. table.concat(parts, ",") .. "},\n"
+    end
+    if #d.keys > 0 then
+        local parts = {}
+        for _, k in ipairs(d.keys) do
+            local f = {}
+            if #k.items > 0 then f[#f + 1] = "items=" .. arr(k.items) end
+            if #k.quests > 0 then f[#f + 1] = "quests=" .. arr(k.quests) end
+            if k.from then f[#f + 1] = "from=" .. arr(k.from) end
+            if k.drop then f[#f + 1] = "drop=" .. arr(k.drop) end
+            if #k.wings > 0 then f[#f + 1] = "wings=" .. arr(k.wings) end
+            if k.heroic then f[#f + 1] = "heroic=true" end
+            if k.summons then f[#f + 1] = "summons=" .. k.summons end
+            parts[#parts + 1] = "{" .. table.concat(f, ",") .. "}"
+        end
+        o[#o + 1] = "  keys={" .. table.concat(parts, ",") .. "},\n"
+    end
+    if d.attune then
+        o[#o + 1] = "  attune=" .. chainList(d.attune) .. (d.attuneItem and (",attuneItem=" .. d.attuneItem) or "")
+            .. (d.attuneSecond and ",attuneOtherClient=true" or "") .. ",\n"
+    end
     o[#o + 1] = string.format("  unlock=%s,\n  pickup=%s,\n  inside=%s,\n  after=%s},\n",
         chainList(d.lanes.unlock), chainList(d.lanes.pickup), chainList(d.lanes.inside), chainList(d.lanes.after))
 end
 o[#o + 1] = "}\nns.CLASSIC_DUNGEON_ORDER = " .. arr(order) .. "\n"
 local mids = {}
+-- A quest no lane keys belongs to the raid whose attunement lane shows it
+for q, raid in pairs(attuneOf) do if not membership[q] then membership[q] = { raid, 5 } end end
 for q in pairs(membership) do mids[#mids + 1] = q end
 table.sort(mids)
 o[#o + 1] = "-- [questID] = the instance it belongs to\nns.CLASSIC_DUNGEON_QUESTS = {\n"
@@ -665,7 +978,21 @@ for _, q in ipairs(eids) do
     o[#o + 1] = string.format("[%d]={%q,%d,%d,%d,%d,%s,%s,%s,%s,%s},\n", q, e.name, e.req, e.lvl, e.races, e.classes,
         arr(e.pre), arr(e.one), tostring(e.parent), src(e.start), src(e.finish))
 end
-o[#o + 1] = "}\nns.CLASSIC_DUNGEON_NAMES = {\n"
+o[#o + 1] = "}\n-- [questID] = the raid whose attunement it is part of\nns.CLASSIC_DUNGEON_ATTUNES = {\n"
+local aids = {}
+for q in pairs(attuneOf) do aids[#aids + 1] = q end
+table.sort(aids)
+for _, q in ipairs(aids) do o[#o + 1] = string.format("[%d]=%d,", q, attuneOf[q]) end
+o[#o + 1] = "\n}\n-- [questID] = { quest level, XP at that level } for the quests a page lists that the tables know\nns.CLASSIC_DUNGEON_XP = {\n"
+local xids, xpCount = {}, 0
+for q in pairs(pageQuests) do if questXP[q] then xids[#xids + 1] = q end end
+table.sort(xids)
+for _, q in ipairs(xids) do
+    o[#o + 1] = string.format("[%d]={%d,%d},", q, questXP[q][1], questXP[q][2])
+    xpCount = xpCount + 1
+    if xpCount % 8 == 0 then o[#o + 1] = "\n" end
+end
+o[#o + 1] = "\n}\nns.CLASSIC_DUNGEON_NAMES = {\n"
 for _, kind in ipairs({ "npc", "obj", "item" }) do
     local ks = {}
     for k, v in pairs(extraNames[kind]) do if v then ks[#ks + 1] = k end end
@@ -681,8 +1008,11 @@ local check = {}
 for _, d in ipairs(out) do
     local n = 0
     for _, l in pairs(d.lanes) do for _, c in ipairs(l) do n = n + #c end end
-    check[#check + 1] = string.format("-- %5d map %4d %-28s area %-5s levels %s-%s size %s entrance %s quests %d (%d by objective)", d.id, d.map,
-        d.name, tostring(d.area), tostring(d.min), tostring(d.max), tostring(d.size), d.entrance and "yes" or "NONE", n, d.added or 0)
+    local an = 0
+    for _, c in ipairs(d.attune or {}) do an = an + #c end
+    check[#check + 1] = string.format("-- %5d map %4d %-28s area %-5s levels %s-%s size %s entrance %s quests %d (%d by objective) bosses %d keys %d attunement %d%s activities %s", d.id, d.map,
+        d.name, tostring(d.area), tostring(d.min), tostring(d.max), tostring(d.size), d.entrance and "yes" or "NONE", n, d.added or 0,
+        #d.bosses, #d.keys, an, d.attuneSecond and " (from the second database)" or "", d.lfg and table.concat(d.lfg, " ") or "NONE")
 end
 io.stderr:write(table.concat(check, "\n") .. "\n")
 io.stderr:write(string.format("-- %d raid(s) WoW Forever has not opened left out: %s\n", #heldBack,
@@ -690,4 +1020,9 @@ io.stderr:write(string.format("-- %d raid(s) WoW Forever has not opened left out
 table.sort(unsettled)
 io.stderr:write(string.format("-- %d quest(s) marked at a shared entrance that no objective settles: %s\n", #unsettled,
     table.concat(unsettled, " ")))
-io.stderr:write(string.format("-- %d dungeons and raids, %d quests placed, %d extra rows\n", #out, #mids, #eids))
+local pq = 0
+for _ in pairs(pageQuests) do pq = pq + 1 end
+io.stderr:write(string.format("-- %d encounter name(s) no creature carries, left out: %s\n", #droppedBosses,
+    table.concat(droppedBosses, "; ")))
+io.stderr:write(string.format("-- %d dungeons and raids, %d quests placed, %d extra rows, XP for %d of %d listed quests\n",
+    #out, #mids, #eids, xpCount, pq))

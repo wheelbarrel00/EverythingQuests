@@ -68,7 +68,7 @@ read_globals = {
     "UnitName", "UnitClass", "UnitRace", "UnitFactionGroup", "UnitLevel", "UnitGUID",
     "UnitOnTaxi", "GetZoneText", "GetSubZoneText", "GetMinimapZoneText", "GetMinimapShape",
     "GetMoney", "GetCoinTextureString", "BreakUpLargeNumbers",
-    "GetItemInfo", "GetItemIcon", "GetItemQualityColor",
+    "GetItemInfo", "GetItemIcon", "GetItemQualityColor", "GetItemCount", "GetMaxPlayerLevel", "C_LFGInfo",
     "GetQuestLogRewardMoney", "GetQuestLogRewardInfo", "GetNumQuestLogRewards",
     "GetQuestLogRewardXP",
     "HaveQuestData", "HaveQuestRewardData", "GetQuestLogQuestText",

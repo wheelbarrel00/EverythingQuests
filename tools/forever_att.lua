@@ -173,6 +173,7 @@ local function join(q, d, note)
         note.filled[#note.filled + 1] = "givers"
     end
     if d.objectives and not q.objectives then q.objectives = d.objectives end
+    if d.rewards and not q.rewards then q.rewards = d.rewards end
     if not sameGivers then return end
     for _, p in ipairs(d.points) do
         local known = false
@@ -221,7 +222,7 @@ return function(dir)
         h.fn(h.hidden and hidden or categories)
     end
 
-    local quests, duplicates, notes, encounters, instances = {}, 0, {}, {}, {}
+    local quests, duplicates, notes, encounters, instances, attunements, itemSources = {}, 0, {}, {}, {}, {}, {}
     local function walk(node, ctx)
         if type(node) ~= "table" or node == inert then return end
         local kind = rawget(node, "kind")
@@ -230,9 +231,31 @@ return function(dir)
             return
         end
         local t = node.t
-        -- ATT sets these four on a group for every quest below it.
+        -- ATT sets u, awp, rwp and phase on a group for everything below it, and wing, difficulty and source come from nodes above
         ctx = { map = ctx.map, inst = ctx.inst, u = ctx.forced or t.u or ctx.u, forced = ctx.forced, awp = t.awp or ctx.awp,
-                rwp = t.rwp or ctx.rwp, phase = t.phase or ctx.phase }
+                rwp = t.rwp or ctx.rwp, phase = t.phase or ctx.phase, wing = ctx.wing, diff = ctx.diff, src = ctx.src }
+        if ctx.inst and (kind == "CreateHeader" or kind == "CreateCustomHeader") and type(node.id) == "number" then
+            ctx.wing = ctx.wing or node.id
+        elseif kind == "CreateDifficulty" and type(node.id) == "number" then ctx.diff = node.id end
+        -- A marker split into faction halves (aqd, hqd) needs either half's items
+        local needs = type(t.attunement) == "table" and t.attunement or nil
+        if type(needs) ~= "table" and (type(t.aqd) == "table" or type(t.hqd) == "table") then
+            for _, half in ipairs({ t.aqd or {}, t.hqd or {} }) do
+                for _, n in ipairs(type(half.attunement) == "table" and half.attunement or {}) do
+                    needs = needs or {}
+                    needs[#needs + 1] = n
+                end
+            end
+        end
+        if type(needs) == "table" then
+            attunements[#attunements + 1] = { kind = kind, id = node.id, inst = kind == "CreateInstance" and node.id or ctx.inst,
+                                              wing = ctx.wing, diff = ctx.diff, needs = needs }
+        end
+        if (kind == "CreateNPC" or kind == "CreateObject") and type(node.id) == "number" and node.id > 0 then
+            ctx.src = { kind == "CreateNPC" and 1 or 2, node.id }
+        elseif kind == "CreateItem" and type(node.id) == "number" and ctx.src and not itemSources[node.id] then
+            itemSources[node.id] = ctx.src
+        end
         if kind == "CreateMap" then ctx.map = node.id
         elseif kind == "CreateInstance" and type(node.id) == "number" then
             ctx.inst = node.id
@@ -248,6 +271,12 @@ return function(dir)
         end
         if kind == "CreateQuest" and type(node.id) == "number" then
             local q = normalize(node.id, t, ctx)
+            for _, child in ipairs(type(t.g) == "table" and t.g or {}) do
+                if type(child) == "table" and rawget(child, "kind") == "CreateItem" and type(child.id) == "number" then
+                    q.rewards = q.rewards or {}
+                    q.rewards[#q.rewards + 1] = child.id
+                end
+            end
             if quests[node.id] then
                 duplicates = duplicates + 1
                 notes[node.id] = notes[node.id] or { id = node.id, copies = 1, filled = {}, conflicts = {}, opened = {}, points = 0 }
@@ -259,7 +288,7 @@ return function(dir)
         if kind == "CreateEncounter" and type(node.id) == "number" then
             local npcs = numbers(t.crs) or {}
             if type(t.npcID) == "number" then table.insert(npcs, 1, t.npcID) end
-            encounters[#encounters + 1] = { id = node.id, inst = ctx.inst, npcs = npcs, u = ctx.u }
+            encounters[#encounters + 1] = { id = node.id, inst = ctx.inst, npcs = npcs, u = ctx.u, wing = ctx.wing, diff = ctx.diff }
         end
         if type(t.g) == "table" then for _, child in ipairs(t.g) do walk(child, ctx) end end
         for _, child in ipairs(t) do walk(child, ctx) end
@@ -278,5 +307,5 @@ return function(dir)
     for _, note in pairs(notes) do merged[#merged + 1] = note end
     table.sort(merged, function(a, b) return a.id < b.id end)
     return { quests = quests, files = #files, duplicates = duplicates, merged = merged, encounters = encounters,
-             instances = instances }
+             instances = instances, attunements = attunements, itemSources = itemSources }
 end

@@ -5,6 +5,9 @@ local WN = ns:RegisterSubsystem("WhatsNew", {})
 
 -- One entry per feature release and none for a patch, in English as the changelog is: each section a heading and its paragraph.
 local RELEASES = {
+    { version = "2.27.0", sections = {
+        { "Dungeons and Raids guide: attunements, keys, bosses and Find a group", "The pages of raids that need an attunement now open with their attunement quests and how far along you are, and the dungeon pages where you do those quests mark them with the raid's name. A dungeon that needs a key shows it under its name, with whether you have it and where it comes from. Every page lists its bosses, with the quests that need each one, ends with about how much XP its quests would give you, and has a Find a group button that opens the game's Looking For Group window already searching for that dungeon. On WoW Forever its new dungeons now show their level ranges.", classic = true },
+    } },
     { version = "2.26.0", sections = {
         { "Dungeons and Raids guide", "A new window lists every dungeon and raid and, for each one, its quests in the order you do them: what to unlock first, what to pick up before you go, what you get inside and what follows. Each quest shows whether you can take it now and why not, who gives it and where, and buttons for a TomTom arrow, the Chain Guide and the Quest Browser. In a group, Share and Share all hand your quests to your group, and each quest shows how many groupmates have it. As you enter a dungeon, a line in chat names the quests for it you could still have picked up. Open it from the new Dungeons and Raids tab of the settings, with /eqs dungeons, or by right-clicking a dungeon's quest on the tracker. It is a work in progress, so please let me know on Discord or in the CurseForge comments if anything looks off.", classic = true },
     } },
