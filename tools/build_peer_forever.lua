@@ -218,9 +218,11 @@ end
 
 -- Reputation comes from the Wowhead layer and the hand fixes, as the traces also log the share the game passes to related factions
 local REWARD = { [26] = true }
+-- A trace's races and classes join every one seen with the quest, a paladin quest's druids among them, so neither is taken
+local TRACE_SKIP = { [6] = true, [7] = true, [26] = true }
 local LAYERS = {
     { "generated/foreverBaseQuest.lua", "ForeverBaseQuest", "quest", only = REWARD },
-    { "traces/foreverQuestTraces.lua", "ForeverQuestTraces", "quest", without = REWARD, oneFaction = true },
+    { "traces/foreverQuestTraces.lua", "ForeverQuestTraces", "quest", without = TRACE_SKIP, oneFaction = true },
     { "traces/foreverQuestRelationTraces.lua", "ForeverQuestRelationTraces", "quest" },
     { "traces/foreverNpcTraces.lua", "ForeverNpcTraces", "npc" },
     { "traces/foreverObjectTraces.lua", "ForeverObjectTraces", "object" },
@@ -294,6 +296,46 @@ for _, layer in ipairs(LAYERS) do
     counts[#counts + 1] = ("%s %d"):format(layer[2], n)
 end
 
+-- Where the peer splits a quest's givers or finishers by the reader's faction, EQ shows the quest to both, so it takes both sides'
+local splitFinishers = 0
+for _, source in ipairs({ { "foreverQuestFixes.lua", "ForeverQuestFixes" },
+                          { "traces/foreverQuestDynamicTraces.lua", "ForeverQuestDynamicTraces", optional = true } }) do
+    local path = peerDir .. "/src/corrections/Forever/" .. source[1]
+    local env = { QuestieLoader = Loader, Questie = setmetatable({}, { __index = function(_, k) return k end }),
+                  UnitClassBase = function() return "WARRIOR" end }
+    local f = io.open(path, "rb")
+    if f or not source.optional then
+        assert(f, "no " .. path):close()
+        modules[source[2]] = nil
+        run(path, env)
+        local m = assert(modules[source[2]], "no module " .. source[2])
+        local union = {}
+        for _, side in ipairs(m.LoadDynamic and { "Alliance", "Horde" } or {}) do
+            env.UnitFactionGroup = function() return side end
+            for id, row in pairs(m:LoadDynamic()) do
+                for _, field in ipairs({ 2, 3 }) do
+                    local by = row[field]
+                    if type(by) == "table" then
+                        union[id] = union[id] or {}
+                        union[id][field] = union[id][field] or { {}, {} }
+                        for kind = 1, 2 do
+                            for _, v in ipairs(by[kind] or {}) do union[id][field][kind][v] = true end
+                        end
+                    end
+                end
+            end
+        end
+        for _, id in ipairs(sortedKeys(union)) do
+            out.quests[id] = out.quests[id] or {}
+            for _, field in ipairs({ 2, 3 }) do
+                local u = union[id][field]
+                if u then table.insert(out.quests[id], { field, "add", { sortedKeys(u[1]), sortedKeys(u[2]) } }) end
+            end
+            splitFinishers = splitFinishers + 1
+        end
+    end
+end
+
 -- A quest the other layers give no reputation takes a trace naming one faction that passes no share, which can only be its own reward
 local fromTraces = 0
 for id, value in pairs(traceReward) do
@@ -309,8 +351,7 @@ end
 
 -- Values a review keeps against the peer's: a quest field held at our value, or one of a creature's areas dropped
 local HOLD = {
-    -- Its trace gives every Alliance race, the value the peer's own fix overrides to Dwarf for the ram quest 97017 beside it
-    quests = { [99210] = { field = 6, keep = 4 } },
+    quests = {},
     -- The collector sees Cedric Dalton only on map 2548, so the trace's Redridge spawn (area 44) is not his
     npcs = { [259353] = { field = 7, dropArea = 44 } },
 }
@@ -351,6 +392,7 @@ f:close()
 assert(loadfile(path), path .. " does not load back")
 io.stderr:write("-- peer Forever operations: " .. table.concat(counts, ", ") .. "\n")
 io.stderr:write(("-- peer Forever fixes marked unverified, not taken: %d, found wrong by review, not taken: %d\n"):format(guesses, wrongs))
+io.stderr:write(("-- peer Forever givers and finishers taken from both factions' rows: %d quest(s)\n"):format(splitFinishers))
 io.stderr:write(("-- peer Forever reputation from a trace naming one faction that passes no share, for a quest the other layers give none: %d\n"):format(fromTraces))
 io.stderr:write(("-- peer Forever places: %d area(s) placed through their map, %d left out\n"):format(moved, dropped))
 io.stderr:write("-- peer Forever rows written to " .. path .. "\n")

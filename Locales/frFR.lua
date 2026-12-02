@@ -593,6 +593,7 @@ L["%d quests (showing the first %d)"] = "%d quêtes (les %d premières affichée
 L["%d locations"] = "%d emplacements"
 L["faction %d"] = "faction %d"
 L["Failed, so you can take it again."] = "Échouée, vous pouvez donc la reprendre."
+L["You can take this quest, but the map has no place for where it starts, such as inside a dungeon or from an item that drops."] = "Vous pouvez prendre cette quête, mais la carte n'indique pas où elle démarre, par exemple dans un donjon ou par un objet qui tombe."
 L["Not available to you right now."] = "Pas disponible pour vous actuellement."
 L["Breadcrumb"] = "Quête de liaison"
 L["Races: %s"] = "Races : %s"

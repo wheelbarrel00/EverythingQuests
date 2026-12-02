@@ -2,6 +2,29 @@ local _, ns = ...
 
 ns.Changelog = {
     {
+        version = "2.28.0", date = "2026-12-01",
+        sections = {
+            { head = "New Features", items = {
+                { "Quests that start where the map has no place. The Quest Browser now includes quests you pick up from an item that drops or from someone inside a dungeon, whenever the quest data knows who takes them in: 291 more on Classic Era, 437 on Burning Crusade Classic and 350 on WoW Forever, such as The Glowing Shard from Wailing Caverns, Grime-Encrusted Ring from Gnomeregan and the books of the Shen'dralar in Dire Maul. They get no \"!\" on the map and no Get Directions until they are in your quest log, and when you can take one its page says \"You can take this quest, but the map has no place for where it starts, such as inside a dungeon or from an item that drops.\" Those that belong to a chain now sit in it in the Chain Guide, and they count in the Quest Browser's Quests by Zone. Holiday quests among them are offered only while their holiday runs.", classic = true },
+                { "The level 60 library books. WoW Forever's eight level 60 library books, such as Undead Potatoes, Magma or Lava? and Ka-Boom!, are now in the Quest Browser and on the map, with each book marked where it lies and the quest given and taken in by Jennea Cannon in Stormwind for the Alliance and Oran Snakewrithe in the Undercity for the Horde. Before, they were missing.", forever = true },
+            } },
+            { head = "Improvements", items = {
+                { "WoW Forever's quest data from AllTheThings 5.4.20 and QuestieDB 1.1.8. Everything Quests now knows 1,597 quests new to WoW Forever (1,579 before), 1,385 of them marked on the map (1,362 before), among them With Wind Beneath Your Wings, Rocket Gnomes, Hail the Dragonslayer, A Lesson in Literacy and Mirage Mirror. Objective markers for 196 quests are fewer, following QuestieDB's thinner spawn data, and 107 quests have objective markers for the first time.", forever = true },
+                { "An icon for the Dungeons and Raids tab. The Dungeons and Raids tab in the settings sidebar now has its own icon, a dungeon gate, like every other tab.", classic = true },
+            } },
+            { head = "Bug Fixes", items = {
+                { "On WoW Forever 26 quests, most of them class quests such as Call of Water and An Underrated Talent, were marked for every race of a faction, from player data that lists every race seen with a quest. They now follow AllTheThings' races again, such as Dwarf for Call of Water.", forever = true },
+                { "On WoW Forever the four Khan quests in Desolace (Khan Jehn, Khan Shaka and both Khan Hratha) were marked though AllTheThings counts them as no longer in the game.", forever = true },
+                { "The Dungeons and Raids guide held Blackfathom Villainy back until In Search of Thaelrid was done, though that quest is a breadcrumb you can skip.", classic = true },
+                { "The Dungeons and Raids guide listed two quests named The Treasure of the Shen'dralar, one of them a copy AllTheThings counts as no longer in the game, and on WoW Forever it listed The Lord of Blackrock, Rise, Thunderfury! and the Enchanted Thorium Platemail volumes, which AllTheThings counts as not released there.", classic = true },
+            } },
+            { head = "Known Issues", items = {
+                { "On WoW Forever, Red Bag Blues has no hand-in marker. It is handed in to the Red Bag in Burning Steppes, which the data Everything Quests reads does not place yet.", forever = true },
+                { "On Burning Crusade Classic, the Seal of Ascension quests, given and handed in inside Blackrock Spire, are in the Quest Browser but not in the Chain Guide, as the quest data places no one for them.", era = true },
+            } },
+        },
+    },
+    {
         version = "2.27.0", date = "2026-11-29",
         sections = {
             { head = "New Features", items = {

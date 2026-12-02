@@ -447,6 +447,12 @@ local function homeMap(D, roots, items)
         local m = turnIn and busiestMap(turnIn[items[i].id])
         if m then return m end
     end
+    -- A chain whose givers and takers the data never places goes under the zone the quest log files a quest under
+    local zone = ns.CLASSIC_QUEST_ZONE
+    for i = 1, #items do
+        local v = zone and zone[items[i].id]
+        if v and v > 0 and v < 1e7 then return v end
+    end
     return nil
 end
 

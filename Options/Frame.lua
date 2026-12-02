@@ -15,6 +15,7 @@ local TAB_ICONS = {
 -- EQ's own art, drawn by tools/gen_tabicons.py, for a tab the library has no icon for
 local EQ_TAB_ICONS = {
     questBrowser = "Interface\\AddOns\\EverythingQuests\\Media\\Textures\\icon-browser",
+    dungeons = "Interface\\AddOns\\EverythingQuests\\Media\\Textures\\icon-dungeons",
 }
 
 -- Left edge, because EQ Objective Tracker's options window is the same size and centers
@@ -36,7 +37,7 @@ end
 local ui = EUI:NewContext({
     id      = "EQ",
     title   = "Everything Quests",
-    version = ns.VERSION or "2.27.0",
+    version = ns.VERSION or "2.28.0",
     accent  = EUI.tokens.accents.EQ.accent,
     L       = L,
     tooltip = ns.Util.PinTooltip,

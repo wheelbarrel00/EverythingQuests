@@ -535,6 +535,7 @@ function QB:Record(questID)
     r.isClassQuest = hasCat(cats, CAT_CLASS)
     r.isProfession = hasCat(cats, CAT_PROFESSION)
 
+    r.noPlace = D.start[questID] == nil
     local starts = {}
     if A:StartsFor(questID, starts) > 0 then
         -- One row per map, since two givers side by side are two points but one place to a reader
@@ -638,7 +639,8 @@ function QB:Waypoint(record)
     end
     local first = nearest(record.starts)
     if first then return "start", first.mapID, first.x, first.y end
-    local turn = nearest(record.turnIn)
+    -- A quest with no place to start is picked up nowhere near its hand-in, so it gets no directions until it is in your log
+    local turn = not record.noPlace and nearest(record.turnIn)
     if turn then return "turnin", turn.mapID, turn.x, turn.y end
     return nil
 end

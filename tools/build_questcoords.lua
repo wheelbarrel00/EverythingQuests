@@ -1697,6 +1697,35 @@ if mode == "available" then
     local skill, minRep, maxRep = {}, {}, {}
     local emitted, sQuests, sPairs, widest = 0, 0, 0, 0
     local perPairHist = {}
+    -- A quest with no place to pick it up (The Glowing Shard 6981 drops inside a dungeon) is known when the data names its taker
+    local known, noStart = {}, {}
+    local function record(id, q)
+        known[id] = true
+        gates[id] = packGates(id, q)
+        local nm = q[Q_NAME]
+        if type(nm) == "string" and nm ~= "" then names[id] = nm end
+        pre[id]    = idList(q[Q_PRESINGLE])
+        preAll[id] = idList(q[Q_PREGROUP])
+        excl[id]   = idList(q[Q_EXCLUSIVE])
+        local nx = tonumber(q[Q_NEXTINCHAIN]); if nx and nx > 0 then chain[id] = nx end
+        local pq = tonumber(q[Q_PARENT]);      if pq and pq > 0 then parent[id] = pq end
+        skill[id]  = pairValue(q[Q_REQSKILL], 10000)
+        minRep[id] = pairValue(q[Q_MINREP], 1000000)
+        maxRep[id] = pairValue(q[Q_MAXREP], 1000000)
+    end
+    -- The Welcome! quests start from gift vouchers only Collector's Edition accounts receive, so no character can be told it may take one
+    local VOUCHER = { [5805] = true, [5841] = true, [5842] = true, [5843] = true, [5844] = true, [5847] = true, [8547] = true, [9278] = true }
+    local function recordOnly(q, id)
+        if VOUCHER[id] then return false end
+        local nm = q[Q_NAME]
+        -- A Craftsman's Writ starts from a writ only its profession's crafters get, and the data names no profession for it
+        if type(nm) == "string" and nm:find("^Craftsman's Writ") then return false end
+        if type(nm) ~= "string" or nm == "" or nm:find("UNUSED", 1, true) or nm:find("^%[PH%]") or nm:find("^OLD ")
+           or nm:find("<NYI>", 1, true) or nm:find("<TXT>", 1, true) then return false end
+        local f = q[Q_FINISHEDBY]
+        if type(f) == "table" and ((type(f[1]) == "table" and f[1][1]) or (type(f[2]) == "table" and f[2][1])) then return true end
+        return next(clusterSimple(turninPoints(q))) ~= nil
+    end
 
     for i = 1, #ids do
         local id = ids[i]
@@ -1712,18 +1741,7 @@ if mode == "available" then
         if #maps > 0 then
             sQuests = sQuests + 1
             start[id] = { order = maps, byMap = byMap }
-            gates[id] = packGates(id, q)
-            local nm = q[Q_NAME]
-            if type(nm) == "string" and nm ~= "" then names[id] = nm end
-
-            pre[id]    = idList(q[Q_PRESINGLE])
-            preAll[id] = idList(q[Q_PREGROUP])
-            excl[id]   = idList(q[Q_EXCLUSIVE])
-            local nx = tonumber(q[Q_NEXTINCHAIN]); if nx and nx > 0 then chain[id] = nx end
-            local pq = tonumber(q[Q_PARENT]);      if pq and pq > 0 then parent[id] = pq end
-            skill[id]  = pairValue(q[Q_REQSKILL], 10000)
-            minRep[id] = pairValue(q[Q_MINREP], 1000000)
-            maxRep[id] = pairValue(q[Q_MAXREP], 1000000)
+            record(id, q)
 
             for k = 1, #maps do
                 local n = #byMap[maps[k]]
@@ -1732,6 +1750,9 @@ if mode == "available" then
                 if n > widest then widest = n end
                 perPairHist[#perPairHist + 1] = n
             end
+        elseif not zoneFilter and recordOnly(q, id) then
+            record(id, q)
+            noStart[#noStart + 1] = id
         end
     end
 
@@ -1742,7 +1763,7 @@ if mode == "available" then
     local capsFile = io.open(capsPath, "rb")
     local function keepCap(id, low, cap)
         capsListed = capsListed + 1
-        if not start[id] then return end
+        if not known[id] then return end
         local req = math.floor(gates[id] / 100000000000)
         if low and (low ~= req or cap < req) then
             capsLeft[#capsLeft + 1] = ("%d (ATT %d to %d, required level %d)"):format(id, low, cap, req)
@@ -1767,7 +1788,7 @@ if mode == "available" then
 
     local ended, daily, giverSide, sideQuests = {}, {}, {}, 0
     if rules then
-        for id in pairs(start) do
+        for id in pairs(known) do
             ended[id] = rules.ended[id]
             local flags = tonumber(quests[id][Q_FLAGS]) or 0
             if rules.daily[id] or flags % (DAILY_FLAG + DAILY_FLAG) >= DAILY_FLAG then daily[id] = 1 end
@@ -1818,9 +1839,9 @@ if mode == "available" then
             assert(type(b) == "number" and type(to) == "table" and #to > 0, crumbsPath .. ": a row is not a quest and its follow-ups")
             crumbs.listed = crumbs.listed + 1
             isCrumb[b] = to
-            if start[b] then leads[b] = idList(to) end
+            if known[b] then leads[b] = idList(to) end
         end
-        for id in pairs(start) do
+        for id in pairs(known) do
             if pre[id] then
                 local here, swapped, rest, seen = false, false, {}, {}
                 -- A breadcrumb into a breadcrumb stands for where the last one leads (282 to 420 to 287 and 98322)
@@ -1860,7 +1881,7 @@ if mode == "available" then
     end
 
     local sortedIds = {}
-    for id in pairs(start) do sortedIds[#sortedIds + 1] = id end
+    for id in pairs(known) do sortedIds[#sortedIds + 1] = id end
     table.sort(sortedIds)
 
     local parts = {
@@ -1923,9 +1944,9 @@ if mode == "available" then
     local expect = {}
     for i = 1, #sortedIds do
         local id = sortedIds[i]
-        local rec = start[id]
+        local rec = start[id] or { order = {} }
         local chunks = {}
-        expect[id] = {}
+        expect[id] = start[id] and {} or nil
         for k = 1, #rec.order do
             local m = rec.order[k]
             local list = rec.byMap[m]
@@ -1958,7 +1979,7 @@ if mode == "available" then
             expect[id][m] = mine
             chunks[#chunks + 1] = ("[%d]={%s}"):format(m, table.concat(nums, ","))
         end
-        parts[#parts + 1] = ("\t[%d]={%s},\n"):format(id, table.concat(chunks, ","))
+        if start[id] then parts[#parts + 1] = ("\t[%d]={%s},\n"):format(id, table.concat(chunks, ",")) end
     end
 
     local function emitScalar(name, tbl)
@@ -2080,7 +2101,8 @@ if mode == "available" then
             end
             gseen = gseen + 1
         end
-        assert(gseen == sQuests, "gate row count changed on reload")
+        assert(gseen == sQuests + #noStart, "gate row count changed on reload")
+        for qid in pairs(got.start) do assert(start[qid], "start row for a quest with no start point: " .. qid) end
 
         local function checkList(name, src)
             local dst = got[name]
@@ -2127,6 +2149,8 @@ if mode == "available" then
         io.stderr:write(("-- verified %d start point(s) and %d gate row(s) by reload, max drift %.6f\n")
             :format(seen, gseen, worst))
     end
+    table.sort(noStart)
+    io.stderr:write(("-- %d quest(s) with no place to pick them up kept for their record, as the data names who takes each in\n"):format(#noStart))
 
     table.sort(perPairHist)
     -- Answers 0 rather than indexing an empty list. A zone filter that matches no map leaves this
@@ -2183,7 +2207,7 @@ if mode == "available" then
                     listed(factionStats.disputed), #factionStats.contradicted, listed(factionStats.contradicted)))
     end
     if crumbs then
-        io.stderr:write(("-- breadcrumbs: %d listed, %d with a start point here, %d quest(s) no longer gated on one (any-of list voided: %s; all-of entry dropped: %s; read as where it leads: %s)\n")
+        io.stderr:write(("-- breadcrumbs: %d listed, %d with a record here, %d quest(s) no longer gated on one (any-of list voided: %s; all-of entry dropped: %s; read as where it leads: %s)\n")
             :format(crumbs.listed, countTbl(leads), #crumbs.voided + #crumbs.dropped + #crumbs.through,
                     #crumbs.voided > 0 and table.concat(crumbs.voided, " ") or "none",
                     #crumbs.dropped > 0 and table.concat(crumbs.dropped, " ") or "none",

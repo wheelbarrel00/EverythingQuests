@@ -423,7 +423,7 @@ local function repeatable(qid)
     local r = quests[qid]
     return r and r[24] and r[24] % 2 == 1 or false
 end
-local extra, extraNames = {}, { npc = {}, obj = {}, item = {} }
+local extra, extraNames, unnamedExtra = {}, { npc = {}, obj = {}, item = {} }, {}
 
 local function sourceOf(field)
     if type(field) ~= "table" then return nil end
@@ -438,16 +438,19 @@ local function nameSource(s)
     if kind == 2 and not SN.obj[id] then extraNames.obj[id] = objects[id] and objects[id][1] end
     if kind == 3 then extraNames.item[id] = items[id] and items[id][1] end
 end
+-- A quest with a record and no place to start keeps a row for who starts and takes it, its gates read from the record
 local function needExtra(qid)
-    if A.gates[qid] and A.names[qid] then return end
+    local recorded = A.gates[qid] and A.names[qid]
+    if recorded and A.start[qid] then return end
     local r = quests[qid]
     if not r then return end
+    if type(r[Q_NAME]) ~= "string" or r[Q_NAME] == "" then unnamedExtra[#unnamedExtra + 1] = qid return end
     local start, finish = sourceOf(r[Q_STARTEDBY]), sourceOf(r[Q_FINISHEDBY])
     nameSource(start)
     nameSource(finish)
     extra[qid] = { name = r[Q_NAME], req = r[Q_REQLEVEL] or 0, lvl = r[Q_QUESTLEVEL] or 0, races = r[Q_RACES] or 0,
-                   classes = r[Q_CLASSES] or 0, pre = list(r[Q_PREGROUP]), one = list(r[Q_PRESINGLE]),
-                   parent = (type(r[Q_PARENT]) == "number" and r[Q_PARENT] > 0) and r[Q_PARENT] or nil,
+                   classes = r[Q_CLASSES] or 0, pre = recorded and {} or list(r[Q_PREGROUP]), one = recorded and {} or list(r[Q_PRESINGLE]),
+                   parent = not recorded and (type(r[Q_PARENT]) == "number" and r[Q_PARENT] > 0) and r[Q_PARENT] or nil,
                    start = start, finish = finish }
 end
 
@@ -967,7 +970,7 @@ for q in pairs(membership) do mids[#mids + 1] = q end
 table.sort(mids)
 o[#o + 1] = "-- [questID] = the instance it belongs to\nns.CLASSIC_DUNGEON_QUESTS = {\n"
 for _, q in ipairs(mids) do o[#o + 1] = string.format("[%d]=%d,", q, membership[q][1]) end
-o[#o + 1] = "\n}\n-- Quests EQ's other tables carry no row for, mostly those picked up inside: name, levels, races, classes,\n"
+o[#o + 1] = "\n}\n-- Quests EQ's other tables carry no row or no start for, mostly those picked up inside: name, levels, races, classes,\n"
 o[#o + 1] = "-- pre (all of) and one (any of) prerequisites, parent, and who starts and finishes it as { kind, id }.\nns.CLASSIC_DUNGEON_EXTRA = {\n"
 local eids = {}
 for q in pairs(extra) do eids[#eids + 1] = q end
@@ -1024,5 +1027,6 @@ local pq = 0
 for _ in pairs(pageQuests) do pq = pq + 1 end
 io.stderr:write(string.format("-- %d encounter name(s) no creature carries, left out: %s\n", #droppedBosses,
     table.concat(droppedBosses, "; ")))
+if #unnamedExtra > 0 then table.sort(unnamedExtra); io.stderr:write("-- quest(s) with no name, so no extra row, until a names harvest: " .. table.concat(unnamedExtra, " ") .. "\n") end
 io.stderr:write(string.format("-- %d dungeons and raids, %d quests placed, %d extra rows, XP for %d of %d listed quests\n",
     #out, #mids, #eids, xpCount, pq))

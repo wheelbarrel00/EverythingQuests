@@ -595,6 +595,7 @@ L["%d quests (showing the first %d)"] = "%d заданий (показаны п�
 L["%d locations"] = "%d мест"
 L["faction %d"] = "фракция %d"
 L["Failed, so you can take it again."] = "Провалено, поэтому его можно взять снова."
+L["You can take this quest, but the map has no place for where it starts, such as inside a dungeon or from an item that drops."] = "Вы можете взять это задание, но на карте нет места, где оно начинается: например, в подземелье или с выпадающего предмета."
 L["Not available to you right now."] = "Сейчас вам недоступно."
 L["Breadcrumb"] = "Вводное задание"
 L["Races: %s"] = "Расы: %s"

@@ -394,7 +394,7 @@ function QB:RenderList()
         f._count:SetText((L["%d quests"]):format(matched))
     end
 
-    -- A quest the map would not mark now, by its rules, its filters or a hide, is dimmed unless it is in your log, and done ones carry a check
+    -- A quest you cannot take now, by its rules, the map's filters or a hide, is dimmed unless it is in your log, and done ones carry a check
     local A = avail()
     for i = #_listRows, shown + 1, -1 do _listRows[i] = nil end
     for i = 1, shown do
@@ -542,6 +542,7 @@ end
 
 local function statusOf(record, available, reason)
     if record.failed then return L["Failed, so you can take it again."], GOSSIP_AVAILABLE end
+    if available and record.noPlace then return L["You can take this quest, but the map has no place for where it starts, such as inside a dungeon or from an item that drops."], GOSSIP_AVAILABLE end
     if available then return L["You can pick this up now."], GOSSIP_AVAILABLE end
     local text = reason and reasonText(reason) or L["Not available to you right now."]
     if record.completed then return text, "check" end

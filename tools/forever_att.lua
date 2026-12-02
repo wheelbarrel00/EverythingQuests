@@ -97,7 +97,21 @@ local function normalize(id, t, ctx)
     q.repeatable = t.repeatable and true or nil
     q.breadcrumb = t.isBreadcrumb and true or nil
     q.next = numbers(t.nextQuests)
-    q.variants = (t.aqd or t.hqd) and true or nil
+    -- Halves that differ only in giver and place are one quest with each faction's giver, as the level 60 library books
+    local halves, onlyPlace = { t.aqd, t.hqd }, true
+    for i = 1, 2 do
+        local h = halves[i]
+        if type(h) ~= "table" then onlyPlace = false
+        else for k in pairs(h) do if k ~= "coords" and k ~= "qgs" and k ~= "qg" then onlyPlace = false end end end
+    end
+    if onlyPlace then
+        for i = 1, 2 do
+            local h = halves[i]
+            for _, g in ipairs(numbers(h.qgs) or (type(h.qg) == "number" and { h.qg }) or {}) do q.givers[#q.givers + 1] = g end
+            for _, p in ipairs(pointsOf(h)) do q.points[#q.points + 1] = p end
+        end
+    end
+    q.variants = (t.aqd or t.hqd) and not onlyPlace or nil
     q.unobtainable = type(ctx.u) == "number" and ctx.u or nil
     q.addedIn = type(ctx.awp) == "number" and ctx.awp or nil
     q.removedIn = type(ctx.rwp) == "number" and ctx.rwp or nil

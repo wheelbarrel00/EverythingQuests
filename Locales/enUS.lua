@@ -597,6 +597,7 @@ L["%d quests (showing the first %d)"] = true
 L["%d locations"] = true
 L["faction %d"] = true
 L["Failed, so you can take it again."] = true
+L["You can take this quest, but the map has no place for where it starts, such as inside a dungeon or from an item that drops."] = true
 L["Not available to you right now."] = true
 L["Breadcrumb"] = true
 L["Races: %s"] = true

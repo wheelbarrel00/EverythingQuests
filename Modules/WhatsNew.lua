@@ -5,6 +5,10 @@ local WN = ns:RegisterSubsystem("WhatsNew", {})
 
 -- One entry per feature release and none for a patch, in English as the changelog is: each section a heading and its paragraph.
 local RELEASES = {
+    { version = "2.28.0", sections = {
+        { "Quests that start where the map has no place", "The Quest Browser now includes quests you pick up from an item that drops or from someone inside a dungeon, such as The Glowing Shard, Grime-Encrusted Ring and the books of the Shen'dralar, and the Chain Guide shows them in their chains. They get no \"!\" on the map, and their page says so when you can take one.", classic = true },
+        { "WoW Forever quest data, and the level 60 library books", "WoW Forever's quest data now comes from AllTheThings 5.4.20 and QuestieDB 1.1.8, with more quests and objective markers. Its eight level 60 library books, such as Undead Potatoes, are now in the Quest Browser and on the map.", forever = true },
+    } },
     { version = "2.27.0", sections = {
         { "Dungeons and Raids guide: attunements, keys, bosses and Find a group", "The pages of raids that need an attunement now open with their attunement quests and how far along you are, and the dungeon pages where you do those quests mark them with the raid's name. A dungeon that needs a key shows it under its name, with whether you have it and where it comes from. Every page lists its bosses, with the quests that need each one, ends with about how much XP its quests would give you, and has a Find a group button that opens the game's Looking For Group window already searching for that dungeon. On WoW Forever its new dungeons now show their level ranges.", classic = true },
     } },

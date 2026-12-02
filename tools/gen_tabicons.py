@@ -1,4 +1,4 @@
-"""Writes Media/Textures/icon-browser.tga, the Quest Browser's 16 px sidebar icon, white with the shape in alpha."""
+"""Writes EQ's own 16 px sidebar icons, white with the shape in alpha: the Quest Browser's and the Dungeons and Raids tab's."""
 
 import math
 import os
@@ -20,6 +20,20 @@ def browser(x, y):
     lens = 3.5 <= math.hypot(x - 6.5, y - 6.5) <= 5.5
     handle = _segment_distance(x, y, 10.0, 10.0, 14.0, 14.0) <= 1.1
     return lens or handle
+
+
+def _arch(x, y, r):
+    if y >= 8.0:
+        return abs(x - 8.0) <= r and y <= 15.0
+    return math.hypot(x - 8.0, y - 8.0) <= r
+
+
+def dungeons(x, y):
+    frame = _arch(x, y, 6.0) and not _arch(x, y, 4.0)
+    inside = _arch(x, y, 4.0)
+    bars = inside and y >= 5.0 and any(abs(x - b) <= 0.5 for b in (6.5, 9.5))
+    cross = inside and abs(y - 10.5) <= 0.5
+    return frame or bars or cross
 
 
 def render(shape):
@@ -47,8 +61,9 @@ def write_tga(path, pixels):
 
 
 def main():
-    path = os.path.join(OUT_DIR, "icon-browser.tga")
-    print("wrote %s %d bytes" % (path, write_tga(path, render(browser))))
+    for name, shape in (("icon-browser.tga", browser), ("icon-dungeons.tga", dungeons)):
+        path = os.path.join(OUT_DIR, name)
+        print("wrote %s %d bytes" % (path, write_tga(path, render(shape))))
 
 
 if __name__ == "__main__":
