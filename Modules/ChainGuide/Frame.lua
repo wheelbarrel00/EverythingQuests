@@ -19,6 +19,14 @@ local HEAD_LEFT   = 16
 local HEAD_TOP    = 12
 local HINT_GAP    = 4
 
+-- WoW Forever's Cozy Sleeping Bag chain says in its list tooltip what the bag does
+local function chainTip(chain, progress)
+    local CS = ns:GetSubsystem("ChainGuideClassicSource")
+    local note = CS and CS.ChainNote and CS:ChainNote(chain)
+    if not note then return progress end
+    return progress and (progress .. "\n\n" .. note) or note
+end
+
 local function guideCfg()
     local DB = ns:GetSubsystem("DB")
     return DB and DB.db and DB.db.profile and DB.db.profile.chainGuide
@@ -672,7 +680,7 @@ function CG:RenderChains(activeCatID, activeChainID)
                 selected = entry.id == activeChainID,
                 muted    = done,
                 icons    = icons,
-                tip      = { name, total > 0 and (L["%d / %d quests done"]):format(complete, total) or nil },
+                tip      = { name, chainTip(entry.def, total > 0 and (L["%d / %d quests done"]):format(complete, total) or nil) },
             }
             if entry.id == activeChainID then selectedIndex = i end
         end

@@ -1718,8 +1718,11 @@ if mode == "available" then
     local function recordOnly(q, id)
         if VOUCHER[id] then return false end
         local nm = q[Q_NAME]
-        -- A Craftsman's Writ starts from a writ only its profession's crafters get, and the data names no profession for it
-        if type(nm) == "string" and nm:find("^Craftsman's Writ") then return false end
+        -- A WoW Forever writ goes to its profession's crafters, and an Era one comes at random from a Sealed Craftsman's Writ
+        local sk = q[Q_REQSKILL]
+        if type(nm) == "string" and nm:find("^Craftsman's Writ") and not (type(sk) == "table" and (tonumber(sk[1]) or 0) > 0) then
+            return false
+        end
         if type(nm) ~= "string" or nm == "" or nm:find("UNUSED", 1, true) or nm:find("^%[PH%]") or nm:find("^OLD ")
            or nm:find("<NYI>", 1, true) or nm:find("<TXT>", 1, true) then return false end
         local f = q[Q_FINISHEDBY]
@@ -1804,6 +1807,31 @@ if mode == "available" then
                 end
                 if sided then sideQuests = sideQuests + 1 end
             end
+        end
+    end
+
+    -- In an open quest's any-of list a quest closed on Forever gives way to the open quests sharing its completion bit (foreverSameBit.lua)
+    do
+        local f = io.open(dir .. "/foreverSameBit.lua", "rb")
+        if f then
+            f:close()
+            local standIn, used, left = assert(loadfile(dir .. "/foreverSameBit.lua"))(), 0, {}
+            for id, list in pairs(pre) do if not ended[id] then
+                local out, seen = {}, {}
+                for _, p in ipairs(list) do
+                    if standIn[p] then used = used + 1 end
+                    for _, o in ipairs(standIn[p] or { p }) do
+                        if not seen[o] then seen[o] = true; out[#out + 1] = o end
+                    end
+                end
+                pre[id] = out
+            end end
+            for id, list in pairs(preAll) do if not ended[id] then
+                for _, p in ipairs(list) do if standIn[p] then left[#left + 1] = id .. " needs " .. p end end
+            end end
+            table.sort(left)
+            io.stderr:write(("-- forever same bit: %d any-of prerequisite(s) given to the open quests sharing a closed quest's completion bit%s\n")
+                :format(used, #left > 0 and ("; all-of left as it is: " .. table.concat(left, ", ")) or ""))
         end
     end
 

@@ -321,10 +321,16 @@ end
 
 -- Seconds to the daily reset, nil past a day: the client can answer epoch time on a login's first load
 local function secondsToReset()
-    local f = _G.GetQuestResetTime
-    if type(f) ~= "function" then return nil end
-    local ok, s = pcall(f)
-    if ok and type(s) == "number" and s > 0 and s <= 86400 then return s end
+    -- Every client documents only C_DateAndTime's, with the older global as the fallback TBC was first read with
+    local dt = _G.C_DateAndTime
+    local fns = { dt and dt.GetSecondsUntilDailyReset or false, _G.GetQuestResetTime or false }
+    for i = 1, 2 do
+        local f = fns[i]
+        if type(f) == "function" then
+            local ok, s = pcall(f)
+            if ok and type(s) == "number" and s > 0 and s <= 86400 then return s end
+        end
+    end
     return nil
 end
 
@@ -581,7 +587,7 @@ local function preparePass()
     readSkills()
     _invasionOn = invasionRunning()
     _hidden = hiddenStore()
-    -- Only TBC's daily table has rows, so the other clients never read a clock or the record
+    -- Only TBC's and WoW Forever's daily tables have rows, so Classic Era never reads a clock or the record
     local D = data()
     _now = D and D.daily and next(D.daily) and serverNow() or nil
     _dailyDone = _now and dailyStore() or nil

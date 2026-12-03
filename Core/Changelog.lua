@@ -2,6 +2,29 @@ local _, ns = ...
 
 ns.Changelog = {
     {
+        version = "2.29.0", date = "2026-12-02",
+        sections = {
+            { head = "New Features", items = {
+                { "Craftsman's Writs. WoW Forever's 143 Craftsman's Writs are now in the Quest Browser, each open only to characters with the profession it asks for: Alchemy, Blacksmithing, Engineering, Leatherworking or Tailoring. A writ's page says which profession it needs, such as \"Requires Alchemy\", and where you hand it in. As they are daily quests, one you have handed in reads as done until the daily reset. All but one start from a writ you carry, so they get no \"!\" on the map, while Potion of Demonslaying, offered by Archmage Xylem in Azshara, gets one for alchemists.", forever = true },
+                { "The Cozy Sleeping Bag. The chain that ends in the Cozy Sleeping Bag now reads \"Cozy Sleeping Bag (... and that note you found)\" in the Chain Guide, so a search for \"cozy\" or \"sleeping bag\" finds it. Hover it in the chain list to see what the bag does.", forever = true },
+                { "The Coreway Advance. Patch 12.1.7's new campaign, The Coreway Advance, has its own entry in the Chain Guide, after The Promise of Tomorrow.", retail = true },
+            } },
+            { head = "Improvements", items = {
+                { "WoW Forever's quest data from AllTheThings 5.5.0a and QuestieDB 1.1.10. Everything Quests now knows 1,657 quests new to WoW Forever (1,597 before), 1,443 of them marked on the map (1,385 before).", forever = true },
+                { "WoW Forever's own dungeon set quests. On WoW Forever the dungeon set quests An Earnest Proposition, Just Compensation and Saving the Best for Last now follow WoW Forever's own versions, given by Deliana in Ironforge and Mokvar in Orgrimmar, and the old ones are closed there. A Supernatural Device and In Search of Anthion open once you finish the new ones, and Anthion's Parting Words stays as it was. The Horde hunter, priest, shaman, warlock and warrior versions of Saving the Best for Last stay as the original quests, as the game's server would not name WoW Forever's own.", forever = true },
+                { "Quests WoW Forever has not released. On WoW Forever the quests AllTheThings leaves out of WoW Forever are now closed there, such as Molten Core's attunement and Hydraxis quests, the Thorium Brotherhood's quests for Lokhtos Darkbargainer and Master Smith Burninate, the Darkmoon Faire ticket quests and the Light's Hope quests from the Naxxramas patch. The Quest Browser says \"Part of content that is not released on this version of the game yet.\" With their quests closed, the Molten Core and Blackwing Lair pages of the Dungeons and Raids guide no longer have an Attunement part on WoW Forever, and Blackhand's Command, which AllTheThings counts as not in WoW Forever, reads as no longer in the game.", forever = true },
+                { "More items in the Dungeons and Raids guide. The guide now lists the Brazier of Invocation on the pages of Blackrock Spire, Dire Maul, Scholomance and Stratholme and the Banner of Provocation on Blackrock Depths', each with the quest that gives it and the boss it summons, and the Scepter of Celebras on Maraudon's with the quest that gives it. Where a dungeon also has a key you need to get in, the key comes first.", classic = true },
+            } },
+            { head = "Bug Fixes", items = {
+                { "On WoW Forever Molten Core's attunement and Hydraxis quests stayed marked on the map, though AllTheThings counts them out of WoW Forever.", forever = true },
+                { "On WoW Forever Compendium of the Fallen was marked for Undead characters, who cannot take it.", forever = true },
+            } },
+            { head = "Known Issues", items = {
+                { "On WoW Forever the Horde hunter, priest, shaman, warlock and warrior versions of Saving the Best for Last show as the original quests, with the original quest's id and data, as the game's server would not name WoW Forever's own versions.", forever = true },
+            } },
+        },
+    },
+    {
         version = "2.28.0", date = "2026-12-01",
         sections = {
             { head = "New Features", items = {

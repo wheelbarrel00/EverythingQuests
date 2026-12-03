@@ -854,7 +854,8 @@ for _, id in ipairs(ids) do
                 elseif a.kind == "CreateNPC" then key.summons = a.id end
                 nameSource(key.summons and { 1, key.summons })
             end
-            if a.wing and WING_ACTIVITY[a.wing] then key.wings[#key.wings + 1] = WING_ACTIVITY[a.wing] end
+            -- An item that summons a boss inside a wing opens nothing (ATT 5.5.0's Brazier of Invocation)
+            if a.wing and WING_ACTIVITY[a.wing] and not key.summons then key.wings[#key.wings + 1] = WING_ACTIVITY[a.wing] end
         end
     end
     if attune then
@@ -862,6 +863,14 @@ for _, id in ipairs(ids) do
             needExtra(q)
             pageQuests[q] = true
             if not attuneOf[q] or id < attuneOf[q] then attuneOf[q] = id end
+        end
+    end
+    -- A quest with no record and no name would read "Quest #id" with nothing to gate it, until a names harvest
+    for q in pairs(lane) do
+        local r = quests[q]
+        if not A.gates[q] and not (r and type(r[Q_NAME]) == "string" and r[Q_NAME] ~= "") then
+            lane[q] = nil
+            unnamedExtra[#unnamedExtra + 1] = q
         end
     end
     -- One lane's quests joined into chains, a raid's attunement quests shown in its attunement lane alone
@@ -895,6 +904,11 @@ for _, id in ipairs(ids) do
     for d, group in pairs(byDiff) do
         if not bestDiff or #group > #byDiff[bestDiff] or (#group == #byDiff[bestDiff] and d < bestDiff) then bestDiff = d end
     end
+    -- Keys that let you in come before items that only summon a boss inside
+    local entryKeys = {}
+    for _, k in ipairs(keys) do if not k.summons then entryKeys[#entryKeys + 1] = k end end
+    for _, k in ipairs(keys) do if k.summons then entryKeys[#entryKeys + 1] = k end end
+    keys = entryKeys
     local encounterOrder = {}
     for n, enc in ipairs(bestDiff and byDiff[bestDiff] or {}) do
         for _, npc in ipairs(enc.npcs) do encounterOrder[npc] = encounterOrder[npc] or n end
@@ -955,7 +969,8 @@ for _, d in ipairs(out) do
         end
         o[#o + 1] = "  keys={" .. table.concat(parts, ",") .. "},\n"
     end
-    if d.attune then
+    -- A raid whose attunement quests are all closed here (WoW Forever's Molten Core) has no attunement
+    if d.attune and #d.attune > 0 then
         o[#o + 1] = "  attune=" .. chainList(d.attune) .. (d.attuneItem and (",attuneItem=" .. d.attuneItem) or "")
             .. (d.attuneSecond and ",attuneOtherClient=true" or "") .. ",\n"
     end
@@ -1027,6 +1042,11 @@ local pq = 0
 for _ in pairs(pageQuests) do pq = pq + 1 end
 io.stderr:write(string.format("-- %d encounter name(s) no creature carries, left out: %s\n", #droppedBosses,
     table.concat(droppedBosses, "; ")))
-if #unnamedExtra > 0 then table.sort(unnamedExtra); io.stderr:write("-- quest(s) with no name, so no extra row, until a names harvest: " .. table.concat(unnamedExtra, " ") .. "\n") end
+if #unnamedExtra > 0 then
+    local seen, nameless = {}, {}
+    for _, q in ipairs(unnamedExtra) do if not seen[q] then seen[q] = true; nameless[#nameless + 1] = q end end
+    table.sort(nameless)
+    io.stderr:write("-- quest(s) with no name, so no row on a page and no extra row, until a names harvest: " .. table.concat(nameless, " ") .. "\n")
+end
 io.stderr:write(string.format("-- %d dungeons and raids, %d quests placed, %d extra rows, XP for %d of %d listed quests\n",
     #out, #mids, #eids, xpCount, pq))

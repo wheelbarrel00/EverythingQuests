@@ -10,7 +10,8 @@ end
 local function scriptFiles(dir)
     local files = {}
     for file in readAll(dir .. "/Database.xml"):gmatch('<Script%s+file="([^"]+)"') do
-        if not file:find("LocalizationDB", 1, true) then files[#files + 1] = file end
+        -- ATT 5.5.0 split LocalizationDB's untranslated half into NameDB: header and category names, no quests
+        if not file:find("LocalizationDB", 1, true) and not file:find("NameDB", 1, true) then files[#files + 1] = file end
     end
     assert(#files > 0, "no Script entries in " .. dir .. "/Database.xml")
     return files
@@ -91,7 +92,8 @@ local function normalize(id, t, ctx)
     q.pre = numbers(t.sourceQuests)
     q.preCount = type(t.sqreq) == "number" and t.sqreq or nil
     q.excl = numbers(t.altQuests)
-    q.skill = type(t.requireSkill) == "number" and t.requireSkill or nil
+    -- ATT files a profession's quests, such as WoW Forever's Craftsman's Writs, under its profession, which is their required skill
+    q.skill = type(t.requireSkill) == "number" and t.requireSkill or ctx.prof
     q.minRep = pair(t.minReputation)
     q.maxRep = pair(t.maxReputation)
     q.repeatable = t.repeatable and true or nil
@@ -247,7 +249,7 @@ return function(dir)
         local t = node.t
         -- ATT sets u, awp, rwp and phase on a group for everything below it, and wing, difficulty and source come from nodes above
         ctx = { map = ctx.map, inst = ctx.inst, u = ctx.forced or t.u or ctx.u, forced = ctx.forced, awp = t.awp or ctx.awp,
-                rwp = t.rwp or ctx.rwp, phase = t.phase or ctx.phase, wing = ctx.wing, diff = ctx.diff, src = ctx.src }
+                rwp = t.rwp or ctx.rwp, phase = t.phase or ctx.phase, wing = ctx.wing, diff = ctx.diff, src = ctx.src, prof = ctx.prof }
         if ctx.inst and (kind == "CreateHeader" or kind == "CreateCustomHeader") and type(node.id) == "number" then
             ctx.wing = ctx.wing or node.id
         elseif kind == "CreateDifficulty" and type(node.id) == "number" then ctx.diff = node.id end
@@ -270,6 +272,7 @@ return function(dir)
         elseif kind == "CreateItem" and type(node.id) == "number" and ctx.src and not itemSources[node.id] then
             itemSources[node.id] = ctx.src
         end
+        if kind == "CreateProfession" and type(node.id) == "number" then ctx.prof = node.id end
         if kind == "CreateMap" then ctx.map = node.id
         elseif kind == "CreateInstance" and type(node.id) == "number" then
             ctx.inst = node.id

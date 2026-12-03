@@ -51,9 +51,9 @@ local KEPT = {
 }
 
 -- Keeps a reviewed quest open, and lists it so a later ATT release that agrees can retire it
-local function review(rules, kept, keptBy)
+local function review(rules, kept, keptBy, leftOut)
     for id in pairs(kept) do
-        if rules.ended[id] == NOT_IN_GAME then
+        if rules.ended[id] == NOT_IN_GAME or (leftOut and leftOut[id]) then
             rules.ended[id] = nil
             keptBy.kept[#keptBy.kept + 1] = id
         else
@@ -167,26 +167,41 @@ local function writeObjectives(sources, path, label)
     return ("-- att objectives: %d quest(s), %d spot(s), written to %s"):format(quests, spots, path)
 end
 
--- WoW Forever: an Era quest ATT's Forever data leaves out is read from its Era data, so raids Forever has not opened stay closed.
-local function writeForever(forever, eraDir, outDir, foreverDir)
+-- WoW Forever: an Era quest ATT's Forever data leaves out is not released there, unless it closes otherwise or a Forever copy stands for it
+local function writeForever(forever, eraDir, outDir, foreverDir, twins)
     local era = dofile(here .. "forever_att.lua")(eraDir).quests
     local rules, open = { caps = {}, ended = {}, daily = {}, faction = {} }, {}
     for id, q in pairs(forever) do
         rules.ended[id] = endedCode(q, false, open)
         rules.faction[id] = q.faction
+        if q.daily then rules.daily[id] = 1 end
+    end
+    local copyOf, fromCopy, leftOut = {}, {}, {}
+    for f, e in pairs(twins or {}) do
+        if forever[f] and not forever[e] and (not copyOf[e] or f < copyOf[e]) then copyOf[e] = f end
     end
     for id, q in pairs(era) do
         if not forever[id] then
-            rules.ended[id] = endedCode(q, true, open)
+            if copyOf[id] then
+                q = forever[copyOf[id]]
+                fromCopy[#fromCopy + 1] = ("%d (as %d)"):format(id, copyOf[id])
+            end
+            local code = endedCode(q, not copyOf[id], open)
+            if not code and not copyOf[id] then code, leftOut[id] = UNRELEASED, true end
+            rules.ended[id] = code
             rules.faction[id] = q.faction
         end
     end
     local keptBy = { kept = {}, unneeded = {} }
-    review(rules, KEPT.Forever, keptBy)
+    review(rules, KEPT.Forever, keptBy, leftOut)
     local path = outDir .. "/attRules.lua"
     local label = labelFor(foreverDir) .. " and " .. eraDir:gsub("[/\\]+$", ""):match("([^/\\]+)$")
     write(rules, path, label)
     local lines = report(rules, open, path, keptBy)
+    if #fromCopy > 0 then
+        table.sort(fromCopy)
+        lines[#lines + 1] = "-- att rules read from the Forever copy of the same quest: " .. table.concat(fromCopy, ", ")
+    end
     -- An Era quest's places come from ATT's Era data alone, in the Era map space the generator converts like the rest of the dump.
     lines[#lines + 1] = writeObjectives({ { quests = era }, { quests = forever, fs = true, skip = era } }, outDir .. "/attObjectives.lua", label)
     return rules, lines

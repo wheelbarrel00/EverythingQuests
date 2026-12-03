@@ -35,10 +35,35 @@ function CS:Title(questID)
     return A and A:Title(questID) or ("Quest #" .. tostring(questID))
 end
 
+-- A reward players look for by name, keyed by the quest that gives it, with the game's English text kept for an uncached client
+local CHAIN_REWARDS = {
+    -- WoW Forever's This Must Be The Place, the end of "... and that note you found"
+    [79976] = { item = 211527, spell = 429961, name = "Cozy Sleeping Bag",
+                text = "Unfurl a sleeping bag. Resting inside for at least one minute will provide a bonus to experience earned, stacking up to 3 times." },
+}
+
+function CS:RewardName(reward)
+    local name = C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(reward.item)
+    return (type(name) == "string" and name ~= "") and name or reward.name
+end
+
+function CS:ChainNote(chain)
+    local reward = chain and rawget(chain, "reward")
+    if not reward then return nil end
+    local text = C_Spell and C_Spell.GetSpellDescription and C_Spell.GetSpellDescription(reward.spell)
+    if type(text) ~= "string" or text == "" then text = reward.text end
+    return text
+end
+
 -- Read on every access, so a title the client caches later replaces the English one
 local NAMED = {
     __index = function(chain, key)
-        if key == "name" then return CS:Title(rawget(chain, "nameID") or rawget(chain, "rootID")) end
+        if key == "name" then
+            local title = CS:Title(rawget(chain, "nameID") or rawget(chain, "rootID"))
+            local reward = rawget(chain, "reward")
+            -- The reward first, as the chain list cuts a long name short
+            return reward and (CS:RewardName(reward) .. " (" .. title .. ")") or title
+        end
     end,
 }
 
@@ -604,6 +629,12 @@ function CS:Ensure()
             Database:RegisterChain(chainID, chain)
             for k = 1, #items do
                 self.chainOf[items[k].id] = chainID
+                local reward = CHAIN_REWARDS[items[k].id]
+                if reward then
+                    chain.reward = reward
+                    if C_Item and C_Item.RequestLoadItemDataByID then pcall(C_Item.RequestLoadItemDataByID, reward.item) end
+                    if C_Spell and C_Spell.RequestLoadSpellData then pcall(C_Spell.RequestLoadSpellData, reward.spell) end
+                end
                 local g = items[k].crumbs
                 for j = 1, g and #g or 0 do self.chainOf[g[j]] = chainID end
             end
@@ -1073,7 +1104,11 @@ function CS:FindByName(needle)
 
     for i = 1, #ids do
         local chain = Database.chains[ids[i]]
-        if chain.name:lower():find(needle, 1, true) then return chain.id, chain.nameID or chain.rootID end
+        -- A reward's English name too, as a client in another language names it in its own
+        local reward = rawget(chain, "reward")
+        if chain.name:lower():find(needle, 1, true) or (reward and reward.name:lower():find(needle, 1, true)) then
+            return chain.id, chain.nameID or chain.rootID
+        end
     end
     for i = 1, #ids do
         local chain = Database.chains[ids[i]]
