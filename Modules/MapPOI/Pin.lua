@@ -113,7 +113,10 @@ ns.QuestPinRingWanted = ringWanted
 local function tomtomFocus(pin)
     local Arrow = ns:GetSubsystem("QuestArrow")
     -- Before the cache lookup, which can force a full quest log refresh for an arrow that cannot be drawn
-    if not (Arrow and Arrow:Available()) then return false end
+    if not (Arrow and Arrow:Available()) then
+        if Arrow and Arrow.Hint then Arrow:Hint() end
+        return false
+    end
 
     local Cache = ns:GetSubsystem("Cache")
     local q = Cache and Cache:Get(pin.questID)

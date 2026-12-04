@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- One TomTom slot for every EQ arrow, so a new one replaces the last instead of leaving two
+-- One arrow slot, TomTom's or Everything Quests' own, so a new arrow replaces the last instead of leaving two
 local Arrow = ns:RegisterSubsystem("QuestArrow", {})
 
 -- _questID is the quest the slot follows, kept with no waypoint showing until a spot is known
@@ -9,7 +9,22 @@ local _m, _x, _y
 local _sig, _progress, _rows, _settling
 local FROM = "Everything Quests"
 
+local function style()
+    local DB = ns:GetSubsystem("DB")
+    local g = DB and DB.db and DB.db.profile.general
+    local s = g and g.arrowStyle
+    return (s == "eq" or s == "none") and s or "tomtom"
+end
+
+-- Where the arrow goes: TomTom (the default, as before), Everything Quests' own arrow, or nowhere
 local function tomtom()
+    local s = style()
+    if s == "eq" then
+        local E = ns:GetSubsystem("EQArrow")
+        return (E and E.AddWaypoint) and E or nil
+    elseif s == "none" then
+        return nil
+    end
     local T = _G.TomTom
     return (T and T.AddWaypoint) and T or nil
 end
@@ -26,7 +41,30 @@ end
 -- Another addon can answer TomTom's calls while TomTom itself is not loaded
 function Arrow:StandIn()
     local loaded = C_AddOns and C_AddOns.IsAddOnLoaded
-    return (tomtom() and loaded and not loaded("TomTom")) and true or false
+    return (style() == "tomtom" and tomtom() and loaded and not loaded("TomTom")) and true or false
+end
+
+function Arrow:Style()
+    return style()
+end
+
+-- The arrow showing goes from where it is before the setting moves it elsewhere
+function Arrow:SetStyle(value)
+    local DB = ns:GetSubsystem("DB")
+    local g = DB and DB.db and DB.db.profile.general
+    if not g or g.arrowStyle == value then return end
+    self:Clear()
+    g.arrowStyle = value
+end
+
+local _hinted
+-- Once a session, where an arrow could not be set for want of TomTom, players learn Everything Quests has one of its own
+function Arrow:Hint()
+    if _hinted or style() ~= "tomtom" or tomtom() or not ns:GetSubsystem("EQArrow") then return end
+    _hinted = true
+    if DEFAULT_CHAT_FRAME then
+        DEFAULT_CHAT_FRAME:AddMessage("|cffEBB706EQ|r: " .. ns.L["Everything Quests has an arrow of its own, off by default: /eqs > General > Arrow."])
+    end
 end
 
 -- TomTom brings saved waypoints back at login, when EQ no longer holds their handle
@@ -54,10 +92,17 @@ local function takeDown(T)
     end
 end
 
+-- With another arrow picked, EQ's waypoints TomTom brings back from an earlier session are still EQ's to take down
+local function sweepTomTom()
+    local T = _G.TomTom
+    if style() ~= "tomtom" and T and T.RemoveWaypoint then removeLeftovers(T) end
+end
+
 -- Takes the waypoint down and stops following its quest
 function Arrow:Clear()
     _questID, _followed = nil, false
     takeDown(tomtom())
+    sweepTomTom()
 end
 
 -- TomTom takes a waypoint down on arrival without telling EQ, so the held handle is looked for in its list. A list EQ cannot read counts as showing
@@ -102,6 +147,7 @@ function Arrow:Set(mapID, x, y, title, questID, followed)
     local T = tomtom()
     if not (T and mapID and x and y) then return false end
     takeDown(T)
+    sweepTomTom()
     -- persistent, minimap and world are left unset so TomTom's own profile decides them
     local ok, uid = pcall(T.AddWaypoint, T, mapID, x, y, {
         title = title,
@@ -153,6 +199,7 @@ end
 -- With no arrow held, every EQ waypoint TomTom shows came back from an earlier session
 function Arrow:ClearLeftovers()
     if not _uid then takeDown(tomtom()) end
+    sweepTomTom()
 end
 
 local function playerMap()
@@ -342,7 +389,7 @@ function Arrow:PointFor(questID)
     return hit.m, hit.x, hit.y, q and q.title
 end
 
--- Without TomTom nothing is read, as PointFor asks the game's map rows for an arrow that could not be drawn
+-- With no arrow to draw nothing is read, as PointFor asks the game's map rows for an arrow that could not be drawn
 function Arrow:PointAtQuest(questID)
     if not tomtom() then return false end
     local mapID, x, y, title = self:PointFor(questID)

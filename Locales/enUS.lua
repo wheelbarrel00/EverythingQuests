@@ -87,6 +87,12 @@ L["Share quest progress with your group"] = true
 L["Your group sees how far along you are on each quest, and you see the same for them. This travels as hidden addon messages, so nothing is ever posted to anyone's chat. Switching it off stops both halves."] = true
 L["Read other quest addons as well"] = true
 L["Also reads the progress other quest addons share, so you see group members running them as well as the people running EQ. EQ asks their users for their quest logs when either of you joins the group. Your own progress is never sent on their channel."] = true
+L["Arrow"] = true
+L["Everything Quests' arrow"] = true
+L["Arrow to use"] = true
+L["Which arrow points the way when Everything Quests sets one, such as from Get Directions, the Chain Guide or the focused quest. TomTom uses TomTom when it is installed, as before. Everything Quests' arrow is drawn by Everything Quests itself, with a marker where it points on the map, and needs no other addon. None sets no arrow."] = true
+L["Arrow scale"] = true
+L["Resizes Everything Quests' arrow. Drag the arrow to move it, and right-click it to lock it in place, put it back or clear it."] = true
 L["Tracker"] = true
 L["Turns off the EQ Objective Tracker window and brings back the game's own quest tracker. EQ Objective Tracker's other features, such as quest sounds, keep working. The interface reloads to switch."] = true
 L["Blizzard's tracker is on now because EQ Objective Tracker's \"Use Blizzard's tracker while the Gamepad UI is on\" box is ticked and the Gamepad UI is on. Change that box in EQ Objective Tracker's options."] = true
@@ -99,11 +105,12 @@ L["The interface did not reload. Type /reload to finish."] = true
 L["Open Tracker Settings"] = true
 L["The tracker is now EQ Objective Tracker, a separate addon that Everything Quests installs for you. Its own options panel holds everything: position and size, fonts, colors, sections, filters, sorting and visibility. You can also open it by typing /eqot."] = true
 L["The tracker is now EQ Objective Tracker, a separate addon that Everything Quests installs for you. Its own options panel holds everything: position and size, fonts, colors, sections, filters, sorting and visibility. You can also open it by typing /eqot, or with the cogwheel at the top right of the tracker itself."] = true
-L["Points your TomTom arrow at the focused quest each time it changes, including a quest the game focuses as you accept it. Untick to leave that to the game's own arrow: quests are still focused, and Get Directions, the Quest Browser, the Chain Guide and a tracked chain still set a TomTom arrow."] = true
-L["Points your TomTom arrow at the quest or world quest you follow each time that changes, including a quest the game follows as you accept it, and moves it on as you finish objectives. Off by default, as the game's own arrow already shows the quest you follow. Get Directions, the Chain Guide and a tracked chain set a TomTom arrow either way."] = true
-L["Requires TomTom addon."] = true
+L["Points your arrow at the focused quest each time it changes, including a quest the game focuses as you accept it. Untick to leave that to the game's own arrow: quests are still focused, and Get Directions, the Quest Browser, the Chain Guide and a tracked chain still set an arrow."] = true
+L["Points your arrow at the quest or world quest you follow each time that changes, including a quest the game follows as you accept it, and moves it on as you finish objectives. Off by default, as the game's own arrow already shows the quest you follow. Get Directions, the Chain Guide and a tracked chain set an arrow either way."] = true
+L["Needs an arrow picked under Arrow below."] = true
+L["Needs TomTom installed, or Everything Quests' arrow picked under Arrow below."] = true
 L["TomTom is not loaded, but another addon is standing in for it, so these arrows go to that addon instead. It may show them in its own way, such as a journey to follow."] = true
-L["TomTom arrow for the focused quest"] = true
+L["Arrow for the focused quest"] = true
 L["Show Everything Quests icon on the tracker"] = true
 L["Adds the Everything Quests logo at the top right of the tracker, which opens this options window. The tracker's own cogwheel opens the tracker's settings instead. You can also reach this window from the minimap button or by typing /eqs."] = true
 L["Show Chain Guide icon on the tracker"] = true
@@ -390,7 +397,7 @@ L["Only quests this character can take"] = true
 L["Leaves out quests this character can never take, such as the other faction's and other classes'."] = true
 L["Near my level only"] = true
 L["Lists only the dungeons and raids right for your level."] = true
-L["Sets a TomTom waypoint at the dungeon's entrance, or opens the map there without TomTom."] = true
+L["Sets an arrow at the dungeon's entrance, or opens the map there without one."] = true
 L["Share all"] = true
 L["Shares every quest of this dungeon in your log with your group, one a second."] = true
 L["Prepare for this run"] = true
@@ -426,6 +433,12 @@ L["about %s XP at your level"] = true
 L["If you do every quest here: %s"] = true
 L["and %d more"] = true
 L["|cffEBB706EQ|r: you could still have picked up quests for %s: %s. Type /eqs dungeons to see them."] = true
+
+-- ─── Modules/EQArrow.lua ───
+L["Lock position"] = true
+L["Reset position"] = true
+L["Clear arrow"] = true
+L["%d yards"] = true
 
 -- ─── Modules/History/Frame.lua ───
 L["(before tracking)"] = true
@@ -541,6 +554,9 @@ L["Hide from the map"] = true
 -- ─── Modules/Nameplates/QuestIcons.lua ───
 L["Everything Quests can show quest icons on nameplates, with how many of each you still need.\n\n%s is installed and shows quest icons of its own, so the Everything Quests icons are off for now, to avoid showing two of each. Which would you like to use?"] = true
 
+-- ─── Modules/QuestArrow.lua ───
+L["Everything Quests has an arrow of its own, off by default: /eqs > General > Arrow."] = true
+
 -- ─── Modules/QuestAuto.lua ───
 L["|cffEBB706EQ|r: declined %s, which another player shared with you in a battleground."] = true
 L["Immersion is installed. It replaces the quest and gossip windows so you can read them, and EQ's auto-accept and auto-turn-in would click straight past it. Which would you like?"] = true
@@ -578,7 +594,7 @@ L["An item that starts it drops here"] = true
 L["All quests"] = true
 L["Available to you"] = true
 L["Hidden by you"] = true
-L["Click to set a TomTom waypoint here, or to open the map here without TomTom"] = true
+L["Click to set an arrow here, or to open the map here without one"] = true
 L["Click to open this quest"] = true
 L["The reputation this quest gives, as the quest data lists it and before bonuses such as Diplomacy. Other related factions can gain or lose some too."] = true
 L["Worked out from the gain, as the Aldor and the Scryers each lose a tenth more than the other gains."] = true
@@ -638,10 +654,15 @@ L["Show on Map"] = true
 -- ─── Modules/WhatsNew.lua ───
 L["See what's new"] = true
 L["updated to"] = true
+L["Prefer quiet updates?"] = true
+L["Switch these notices to a clickable chat link, or turn them off, under %1$s > %2$s > %3$s, or tick the %4$s box below."] = true
+L["Don't show these again"] = true
+L["Go to this setting"] = true
+L["Thanks for using %s!"] = true
+L["Found a bug or have an idea? Use the Discord button at the top of this window."] = true
 L["Translated by %s. Thanks to them and to everyone who sends reports and suggestions."] = true
 L["Type %s anytime to see this again."] = true
 L["What's New"] = true
-L["Don't show these again"] = true
 L["Stops What's New notices entirely. You can turn them back on in /eqs > General."] = true
 L["Got it"] = true
 L["Open Options"] = true

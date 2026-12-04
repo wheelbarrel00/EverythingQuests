@@ -2,7 +2,7 @@
 ## Title: Everything Quests
 ## Notes: Unified replacement for the Blizzard quest experience - world map overlays, nameplate quest icons, quest history, and a Midnight chain guide. The objective tracker installs alongside it as EQ Objective Tracker.
 ## Author: Wheelbarrel00
-## Version: 2.29.0
+## Version: 2.30.0
 ## Dependencies: EQObjectiveTracker
 ## SavedVariables: EverythingQuestsDB, EverythingQuestsChainCache, EverythingQuestsHistory, EverythingQuestsHistoryBackups
 ## SavedVariablesPerCharacter: EverythingQuestsCharDB
@@ -14,6 +14,8 @@
 Libs\LibStub\LibStub.lua
 Libs\EverythingUI\EverythingUI.xml
 Libs\CallbackHandler-1.0\CallbackHandler-1.0.xml
+# HereBeDragons' core alone, for Everything Quests' arrow: its Pins file, which touches the world map, stays out
+Libs\HereBeDragons\HereBeDragons-2.0.lua
 Libs\AceDB-3.0\AceDB-3.0.xml
 
 # The XML loads ChatThrottleLib first, because AceComm asserts on it at file scope.
@@ -85,6 +87,8 @@ Modules\ChainGuide\MapPinProvider.lua
 Modules\QuestArrow.lua
 Modules\MapPOI\Pin.lua
 Modules\MapPOI\Pin.xml
+Modules\EQArrow.lua
+Modules\EQArrow.xml
 Modules\MapPOI\Provider.lua
 
 Modules\QuestAuto.lua
@@ -138,7 +142,7 @@ Modules\History\Session.lua
 # Modules\Minimap\QuestPins.lua draws the objective pins on the minimap and needs
 # HereBeDragons-Pins to do it. That library calls WorldMapFrame:AddDataProvider at FILE SCOPE, on
 # the REAL canvas, which is what LibMapPinHandler's shadow canvas exists to keep EQ off on retail
-# where the AreaPOI taint crash is live. So the library and its consumer are listed by the flavor
+# where the AreaPOI taint crash is live. So HereBeDragons-Pins and its consumer are listed by the flavor
 # TOCs only. Retail safety rests on this file not being listed here, NOT on LibStub answering
 # nil - any retail user running another addon that embeds HereBeDragons has it loaded already.
 # check-toc: flavor-only Modules/Minimap/QuestPins.lua

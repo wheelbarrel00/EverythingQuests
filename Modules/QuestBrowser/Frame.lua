@@ -118,7 +118,7 @@ local function acquire(kind, make)
 end
 
 local ROW_TIPS = {
-    place = function() return L["Click to set a TomTom waypoint here, or to open the map here without TomTom"] end,
+    place = function() return L["Click to set an arrow here, or to open the map here without one"] end,
     quest = function() return L["Click to open this quest"] end,
     chain = function() return L["Find this quest in EQ's Chain Guide"] end,
     rep   = function() return L["The reputation this quest gives, as the quest data lists it and before bonuses such as Diplomacy. Other related factions can gain or lose some too."] end,
@@ -1130,6 +1130,7 @@ end
 function QB:GoTo(mapID, x, y, title, questID)
     local Arrow = ns:GetSubsystem("QuestArrow")
     if Arrow and Arrow:Available() and Arrow:Set(mapID, x, y, title, questID) then return end
+    if Arrow and Arrow.Hint then Arrow:Hint() end
     self:ShowMap(mapID)
 end
 

@@ -586,7 +586,7 @@ function DG:Build()
     f._title = ctx:CreateText(content, "", "figure")
     f._meta = ctx:CreateText(content, "", "label")
     f._directions = ctx:CreateButton(content, L["Get Directions"], nil, function() DG:Entrance() end,
-        L["Sets a TomTom waypoint at the dungeon's entrance, or opens the map there without TomTom."], "primary")
+        L["Sets an arrow at the dungeon's entrance, or opens the map there without one."], "primary")
     f._shareAll = ctx:CreateButton(content, L["Share all"], nil, function() DG:ShareAll(DG._page and DG._page.share or {}) end,
         L["Shares every quest of this dungeon in your log with your group, one a second."])
     f._prepare = ctx:CreateButton(content, L["Prepare for this run"], nil, function() DG:Prepare() end,

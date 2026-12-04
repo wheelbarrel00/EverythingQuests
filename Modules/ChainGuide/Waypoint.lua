@@ -154,6 +154,7 @@ function W:SetWaypoint(mapID, x, y, title, questID, noMap)
     -- Never write Blizzard's user waypoint here - SetUserWaypoint and SetSuperTrackedUserWaypoint seed sticky taint into shared super-track state that the AreaPOI tooltip and quest data provider read later
     print(("|cffEBB706EQ|r: |cffffffff%s|r is at |cff66ccff%.1f, %.1f|r%s"):format(
         title or "Quest", (x or 0) * 100, (y or 0) * 100, noMap and "." or " — opening the map there."))
+    if Arrow and Arrow.Hint then Arrow:Hint() end
     return false
 end
 

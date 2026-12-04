@@ -5,6 +5,19 @@ All notable changes to Everything Quests will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.30.0] - 2026-12-03
+
+Everything Quests has an on-screen arrow of its own for players who don't use TomTom, off until you pick it, and What's New now lists every update you haven't read, its fixes included.
+
+### New Features
+
+- **Everything Quests' own arrow.** For players who don't use TomTom, Everything Quests now has an on-screen arrow of its own. It is off by default, so nothing changes until you pick it, apart from one line in chat for players without TomTom, the first time in a session Get Directions, the Chain Guide, the Quest Browser, the Dungeons and Raids guide or, on Classic Era and Burning Crusade Classic, a map marker can't set an arrow for them, saying where to find it. Under `/eqs` > General > Arrow, set Arrow to use to Everything Quests' arrow. It then points the way wherever Everything Quests would set a TomTom arrow, with the quest's name (or the dungeon's) and how many yards away it is underneath, and a marker where it points on the world map (on Classic Era, Burning Crusade Classic and WoW Forever on the minimap too). When the place is on another continent it names the zone instead of pointing, and when you get there it shows a check mark, then goes. Drag it to move it, right-click it to lock it in place, put it back or clear it, and size it with Arrow scale. It hides where the game gives no position, such as inside a dungeon, and during a pet battle. TomTom stays the default, and None sets no arrow at all. Requested by Far2ke.
+- **What's New catches you up.** What's New now lists every update you haven't read, with its improvements, fixes and known issues as well as its new features, so after missing a few updates you can scroll back through all of them, each under its version and date. An update with no new features for your version of the game doesn't open it, and is listed with the next one that has some. After the notes it says how to switch it to a chat link or turn it off, with a button that takes you to that setting.
+
+### Improvements
+
+- **Arrow for the focused quest.** On retail and WoW Forever the General tab's TomTom arrow for the focused quest box is now Arrow for the focused quest, and points Everything Quests' arrow instead when Arrow to use is set to it.
+
 ## [2.29.0] - 2026-12-02
 
 On WoW Forever Craftsman's Writs are in the Quest Browser for characters with their profession, the chain that ends in the Cozy Sleeping Bag is easy to find in the Chain Guide, and the quest data comes from AllTheThings 5.5.0a and QuestieDB 1.1.10 with WoW Forever's own dungeon set quests, on retail the Chain Guide adds patch 12.1.7's The Coreway Advance, and on every Classic version the Dungeons and Raids guide shows the Brazier of Invocation, the Banner of Provocation and the Scepter of Celebras.

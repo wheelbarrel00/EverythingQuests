@@ -2,6 +2,13 @@ local _, ns = ...
 local L = ns.L
 
 local Options = ns:GetSubsystem("Options")
+local afterUpdate
+
+-- What's New's Go to this setting button lands here. Selecting the tab builds it first, which is what sets afterUpdate.
+function Options:ShowWhatsNewSetting()
+    self:SelectTab("general")
+    if afterUpdate then self.ui:ScrollIntoView(afterUpdate) end
+end
 
 local function generalSetting(key)
     return
@@ -223,7 +230,7 @@ local function generalCard(self, content, stack)
             { value = "chat",  label = L["Chat link"] },
             { value = "none",  label = L["None"] },
         }
-        card:Add(self:CreateRadioGroup(content, L["After an update"], WHATSNEW_MODES,
+        afterUpdate = self:CreateRadioGroup(content, L["After an update"], WHATSNEW_MODES,
             function()
                 local DB = ns:GetSubsystem("DB")
                 return (DB and DB.db.global.whatsNewMode) or "popup"
@@ -237,7 +244,8 @@ local function generalCard(self, content, stack)
                 end
             end,
             nil, nil, L["After an update"],
-            L["How Everything Quests tells you about new features: a Popup window, a quiet clickable Chat link in your chat frame, or None."]))
+            L["How Everything Quests tells you about new features: a Popup window, a quiet clickable Chat link in your chat frame, or None."])
+        card:Add(afterUpdate)
     end
 end
 
@@ -299,6 +307,40 @@ local function partyCard(self, content, stack, deps)
     end
 end
 
+local function arrowCard(self, content, stack, deps)
+    local Arrow = ns:GetSubsystem("QuestArrow")
+    local E = ns:GetSubsystem("EQArrow")
+    if not (Arrow and Arrow.SetStyle and E) then return end
+    local card = stack(self:CreateGroup(content, L["Arrow"]))
+    local STYLES = {
+        { value = "tomtom", label = "TomTom" },
+        { value = "eq",     label = L["Everything Quests' arrow"] },
+        { value = "none",   label = L["None"] },
+    }
+    card:Add(self:CreateDropdown(content, L["Arrow to use"], STYLES,
+        function() return Arrow:Style() end,
+        function(v)
+            Arrow:SetStyle(v)
+            local Bridge = ns:GetSubsystem("TrackerBridge")
+            if Bridge and Bridge.ApplyFocusArrowSetting then Bridge:ApplyFocusArrowSetting() end
+            if deps.sync then deps.sync() end
+        end,
+        L["Which arrow points the way when Everything Quests sets one, such as from Get Directions, the Chain Guide or the focused quest. TomTom uses TomTom when it is installed, as before. Everything Quests' arrow is drawn by Everything Quests itself, with a marker where it points on the map, and needs no other addon. None sets no arrow."]))
+    local scale = self:CreateSlider(content, L["Arrow scale"], 0.5, 2.0, 0.05,
+        function()
+            local DB = ns:GetSubsystem("DB")
+            return (DB and DB.db.profile.general.arrowScale) or 1
+        end,
+        function(v)
+            local DB = ns:GetSubsystem("DB")
+            if DB then DB.db.profile.general.arrowScale = v end
+            E:ApplySettings()
+        end,
+        L["Resizes Everything Quests' arrow. Drag the arrow to move it, and right-click it to lock it in place, put it back or clear it."])
+    card:Add(scale)
+    deps[#deps + 1] = { control = scale, on = function() return Arrow:Style() == "eq" end }
+end
+
 local function trackerCard(self, content, stack, deps)
     local Bridge = ns:GetSubsystem("TrackerBridge")
     if not Bridge then return end
@@ -355,20 +397,22 @@ local function trackerCard(self, content, stack, deps)
     -- Shown under Blizzard's tracker too, since EQ Objective Tracker still announces the followed quest then
     if Bridge:FocusArrowOffered() then
         local Arrow = ns:GetSubsystem("QuestArrow")
-        local function hasTomTom() return Arrow and Arrow:Available() end
+        local function hasArrow() return Arrow and Arrow:Available() end
         -- Read on each hover, since another addon can take TomTom's place or give it back after the window is built
         local function arrowTip()
             local tip = ns.HAS_CLASSIC_SPAWNS
-                and L["Points your TomTom arrow at the focused quest each time it changes, including a quest the game focuses as you accept it. Untick to leave that to the game's own arrow: quests are still focused, and Get Directions, the Quest Browser, the Chain Guide and a tracked chain still set a TomTom arrow."]
-                or L["Points your TomTom arrow at the quest or world quest you follow each time that changes, including a quest the game follows as you accept it, and moves it on as you finish objectives. Off by default, as the game's own arrow already shows the quest you follow. Get Directions, the Chain Guide and a tracked chain set a TomTom arrow either way."]
-            if not hasTomTom() then
-                return tip .. " " .. L["Requires TomTom addon."]
+                and L["Points your arrow at the focused quest each time it changes, including a quest the game focuses as you accept it. Untick to leave that to the game's own arrow: quests are still focused, and Get Directions, the Quest Browser, the Chain Guide and a tracked chain still set an arrow."]
+                or L["Points your arrow at the quest or world quest you follow each time that changes, including a quest the game follows as you accept it, and moves it on as you finish objectives. Off by default, as the game's own arrow already shows the quest you follow. Get Directions, the Chain Guide and a tracked chain set an arrow either way."]
+            if not hasArrow() then
+                local none = Arrow and Arrow.Style and Arrow:Style() == "none"
+                return tip .. " " .. (none and L["Needs an arrow picked under Arrow below."]
+                    or L["Needs TomTom installed, or Everything Quests' arrow picked under Arrow below."])
             elseif Arrow:StandIn() then
                 return tip .. " " .. L["TomTom is not loaded, but another addon is standing in for it, so these arrows go to that addon instead. It may show them in its own way, such as a journey to follow."]
             end
             return tip
         end
-        local arrowLabel = L["TomTom arrow for the focused quest"]
+        local arrowLabel = L["Arrow for the focused quest"]
         local _, arrowSet = generalSetting("focusArrow")
         local arrow = self:CreateCheckbox(content, arrowLabel,
             function() return Bridge:FocusArrowOn() end,
@@ -379,7 +423,7 @@ local function trackerCard(self, content, stack, deps)
         arrow:HookScript("OnEnter", function() self:ShowTooltip(arrow, arrowLabel, arrowTip()) end)
         arrow:HookScript("OnLeave", function() self:HideTooltip() end)
         card:Add(arrow)
-        deps[#deps + 1] = { control = arrow, on = hasTomTom }
+        deps[#deps + 1] = { control = arrow, on = hasArrow }
     end
 
     -- Both icons sit on the EQ Objective Tracker window, which Blizzard's tracker replaces.
@@ -535,6 +579,7 @@ Options:RegisterTab({
         announceCard(self, content, stack)
         partyCard(self, content, stack, deps)
         trackerCard(self, content, stack, deps)
+        arrowCard(self, content, stack, deps)
         profilesCard(self, content, stack)
         deps.sync()
     end,

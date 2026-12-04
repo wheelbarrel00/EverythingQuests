@@ -2201,6 +2201,19 @@ function Probe:Misc()
     else
         line("EverythingUI-1.0 not loaded")
     end
+
+    local WN = ns:GetSubsystem("WhatsNew")
+    line("%s", WN and WN.DebugLine and WN:DebugLine() or "what's new: module absent")
+
+    local Arrow, EA = ns:GetSubsystem("QuestArrow"), ns:GetSubsystem("EQArrow")
+    local cur = EA and EA.Current and EA:Current()
+    local turn, yards, away
+    if cur then turn, yards, away = EA:Vector() end
+    line("arrow: setting %s  available=%s  EQ's arrow at %s  turn %s  yards %s  facing %s",
+         Arrow and Arrow.Style and Arrow:Style() or "?", tostring(Arrow and Arrow:Available()),
+         cur and ("%d %.3f %.3f"):format(cur.m, cur.x, cur.y) or "-",
+         turn and ("%.0f deg"):format(math.deg(turn)) or (away and "another continent" or "-"), yards and ("%.0f"):format(yards) or "-",
+         tostring(_G.GetPlayerFacing and _G.GetPlayerFacing()))
 end
 
 local minimapLogAgainstRows, minimapGivers

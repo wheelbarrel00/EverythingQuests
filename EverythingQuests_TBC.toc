@@ -2,7 +2,7 @@
 ## Title: Everything Quests
 ## Notes: Quest markers on the world map and minimap, quest icons on nameplates, the Quest Browser, Quest History, the Chain Guide, auto-accept and auto-turn-in, and the /eqs options window.
 ## Author: Wheelbarrel00
-## Version: 2.29.0
+## Version: 2.30.0
 ## Dependencies: EQObjectiveTracker
 ## SavedVariables: EverythingQuestsDB, EverythingQuestsChainCache, EverythingQuestsHistory, EverythingQuestsHistoryBackups
 ## SavedVariablesPerCharacter: EverythingQuestsCharDB
@@ -115,6 +115,8 @@ Modules\QuestArrow.lua
 # of these two is load bearing.
 Modules\MapPOI\Pin.lua
 Modules\MapPOI\Pin.xml
+Modules\EQArrow.lua
+Modules\EQArrow.xml
 Modules\MapPOI\Provider.lua
 
 # Quests you have NOT accepted. Reads its data table at RUNTIME and self-gates on its presence,

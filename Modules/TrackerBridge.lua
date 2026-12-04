@@ -176,7 +176,7 @@ function Bridge:ApplyFocusArrowSetting()
         return
     end
     local A = api()
-    if A and A.GetFocus then self._focusArrow.onFocus(A:GetFocus()) end
+    if A and A.GetFocus and self._focusArrow then self._focusArrow.onFocus(A:GetFocus()) end
 end
 
 -- EQOT announces the focused row without coordinates, so EQ places the arrow, from its own data or the game's
@@ -366,6 +366,7 @@ function Bridge:Directions(questID)
     if not mapID then return end
     if Arrow:Available() and Arrow:Set(mapID, x, y, title, questID) then return end
     say((L["Next step for %1$s: %2$s in %3$s."]):format(title, ("%.1f, %.1f"):format(x * 100, y * 100), zoneName(mapID)))
+    if Arrow.Hint then Arrow:Hint() end
     local QB = ns:GetSubsystem("QuestBrowser")
     if QB and QB.ShowMap then QB:ShowMap(mapID) end
 end

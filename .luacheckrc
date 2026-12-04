@@ -21,7 +21,7 @@ globals = {
     "EverythingQuestsDB", "EverythingQuestsCharDB", "EverythingQuestsChainCache",
     "EverythingQuestsHistory", "EverythingQuestsHistoryBackups",
     "SlashCmdList", "SLASH_EVERYTHINGQUESTS1", "SLASH_EVERYTHINGQUESTS2", "SLASH_EQSPROBE1",
-    "EQQuestPinMixin", "EQWorldQuestPinMixin", "EQChainPinMixin",
+    "EQQuestPinMixin", "EQWorldQuestPinMixin", "EQChainPinMixin", "EQArrowPinMixin",
     "BINDING_HEADER_EVERYTHINGQUESTS",
 }
 
