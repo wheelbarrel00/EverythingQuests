@@ -1,6 +1,7 @@
 -- Builds the WoW Forever supplement from the development collector's archived sessions and, with --att, AllTheThings.
 --
---   lua5.1 tools/build_forever_supplement.lua <eraDir> <outDir> [--att=<AllTheThings>/db/Camelot --questv2=<QuestV2.csv>] [<session.lua> ...]
+--   lua5.1 tools/build_forever_supplement.lua <eraDir> <outDir> [--att=<AllTheThings>/db/Camelot --questv2=<QuestV2.csv>]
+--       [--peer=<peer database folder>] [<session.lua> ...]
 --
 -- <eraDir> holds the Era dump build_questcoords.lua reads. <outDir> receives a copy of it, an area
 -- table that also covers maps only Forever has, forever<Kind>DB.lua rows that build_questcoords.lua
@@ -15,15 +16,28 @@
 local eraDir, outDir = ...
 local attDir, questV2File
 local sessionFiles = {}
+-- The quests the peer database's WoW Forever traces saw players take
+local peerSeen = {}
 for i = 3, select("#", ...) do
     local a = select(i, ...)
-    local dir, csv = a:match("^%-%-att=(.+)$"), a:match("^%-%-questv2=(.+)$")
-    if dir then attDir = dir elseif csv then questV2File = csv else sessionFiles[#sessionFiles + 1] = a end
+    local dir, csv, peer = a:match("^%-%-att=(.+)$"), a:match("^%-%-questv2=(.+)$"), a:match("^%-%-peer=(.+)$")
+    if dir then attDir = dir elseif csv then questV2File = csv
+    elseif peer then
+        local path = peer .. "/src/corrections/Forever/traces/foreverQuestTraces.lua"
+        local f = assert(io.open(path, "rb"), "cannot open " .. path)
+        local n = 0
+        for id in f:read("*a"):gmatch("\n        %[(%d+)%] = {") do peerSeen[tonumber(id)] = true; n = n + 1 end
+        f:close()
+        assert(n > 1000, path .. " does not read as the peer's quest traces")
+    else sessionFiles[#sessionFiles + 1] = a end
 end
 assert(eraDir and outDir and (#sessionFiles > 0 or attDir),
-       "usage: lua5.1 tools/build_forever_supplement.lua <eraDir> <outDir> [--att=<dir> --questv2=<csv>] [<session.lua> ...]")
+       "usage: lua5.1 tools/build_forever_supplement.lua <eraDir> <outDir> [--att=<dir> --questv2=<csv> --peer=<dir>] [<session.lua> ...]")
 -- ATT lists quests Forever lacks, so a quest the collector never saw must be in the client's quest table, which also drops ATT's repeatable ones.
 assert(not attDir or questV2File, "--att needs --questv2=<the Forever client's QuestV2.csv>")
+if attDir and not next(peerSeen) then
+    io.stderr:write("-- WARNING: --att without --peer, so quests players were seen taking are judged by ATT and the names harvest alone\n")
+end
 
 local BASE_PREFIX, OVERLAY_PREFIX = "classic", "forever"
 
@@ -578,8 +592,8 @@ local SAME_AS_ERA = "the same quest as an Era quest"
 local ATT_UNOBTAINABLE = { [1] = "never implemented", [2] = "removed from the game" }
 local attSkipReason
 do
-    local function attCopySkip(a)
-        if ATT_UNOBTAINABLE[a.unobtainable] then return ATT_UNOBTAINABLE[a.unobtainable] end
+    local function attCopySkip(a, seen)
+        if ATT_UNOBTAINABLE[a.unobtainable] and not seen then return ATT_UNOBTAINABLE[a.unobtainable] end
         if a.addedIn and a.addedIn > FOREVER_PATCH then return "added after 1.60.1" end
         if a.removedIn and a.removedIn <= FOREVER_PATCH then return "removed by 1.60.1" end
         if a.variants then return "split by faction" end
@@ -635,9 +649,15 @@ do
         local why = attCopySkip(a)
         -- A quest ATT lists twice stays in when any one of its copies not naming other givers passes these rules.
         for _, alt in ipairs(a.alts or {}) do if why and not attCopySkip(alt) then why = nil end end
+        -- A quest players were seen taking is in the game, even where ATT calls it never implemented or removed
+        if peerSeen[id] and (why == ATT_UNOBTAINABLE[1] or why == ATT_UNOBTAINABLE[2]) then
+            why = attCopySkip(a, true)
+            for _, alt in ipairs(a.alts or {}) do if why and not attCopySkip(alt, true) then why = nil end end
+        end
         if why then return why end
         if OUTSIDE_THE_DATA[id] then return OUTSIDE_THE_DATA[id] end
-        if refusedByServer[id] and not titles[id] then return "refused by the server" end
+        -- Players were seen taking a quest the server would not name to us, so it is in the game
+        if refusedByServer[id] and not titles[id] and not peerSeen[id] then return "refused by the server" end
         if not clientQuests[id] then return "not in the client's quest table" end
         local twin = eraTwin(id, a)
         if twin then return SAME_AS_ERA, twin end
@@ -1748,7 +1768,7 @@ if att then
                 end
             end
         end
-        local rules, ruleLines = writeRules(att.quests, eraAtt, outDir, attDir, copies)
+        local rules, ruleLines = writeRules(att.quests, eraAtt, outDir, attDir, copies, peerSeen)
         for _, line in ipairs(ruleLines) do io.stderr:write(line .. "\n") end
         -- An Era quest closed here can share its completion bit with open Forever quests (84147 with 8905), which then stand in for it
         local byBit, sameParts, n = {}, { "-- Generated by tools/build_forever_supplement.lua: [closed Era quest] = { open quests sharing its completion bit }\nreturn {\n" }, 0

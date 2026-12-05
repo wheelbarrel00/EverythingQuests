@@ -2,6 +2,26 @@ local _, ns = ...
 
 ns.Changelog = {
     {
+        version = "2.31.0", date = "2026-12-04",
+        sections = {
+            { head = "New Features", items = {
+                { "More WoW Forever quests. More of the quests players are known to have taken are now in Everything Quests, among them the paladin quests that follow Oh No Ye Don't! (A Wee Bit O' Necromancy, Send Me On Me Way and A Thane's Gratitude, in that order), By The Light's Grace, the Divine Grace quest from Maxan Anvol, Rotgath Stonebeard, Hearts of the Lost and the two quests after it, Of Mice and Milk, Contingency Plan and A Taste of Darkness. WoW Forever now has 1,676 quests of its own in Everything Quests, 1,458 of them on the map.", forever = true },
+            } },
+            { head = "Improvements", items = {
+                "What's New keeps a catch-up short. When you have missed more than six updates for your version of the game, What's New now lists only the six newest. It opens by itself when one of those six has a new feature. Older notes are still in the About tab's changelog.",
+            } },
+            { head = "Bug Fixes", items = {
+                { "A paladin quest chain had a gap. Aeonas the Vindicated needs By The Light's Grace first, which the Quest Browser and the Chain Guide did not know, so the chain from A Brother In Need broke there.", forever = true },
+                { "Quests with no hand-in. Red Bag Blues, Legacy Reward: Spectral Bear Cub and the Alliance hunter, rogue and warrior versions of Saving the Best for Last now show where to hand them in.", forever = true },
+                { "Saving the Best for Last for Horde hunters and shamans now reads as WoW Forever's own quest instead of the original one.", forever = true },
+            } },
+            { head = "Known Issues", items = {
+                { "The Horde priest, warlock and warrior versions of Saving the Best for Last still read as the original quests. The Horde hunter's has no hand-in place yet, and the WoW Forever versions of the quest aren't on Blackrock Spire's page in the Dungeons and Raids guide.", forever = true },
+                { "Two of the gnome priest's Confounding Flash quests and the Theramore Basic Care Package can't be shown yet, as nothing says who gives them or where they're handed in.", forever = true },
+            } },
+        },
+    },
+    {
         version = "2.30.0", date = "2026-12-03",
         sections = {
             { head = "New Features", items = {

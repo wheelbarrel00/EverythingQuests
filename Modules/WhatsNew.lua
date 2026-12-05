@@ -12,6 +12,7 @@ local FOOTER_H, BAR_ROOM = 56, 10
 local DELAY = 2
 -- The last release before client tags, whose notes would read as news on every client. An older or empty marker counts as this.
 local FLOOR = "2.2.0"
+local MAX_LISTED = 6
 -- A bare literal, because the changelog's heads are English on every client
 local FEATURES = "New Features"
 local NAME = "Everything Quests"
@@ -73,6 +74,7 @@ local function since(marker)
         if entry.version and newer(entry.version, marker) then
             local release = forThisClient(entry)
             if release then out[#out + 1] = release end
+            if #out == MAX_LISTED then break end
         end
     end
     return out
@@ -84,7 +86,7 @@ local function toldUpTo()
     return newer(said, seen) and said or seen
 end
 
--- What the window lists: everything since the last one read, so a chat link clicked later still shows it all
+-- What the window lists: the newest unread releases, so a chat link clicked later still shows them
 local function toRead()
     local list = since(saved("whatsNewSeen"))
     if #list > 0 then return list end
@@ -307,8 +309,8 @@ function WN:OnEnable()
 end
 
 function WN:DebugLine()
-    return ("what's new: mode %s, seen %s, announced %s, %d untold, %s"):format(
+    return ("what's new: mode %s, seen %s, announced %s, %d untold (up to %d), %s"):format(
         mode(), saved("whatsNewSeen") ~= "" and saved("whatsNewSeen") or "-",
-        saved("whatsNewAnnounced") ~= "" and saved("whatsNewAnnounced") or "-", #since(toldUpTo()),
+        saved("whatsNewAnnounced") ~= "" and saved("whatsNewAnnounced") or "-", #since(toldUpTo()), MAX_LISTED,
         self.frame and "window built" or "no window this session")
 end

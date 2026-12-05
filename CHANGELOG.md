@@ -5,6 +5,29 @@ All notable changes to Everything Quests will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.31.0] - 2026-12-04
+
+On WoW Forever more of the quests players are known to have taken are in Everything Quests, a paladin chain's gap is closed and more quests show where to hand them in, and What's New keeps a catch-up to the six newest updates.
+
+### New Features
+
+- **More WoW Forever quests.** More of the quests players are known to have taken are now in Everything Quests, among them the paladin quests that follow Oh No Ye Don't! (A Wee Bit O' Necromancy, Send Me On Me Way and A Thane's Gratitude, in that order), By The Light's Grace, the Divine Grace quest from Maxan Anvol, Rotgath Stonebeard, Hearts of the Lost and the two quests after it, Of Mice and Milk, Contingency Plan and A Taste of Darkness. WoW Forever now has 1,676 quests of its own in Everything Quests, 1,458 of them on the map.
+
+### Improvements
+
+- **What's New keeps a catch-up short.** When you have missed more than six updates for your version of the game, What's New now lists only the six newest. It opens by itself when one of those six has a new feature. Older notes are still in the About tab's changelog.
+
+### Bug Fixes
+
+- **A paladin quest chain had a gap.** Aeonas the Vindicated needs By The Light's Grace first, which the Quest Browser and the Chain Guide did not know, so the chain from A Brother In Need broke there.
+- **Quests with no hand-in.** Red Bag Blues, Legacy Reward: Spectral Bear Cub and the Alliance hunter, rogue and warrior versions of Saving the Best for Last now show where to hand them in.
+- **Saving the Best for Last for Horde hunters and shamans** now reads as WoW Forever's own quest instead of the original one.
+
+### Known Issues
+
+- The Horde priest, warlock and warrior versions of Saving the Best for Last still read as the original quests. The Horde hunter's has no hand-in place yet, and the WoW Forever versions of the quest aren't on Blackrock Spire's page in the Dungeons and Raids guide.
+- Two of the gnome priest's Confounding Flash quests and the Theramore Basic Care Package can't be shown yet, as nothing says who gives them or where they're handed in.
+
 ## [2.30.0] - 2026-12-03
 
 Everything Quests has an on-screen arrow of its own for players who don't use TomTom, off until you pick it, and What's New now lists every update you haven't read, its fixes included.

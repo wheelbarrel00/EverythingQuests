@@ -318,10 +318,16 @@ do
         -- {creatures, objects, items} and the objective slots merge slot by slot, places zone by zone, the rest as a list
         local SLOTTED = { quests = { [2] = 3, [3] = 3, [10] = 6 } }
         local ZONED = { npcs = { [7] = true }, objects = { [4] = true } }
+        local function empty(v)
+            if v == nil or v == "" then return true end
+            if type(v) ~= "table" then return false end
+            for _, x in pairs(v) do if not empty(x) then return false end end
+            return true
+        end
         local function change(name, row, field, op, v)
             local old = row[field]
             if op == "fill" then
-                if old == nil or old == "" then row[field] = v end
+                if empty(old) then row[field] = v; return true end
             elseif op == "set" then
                 row[field] = v
             elseif type(v) == "table" then
@@ -340,20 +346,38 @@ do
                 end
             end
         end
-        local applied, skipped, kept = 0, 0, 0
+        local applied, skipped, kept, created, held = 0, 0, 0, 0, 0
+        for id, row in pairs(peer.newQuests or {}) do
+            if quests[id] then
+                held = held + 1
+            else
+                quests[id], created = row, created + 1
+                overlaid[quests] = overlaid[quests] or {}
+                overlaid[quests][id] = true
+            end
+        end
+        io.stderr:write(("-- peer Forever quests: %d created from the Wowhead layer, %d the data already holds\n"):format(created, held))
         for name, into in pairs({ quests = quests, npcs = npcs, objects = objects, items = items }) do
             for id, ops in pairs(peer[name] or {}) do
                 local row = into[id]
                 if not row and name ~= "quests" then row = {}; into[id] = row end
                 if row then
-                    for _, o in ipairs(ops) do
-                        local list = name == "quests" and o[1] == 10 and o[2] == "set" and clientObj and clientObj[id]
-                        -- An objective list that already has the kinds the game lists is not swapped for one that does not
-                        if list and fits(row[10], list) and not fits(o[3], list) then
-                            kept = kept + 1
-                        else
-                            change(name, row, o[1], o[2], o[3])
-                            applied = applied + 1
+                    -- Fills come last and only where nothing else gave, and a filled field's removals run again so they stand
+                    local filled = {}
+                    for pass = 1, 3 do
+                        for _, o in ipairs(ops) do
+                            local now = pass == 1 and o[2] ~= "fill" or pass == 2 and o[2] == "fill"
+                                or pass == 3 and o[2] == "remove" and filled[o[1]]
+                            if now then
+                                local list = name == "quests" and o[1] == 10 and o[2] == "set" and clientObj and clientObj[id]
+                                -- An objective list that already has the kinds the game lists is not swapped for one that does not
+                                if list and fits(row[10], list) and not fits(o[3], list) then
+                                    kept = kept + 1
+                                else
+                                    if change(name, row, o[1], o[2], o[3]) then filled[o[1]] = true end
+                                    if pass < 3 then applied = applied + 1 end
+                                end
+                            end
                         end
                     end
                 else

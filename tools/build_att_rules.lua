@@ -168,7 +168,7 @@ local function writeObjectives(sources, path, label)
 end
 
 -- WoW Forever: an Era quest ATT's Forever data leaves out is not released there, unless it closes otherwise or a Forever copy stands for it
-local function writeForever(forever, eraDir, outDir, foreverDir, twins)
+local function writeForever(forever, eraDir, outDir, foreverDir, twins, seen)
     local era = dofile(here .. "forever_att.lua")(eraDir).quests
     local rules, open = { caps = {}, ended = {}, daily = {}, faction = {} }, {}
     for id, q in pairs(forever) do
@@ -194,10 +194,18 @@ local function writeForever(forever, eraDir, outDir, foreverDir, twins)
     end
     local keptBy = { kept = {}, unneeded = {} }
     review(rules, KEPT.Forever, keptBy, leftOut)
+    -- A quest players were seen taking on WoW Forever is in the game, even where ATT calls it never implemented or removed
+    local seenOpen = {}
+    for id in pairs(seen or {}) do
+        if rules.ended[id] == NOT_IN_GAME then rules.ended[id] = nil; seenOpen[#seenOpen + 1] = id end
+    end
     local path = outDir .. "/attRules.lua"
     local label = labelFor(foreverDir) .. " and " .. eraDir:gsub("[/\\]+$", ""):match("([^/\\]+)$")
     write(rules, path, label)
     local lines = report(rules, open, path, keptBy)
+    table.sort(seenOpen)
+    lines[#lines + 1] = ("-- att quests ATT calls not in the game that players were seen taking, kept open: %d: %s")
+        :format(#seenOpen, table.concat(seenOpen, " "))
     if #fromCopy > 0 then
         table.sort(fromCopy)
         lines[#lines + 1] = "-- att rules read from the Forever copy of the same quest: " .. table.concat(fromCopy, ", ")
