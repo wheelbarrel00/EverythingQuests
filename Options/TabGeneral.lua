@@ -301,7 +301,7 @@ local function partyCard(self, content, stack, deps)
     if ns.HAS_CLASSIC_SPAWNS then
         local peerGet, peerSet = groupSetting("readPeerAddons")
         local peer = self:CreateCheckbox(content, L["Read other quest addons as well"], peerGet, peerSet,
-            L["Also reads the progress other quest addons share, so you see group members running them as well as the people running EQ. EQ asks their users for their quest logs when either of you joins the group. Your own progress is never sent on their channel."])
+            L["Also reads the progress other quest addons share, so you see group members running them as well as the people running EQ. EQ asks their users for their quest logs when either of you joins the group. Group members running Questie also see your progress on their tooltips and map, in groups of five or fewer."])
         card:Add(peer, { dependent = true })
         deps[#deps + 1] = { control = peer, on = shareGet }
     end

@@ -10,18 +10,19 @@ local PROTOCOL = 1
 local PREFIX = "EQGroup"
 local MSG_PROGRESS, MSG_REMOVE, MSG_REQUEST = "P", "R", "Q"
 
--- EQ writes only the log request here, because that addon sends a whole log only to whoever asked.
 local PEER_PREFIX = "questie"
 
 -- That addon registers this prefix late. Checking sooner means both ask and answers come twice.
 local PEER_LOGIN_WAIT = 10
 -- Their side answers every request in full with no cooldown of its own, so EQ keeps one.
 local PEER_REQUEST_COOLDOWN = 30
--- Their reader takes a major version above this as their own addon. EQ's version is below it.
+-- A major version at or below this is another EQ client. EQ's own must stay at or below it.
 local PEER_MAJOR_FLOOR = 5
 
 -- Matches that addon, whose broadcasts also stop above 15 members and in battlegrounds.
 local MAX_GROUP = 15
+-- Their addon draws a member's markers only in groups of five or fewer, so EQ writes there only in those.
+local PEER_MAX_GROUP = 5
 -- Their own block cut, which leaves room for the header inside one addon message.
 local BLOCK_BYTES = 200
 
@@ -177,6 +178,13 @@ local _newcomerAskedAt = {}
 -- [sender][questID] for rows last written over the other prefix, so its switch spares EQ rows.
 local _peerRows = {}
 local _eqSenders = {}
+-- Members whose own addon has spoken that prefix this group. EQ sends its log there only while one is here.
+local _peerAudience = {}
+local _peerAnsweredAt = {}
+-- After a reload in a group their users may still hold older quests, so for this long one gone is named in answers.
+local PEER_STALE_WINDOW = 60
+local _peerStaleUntil
+local _peerGone = {}
 
 function Comms:Send(text, dist, target, priority, prefix)
     local lib = aceComm()
@@ -187,25 +195,30 @@ function Comms:Send(text, dist, target, priority, prefix)
 end
 
 -- Only whispered replies stagger. A staggered broadcast lets an old block overwrite a newer tick.
-function Comms:SendBlocks(blocks, target, priority)
+local peerWriting
+
+function Comms:SendBlocks(blocks, target, priority, prefix)
     if #blocks == 0 then return end
     local dist = target and "WHISPER" or distribution()
 
     if not target or #blocks == 1 then
-        for i = 1, #blocks do self:Send(blocks[i], dist, target, priority) end
+        for i = 1, #blocks do self:Send(blocks[i], dist, target, priority, prefix) end
         return
     end
 
     -- Checked per block, because sharing can be switched off or the asker can leave mid-reply.
-    local function wanted() return canSend() and inRoster(target) end
+    local function wanted()
+        if prefix == PEER_PREFIX and not peerWriting() then return false end
+        return canSend() and inRoster(target)
+    end
 
     C_Timer.After(math.random() * STAGGER_MAX, function()
-        if wanted() then self:Send(blocks[1], dist, target, priority) end
+        if wanted() then self:Send(blocks[1], dist, target, priority, prefix) end
         local at = 1
         C_Timer.NewTicker(BLOCK_INTERVAL, function()
             at = at + 1
             local block = blocks[at]
-            if block and wanted() then self:Send(block, dist, target, priority) end
+            if block and wanted() then self:Send(block, dist, target, priority, prefix) end
         end, #blocks - 1)
     end)
 end
@@ -268,6 +281,202 @@ function Comms:PeerListenerPresent()
     return peerListenerPresent()
 end
 
+local function peerAudience()
+    return next(_peerAudience) ~= nil
+end
+
+-- That addon running here too already sends this player's log there, so EQ would double it.
+local function peerOpenAtAnySize()
+    if not ns.HAS_CLASSIC_SPAWNS then return false end
+    return reachable() and not peerListenerPresent()
+end
+
+local function peerOpen()
+    if GetNumGroupMembers() > PEER_MAX_GROUP then return false end
+    return peerOpenAtAnySize()
+end
+
+peerWriting = function()
+    local c = cfg()
+    if not (c and c.partyProgress and c.readPeerAddons) then return false end
+    return peerOpen()
+end
+
+-- One creature per kill slot, or their tooltip would put the line on the wrong one.
+local _killIDs = {}
+
+local function killCreatures(questID)
+    local cached = _killIDs[questID]
+    if cached ~= nil then return cached end
+    local list = ns.CLASSIC_QUEST_NPCS and ns.CLASSIC_QUEST_NPCS[questID]
+    local out = false
+    if list then
+        out = {}
+        local seen = {}
+        for i = 1, #list do
+            local v = list[i]
+            if math.floor((v % 100000000) / 10000000) == 1 then
+                local slot = math.floor(v / 100000000)
+                seen[slot] = (seen[slot] or 0) + 1
+                out[slot] = v % 10000000
+            end
+        end
+        for slot, n in pairs(seen) do
+            if n > 1 then out[slot] = nil end
+        end
+    end
+    _killIDs[questID] = out
+    return out
+end
+
+local function peerObjectives(questID, objectives)
+    local kills = killCreatures(questID)
+    local named = ns.CLASSIC_QUEST_OBJECTIVE_IDS and ns.CLASSIC_QUEST_OBJECTIVE_IDS[questID]
+    local items, objects = named and named.i, named and named.o
+    local rows, monsters, nItems, nObjects = {}, 0, 0, 0
+    for i = 1, #objectives do
+        local o = objectives[i]
+        local id = 0
+        if o.type == "monster" then
+            id = kills and kills[monsters] or 0
+            monsters = monsters + 1
+        elseif o.type == "item" then
+            nItems = nItems + 1
+            id = items and items[nItems] or 0
+        elseif o.type == "object" then
+            nObjects = nObjects + 1
+            id = objects and objects[nObjects] or 0
+        end
+        rows[i] = {
+            id        = id,
+            typeChar  = typeChar(o),
+            fulfilled = tonumber(o.numFulfilled) or 0,
+            required  = tonumber(o.numRequired) or 0,
+            finished  = o.finished and true or false,
+        }
+    end
+    return rows
+end
+
+local function peerLog(quests)
+    local list = {}
+    for questID, q in pairs(quests) do
+        list[#list + 1] = { id = questID, objectives = peerObjectives(questID, q.objectives or {}) }
+    end
+    table.sort(list, function(a, b) return a.id < b.id end)
+    return list
+end
+
+local function staleWindow()
+    return _peerStaleUntil ~= nil and GetTime() < _peerStaleUntil
+end
+
+local function remember(questID)
+    if staleWindow() then _peerGone[questID] = true end
+end
+
+function Comms:SendPeerLog(target)
+    local Cache = ns:GetSubsystem("Cache")
+    if not Cache then return false end
+    local quests = Cache:All()
+    if not staleWindow() then wipe(_peerGone) end
+    for questID in pairs(_peerGone) do
+        local wire = not quests[questID] and ns.PeerFormat.Remove(ns.VERSION, questID)
+        if wire then self:Send(wire, "WHISPER", target, "NORMAL", PEER_PREFIX) end
+    end
+    local blocks = ns.PeerFormat.FullLists(ns.VERSION, peerLog(quests))
+    self:SendBlocks(blocks, target, "NORMAL", PEER_PREFIX)
+    return #blocks > 0
+end
+
+function Comms:AnswerPeer(sender)
+    if not peerWriting() then return false end
+    local now = GetTime()
+    local last = _peerAnsweredAt[sender]
+    if last and now - last < REPLY_COOLDOWN then return false end
+    _peerAnsweredAt[sender] = now
+    return self:SendPeerLog(sender)
+end
+
+-- Whispered to each of their users, because an EQ client older than this reads that prefix as theirs.
+function Comms:ToPeers(wire)
+    if not wire then return 0 end
+    local n = 0
+    for name in pairs(_peerAudience) do
+        if inRoster(name) and self:Send(wire, "WHISPER", name, "NORMAL", PEER_PREFIX) then n = n + 1 end
+    end
+    return n
+end
+
+function Comms:SendPeerChanges(full, changedIDs, removedIDs, quests)
+    if not (peerWriting() and peerAudience()) then
+        for i = 1, #removedIDs do remember(removedIDs[i]) end
+        return
+    end
+    for i = 1, #removedIDs do
+        self:ToPeers(ns.PeerFormat.Remove(ns.VERSION, removedIDs[i]))
+    end
+    if full then
+        local blocks = ns.PeerFormat.FullLists(ns.VERSION, peerLog(quests))
+        local now = GetTime()
+        for name in pairs(_peerAudience) do
+            if inRoster(name) then
+                _peerAnsweredAt[name] = now
+                self:SendBlocks(blocks, name, "NORMAL", PEER_PREFIX)
+            end
+        end
+        return
+    end
+    for i = 1, #changedIDs do
+        local questID = changedIDs[i]
+        local q = quests[questID]
+        self:ToPeers(q and ns.PeerFormat.Update(ns.VERSION, questID, peerObjectives(questID, q.objectives or {})))
+    end
+end
+
+-- Whether their users were last kept up to date (small) or told it all went (large), or nil before joining settles.
+local _peerSmall
+
+-- Their tooltips outlast the limit by one member, so crossing it takes back what was sent or sends it all again.
+function Comms:PeerGroupSize()
+    local small = GetNumGroupMembers() <= PEER_MAX_GROUP
+    local was = _peerSmall
+    if was == nil or was == small or not peerAudience() then
+        _peerSmall = small
+        return
+    end
+    local c = cfg()
+    -- Left as it was while EQ cannot write there, so a later roster event still sends the crossing.
+    if not (c and c.partyProgress and c.readPeerAddons) or not peerOpenAtAnySize() then return end
+    _peerSmall = small
+    if small then
+        local now = GetTime()
+        for name in pairs(_peerAudience) do
+            if inRoster(name) then
+                _peerAnsweredAt[name] = now
+                self:SendPeerLog(name)
+            end
+        end
+    else
+        for questID in pairs(_sent) do
+            self:ToPeers(ns.PeerFormat.Remove(ns.VERSION, questID))
+        end
+    end
+end
+
+-- Called once a switch is already off, so neither switch is asked about.
+function Comms:PeerWithdraw()
+    if not peerOpen() or not peerAudience() then
+        for questID in pairs(_sent) do remember(questID) end
+        return 0
+    end
+    local n = 0
+    for questID in pairs(_sent) do
+        n = n + self:ToPeers(ns.PeerFormat.Remove(ns.VERSION, questID))
+    end
+    return n
+end
+
 -- A switch asks past the listener and the cooldown, because a listener only asks on joining.
 function Comms:SendPeerRequest(fromSwitch)
     local c = cfg()
@@ -297,6 +506,7 @@ end
 function Comms:Withdraw()
     local D = data()
     if D then D:Wipe() end
+    self:PeerWithdraw()
     if not reachable() then return end
     local questIDs = {}
     for questID in pairs(_sent) do questIDs[#questIDs + 1] = tostring(questID) end
@@ -332,6 +542,7 @@ function Comms:Sweep(full, target)
     local track = (target == nil)
 
     local changed, removed = {}, {}
+    local changedIDs, removedIDs = {}, {}
     local seen = {}
 
     for questID, q in pairs(quests) do
@@ -339,6 +550,7 @@ function Comms:Sweep(full, target)
         local chunk = packQuest(questID, q.objectives or {})
         if full or _sent[questID] ~= chunk then
             changed[#changed + 1] = chunk
+            changedIDs[#changedIDs + 1] = questID
             if track then _sent[questID] = chunk end
         end
     end
@@ -347,6 +559,7 @@ function Comms:Sweep(full, target)
         for questID in pairs(_sent) do
             if not seen[questID] then
                 removed[#removed + 1] = tostring(questID)
+                removedIDs[#removedIDs + 1] = questID
                 _sent[questID] = nil
             end
         end
@@ -354,6 +567,9 @@ function Comms:Sweep(full, target)
 
     if #removed > 0 then self:SendRemoval(removed) end
     if #changed > 0 then self:SendProgress(changed, target) end
+    if track and (#changedIDs > 0 or #removedIDs > 0) then
+        self:SendPeerChanges(full, changedIDs, removedIDs, quests)
+    end
     return #changed, #removed
 end
 
@@ -440,7 +656,7 @@ function Comms:OnPacket(message, sender)
     return any
 end
 
--- A named quest is replaced outright, so a dropped quest leaves only through the request path's wipe.
+-- A named quest is replaced outright, so a dropped quest leaves only by a removal or the request path's wipe.
 function Comms:OnPeerPacket(message, sender, dist)
     local D = data()
     if not D then return false end
@@ -448,11 +664,26 @@ function Comms:OnPeerPacket(message, sender, dist)
     local update = ns.PeerFormat.Read(message)
     if not update then return false end
 
-    -- Never asked back for a whisper, which is how an ask-back arrives, or two EQ users could loop.
-    if update.kind == "request" then
-        if dist == "WHISPER" or (update.major or 0) <= PEER_MAJOR_FLOOR then return false end
-        return self:AskNewcomer(sender)
+    -- Another EQ client writing there is heard on EQ's own prefix, which carries the client's finished flag.
+    local major = update.major
+    if major and major <= PEER_MAJOR_FLOOR then return false end
+
+    -- Their addon speaking here is what turns EQ's writing there on, and the first time they get the whole log.
+    local first = false
+    if major then
+        first = not _peerAudience[sender]
+        _peerAudience[sender] = true
     end
+
+    -- Never asked back for a whisper, which is how an ask-back arrives.
+    if update.kind == "request" then
+        if not major then return false end
+        local answered = self:AnswerPeer(sender)
+        if dist == "WHISPER" then return answered end
+        return self:AskNewcomer(sender) or answered
+    end
+
+    if first then self:AnswerPeer(sender) end
 
     if update.kind == "remove" then
         local any = false
@@ -523,6 +754,8 @@ function Comms:OnJoined(atLogin)
             stopJoinPoll()
             if not settled then return end
             -- Both halves, or everyone already here is blind to the joiner until an objective ticks.
+            if atLogin then _peerStaleUntil = GetTime() + PEER_STALE_WINDOW end
+            _peerSmall = GetNumGroupMembers() <= PEER_MAX_GROUP
             self:FullSweep()
             self:SendRequest(atLogin)
         end
@@ -541,6 +774,10 @@ function Comms:OnLeft()
     wipe(_newcomerAskedAt)
     wipe(_peerRows)
     wipe(_eqSenders)
+    wipe(_peerAudience)
+    wipe(_peerAnsweredAt)
+    _peerStaleUntil = nil
+    _peerSmall = nil
     _peerAskedAt = nil
 end
 
@@ -555,7 +792,14 @@ function Comms:OnSettingChanged(key)
             self:Withdraw()
         end
     elseif key == "readPeerAddons" then
-        if c and c.readPeerAddons then self:SendPeerRequest(true) else self:DropPeerRows() end
+        if c and c.readPeerAddons then
+            self:SendPeerRequest(true)
+        else
+            self:PeerWithdraw()
+            wipe(_peerAudience)
+            wipe(_peerAnsweredAt)
+            self:DropPeerRows()
+        end
     end
 end
 
@@ -572,6 +816,13 @@ function Comms:OnRosterUpdate()
     for name in pairs(_answeredAt) do
         if not inRoster(name) then _answeredAt[name] = nil end
     end
+    for name in pairs(_peerAudience) do
+        if not inRoster(name) then _peerAudience[name] = nil end
+    end
+    for name in pairs(_peerAnsweredAt) do
+        if not inRoster(name) then _peerAnsweredAt[name] = nil end
+    end
+    self:PeerGroupSize()
 end
 
 function Comms:OnEnable()

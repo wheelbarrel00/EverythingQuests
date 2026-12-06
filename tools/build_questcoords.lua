@@ -1570,12 +1570,60 @@ if mode == "npcs" then
             parts[#parts + 1] = "}\n"
         end
     end
+    -- The item and object each objective names, in the client's order within its type, for the group comms
+    local objIds, nObjIds = {}, 0
+    parts[#parts + 1] = "\n-- [questID] = { i = { itemID, ... }, o = { objectID, ... } }, the nth item and object objective in order. 0 is none.\n"
+    parts[#parts + 1] = "ns.CLASSIC_QUEST_OBJECTIVE_IDS = {\n"
+    for i = 1, #ids do
+        local id = ids[i]
+        local o = quests[id] and quests[id][Q_OBJECTIVES]
+        local row, any = {}, false
+        for _, pair in ipairs({ { "i", 3 }, { "o", 2 } }) do
+            local list = type(o) == "table" and o[pair[2]]
+            if type(list) == "table" and #list > 0 then
+                local nums = {}
+                for j = 1, #list do
+                    local e = list[j]
+                    local v = type(e) == "table" and tonumber(e[1]) or 0
+                    assert(v >= 0 and v < 10000000 and v == math.floor(v), ("quest %d bad %s id %s"):format(id, pair[1], tostring(v)))
+                    -- The supplement's stand-ins for things the game never named are no real id.
+                    if v >= 9000000 then v = 0 end
+                    nums[j] = ("%d"):format(v)
+                    if v > 0 then any = true end
+                end
+                row[#row + 1] = ("%s={%s}"):format(pair[1], table.concat(nums, ","))
+            end
+        end
+        if any then
+            objIds[id] = row
+            nObjIds = nObjIds + 1
+            parts[#parts + 1] = ("\t[%d]={%s},\n"):format(id, table.concat(row, ","))
+        end
+    end
+    parts[#parts + 1] = "}\n"
+
     local text = table.concat(parts)
 
     do
         local probe = {}
         assert(loadstring(text))("EQ", probe)
         local got = assert(probe.CLASSIC_QUEST_NPCS, "emitted file did not define the table")
+        local gotIds, seenIds = assert(probe.CLASSIC_QUEST_OBJECTIVE_IDS, "emitted file did not define the id table"), 0
+        for qid, row in pairs(gotIds) do
+            assert(objIds[qid], "objective ids added on reload: " .. qid)
+            local o = quests[qid][Q_OBJECTIVES]
+            for key, slot in pairs({ i = 3, o = 2 }) do
+                local list = o[slot]
+                for j = 1, type(list) == "table" and #list or 0 do
+                    local e = list[j]
+                    local want = type(e) == "table" and tonumber(e[1]) or 0
+                    if want >= 9000000 then want = 0 end
+                    assert(row[key] and row[key][j] == want, ("quest %d %s id %d changed on reload"):format(qid, key, j))
+                end
+            end
+            seenIds = seenIds + 1
+        end
+        assert(seenIds == nObjIds, "objective id count changed on reload")
         local gotBosses, seenBosses = probe.CLASSIC_DUNGEON_BOSSES or {}, 0
         for id in pairs(gotBosses) do
             assert(bosses[id], "boss changed on reload: " .. tostring(id))
@@ -1607,8 +1655,8 @@ if mode == "npcs" then
     local nDistinct = 0
     for _ in pairs(distinct) do nDistinct = nDistinct + 1 end
     io.write(text)
-    io.stderr:write(("-- mode=npcs | quests=%d rows=%d distinct npcs=%d bosses=%d bytes=%d\n")
-        :format(sQuests, emitted, nDistinct, nBosses, #text))
+    io.stderr:write(("-- mode=npcs | quests=%d rows=%d distinct npcs=%d bosses=%d objective ids=%d bytes=%d\n")
+        :format(sQuests, emitted, nDistinct, nBosses, nObjIds, #text))
     return
 end
 

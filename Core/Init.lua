@@ -2,7 +2,7 @@ local addonName, ns = ...
 
 _G.EverythingQuests = ns
 ns.NAME = addonName
-ns.VERSION = "2.31.1"
+ns.VERSION = "2.32.0"
 
 ns.DISCORD_URL = "https://discord.gg/vm8K2WfQUE"
 

@@ -2,6 +2,19 @@ local _, ns = ...
 
 ns.Changelog = {
     {
+        version = "2.32.0", date = "2026-12-06",
+        sections = {
+            { head = "New Features", items = {
+                { "Questie users in your group see your quests. Everything Quests already showed you the progress of group members running Questie on the quests you share. Now it works both ways: their Questie marks what you still need on its map and adds your progress to its tooltips on the creatures, items and objects your quests need, as it does for other Questie users. This works in groups of five or fewer, and needs both boxes in the Party quest progress card of the General tab, \"Share quest progress with your group\" and \"Read other quest addons as well\". Both are on by default, so if you switched either off, switch it back on for Questie users to see your quests. If you run Questie yourself, your own Questie already shares the quests it knows, so Everything Quests leaves that to it. Thanks to Chonaki for the report.", classic = true },
+                { "More of your progress in Questie on WoW Forever. Questie already listed your progress on creature and object tooltips from the game's own lines. Now it also shows it on the items your quests need and marks what you still need on its map.", forever = true },
+            } },
+            { head = "Known Issues", items = {
+                { "On a Questie user's tooltips, a kill objective that counts several kinds of creature shows no line for your progress.", classic = true },
+                { "Questie draws map markers only for quests its own data knows, so for some quests new to WoW Forever your group members running Questie may see your progress on their tooltips but no markers.", forever = true },
+            } },
+        },
+    },
+    {
         version = "2.31.1", date = "2026-12-06",
         sections = {
             { head = "Bug Fixes", items = {

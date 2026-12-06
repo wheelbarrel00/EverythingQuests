@@ -5,6 +5,20 @@ All notable changes to Everything Quests will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.32.0] - 2026-12-06
+
+On Classic Era, Burning Crusade Classic and WoW Forever, group members running Questie now see your quests and your progress on them, as Everything Quests already showed you theirs.
+
+### New Features
+
+- **Questie users in your group see your quests.** Everything Quests already showed you the progress of group members running Questie on the quests you share. Now it works both ways: their Questie marks what you still need on its map and adds your progress to its tooltips on the creatures, items and objects your quests need, as it does for other Questie users. This works in groups of five or fewer, and needs both boxes in the Party quest progress card of the General tab, "Share quest progress with your group" and "Read other quest addons as well". Both are on by default, so if you switched either off, switch it back on for Questie users to see your quests. If you run Questie yourself, your own Questie already shares the quests it knows, so Everything Quests leaves that to it. Thanks to Chonaki for the report.
+- **More of your progress in Questie on WoW Forever.** Questie already listed your progress on creature and object tooltips from the game's own lines. Now it also shows it on the items your quests need and marks what you still need on its map.
+
+### Known Issues
+
+- On a Questie user's tooltips, a kill objective that counts several kinds of creature shows no line for your progress.
+- Questie draws map markers only for quests its own data knows, so for some quests new to WoW Forever your group members running Questie may see your progress on their tooltips but no markers.
+
 ## [2.31.1] - 2026-12-06
 
 On retail the World Quests tab beside the world map's quest log no longer covers other addons' map tabs.
