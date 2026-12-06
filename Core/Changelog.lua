@@ -2,6 +2,14 @@ local _, ns = ...
 
 ns.Changelog = {
     {
+        version = "2.31.1", date = "2026-12-06",
+        sections = {
+            { head = "Bug Fixes", items = {
+                { "The World Quests tab no longer covers other addons' map tabs. On retail, the World Quests tab beside the world map's quest log sat in the first place under Map Legend, on top of any side tab another addon put there, such as EnhanceQoL's Teleport Compendium tab. It now sits after other addons' tabs. Thanks to Tyrial for the report.", retail = true },
+            } },
+        },
+    },
+    {
         version = "2.31.0", date = "2026-12-04",
         sections = {
             { head = "New Features", items = {

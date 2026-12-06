@@ -3,26 +3,84 @@ local L = ns.L
 
 local T = ns:RegisterSubsystem("WQTab", {})
 
--- Native quest-map side-tab dimensions, from Blizzard's LargeSideTabButtonTemplate
+-- Starting size only: anchorTab takes the size of the first tab in the column once it stacks
 local TAB_W, TAB_H = 43, 55
--- Lower-middle of the map's right edge, clear of Blizzard's own button column up top
+-- Fallback spot beside the map's right edge, used only when no side tab is shown
 local TAB_Y = -110
 local PANEL_EDGE_X = 28
+local TABS_PER_COLUMN = 8
 
--- Copy the Map Legend tab's own stacking anchor so gap and x match exactly - reading a Blizzard frame's point is taint-free
+local official
+local function isOfficial(mode)
+    if not official then
+        official = {}
+        for _, v in pairs(QuestLogDisplayMode or {}) do official[v] = true end
+    end
+    return official[mode]
+end
+
+local kids, ahead, hooked = {}, {}, {}
+
+local function gather(...)
+    wipe(kids)
+    for i = 1, select("#", ...) do kids[i] = (select(i, ...)) end
+end
+
+-- What LibWorldMapTabs stacks: a shown QuestMapFrame child with a displayMode and an OnEnter method
+local function isSideTab(c)
+    return c.displayMode and c.OnEnter and c:IsShown()
+end
+
+-- Last in LibWorldMapTabs' column, 3 px apart and 8 to a column, so no other addon's tab ever has to move for this one
 local function anchorTab(f)
     f:ClearAllPoints()
-    local mlt = QuestMapFrame and QuestMapFrame.MapLegendTab
-    if mlt and mlt.GetNumPoints and mlt:GetNumPoints() > 0 then
-        local point, _, relPoint, x, y = mlt:GetPoint(1)
-        if point then
-            f:SetPoint(point, mlt, relPoint, x or 0, y or 0)
-            local w, h = mlt:GetSize()
-            if w and w > 0 and h and h > 0 then f:SetSize(w, h) end
-            return
+    wipe(ahead)
+    if QuestMapFrame then
+        gather(QuestMapFrame:GetChildren())
+        for _, c in ipairs(kids) do
+            if isSideTab(c) and isOfficial(c.displayMode) then ahead[#ahead + 1] = c end
         end
+        -- A library places nothing until the quest log shows, so its tabs only count while it is on screen
+        if QuestMapFrame:IsVisible() then
+            for _, c in ipairs(kids) do
+                if isSideTab(c) and not isOfficial(c.displayMode) then ahead[#ahead + 1] = c end
+            end
+        end
+        wipe(kids)
     end
-    f:SetPoint("RIGHT", WorldMapFrame, "RIGHT", PANEL_EDGE_X, TAB_Y)
+    local n = #ahead
+    local above, point, y = ahead[n], "BOTTOMLEFT", -3
+    if n > 0 and n % TABS_PER_COLUMN == 0 then
+        above, point, y = ahead[n + 1 - TABS_PER_COLUMN], "TOPRIGHT", 0
+    end
+    if above then
+        f:SetPoint("TOPLEFT", above, point, 0, y)
+        local w, h = ahead[1]:GetSize()
+        if w and w > 0 and h and h > 0 then f:SetSize(w, h) end
+    else
+        f:SetPoint("RIGHT", WorldMapFrame, "RIGHT", PANEL_EDGE_X, TAB_Y)
+    end
+    wipe(ahead)
+end
+
+local function reanchor()
+    if T.tab and T.tab:IsShown() then anchorTab(T.tab) end
+end
+
+-- Follow every placement, so a tab another addon shows again never sits on this one; a library upgrade replaces PlaceTabs, so the hook is checked by identity
+local function followPlacement(internal)
+    if type(internal) ~= "table" or type(internal.PlaceTabs) ~= "function" then return end
+    if hooked[internal] == internal.PlaceTabs then return end
+    hooksecurefunc(internal, "PlaceTabs", reanchor)
+    hooked[internal] = internal.PlaceTabs
+end
+
+-- EnhanceQoL keeps its own copy of LibWorldMapTabs, outside LibStub
+local function followTabLibraries()
+    local shared = LibStub and LibStub("LibWorldMapTabs", true)
+    if type(shared) == "table" then followPlacement(shared.internal) end
+    local eqol = type(_G.EnhanceQoL) == "table" and _G.EnhanceQoL.TeleportWorldMapTabs
+    if type(eqol) == "table" then followPlacement(eqol.internal) end
 end
 
 -- Gate on the native tab's actual backdrop, not just the reskin addon being loaded, so we stay Blizzard-styled when its quest skin is off
@@ -58,7 +116,6 @@ function T:Build()
         f:SetFrameLevel(WorldMapFrame:GetFrameLevel() + 100)
     end
 
-    -- Replicate the native side-tab art rather than inherit LargeSideTabButtonTemplate - its SidePanelTabButtonMixin tab-group coupling breaks on a map-parented frame
     f.bg = f:CreateTexture(nil, "BACKGROUND")
     f.bg:SetAtlas("questlog-tab-side", true)
     f.bg:SetPoint("CENTER")
@@ -80,7 +137,7 @@ function T:Build()
     applyElvUISkin(f)
 
     f:SetScript("OnClick", function() T:Toggle() end)
-    -- Private tooltip, not the shared GameTooltip: drawing on the singleton from a map-parented frame leaves taint that trips the next AreaPOI hover
+    -- Private tooltip, not the shared GameTooltip: drawing on the singleton from a frame on the world map leaves taint that trips the next AreaPOI hover
     f:SetScript("OnEnter", function(s)
         local tip = ns.Util.PinTooltip()
         tip:SetOwner(s, "ANCHOR_LEFT")
@@ -139,11 +196,10 @@ function T:Refresh()
     local mapOpen = WorldMapFrame and WorldMapFrame:IsShown()
     local Panel = ns:GetSubsystem("WQPanel")
     local hasContent = Panel and Panel.HasContent and Panel:HasContent()
-    if not (wq and wq.enabled ~= false and mapOpen and hasContent) then
-        self.tab:Hide()
-        return
-    end
-    self.tab:Show()
+    local show = (wq and wq.enabled ~= false and mapOpen and hasContent) and true or false
+    self.tab:SetShown(show)
+    if not show then return end
+    followTabLibraries()
     anchorTab(self.tab)
     applyElvUISkin(self.tab)
     self:UpdateVisual()

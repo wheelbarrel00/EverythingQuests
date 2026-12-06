@@ -183,6 +183,7 @@
     "GetQuestLogSelection",
     "GetRealZoneText",
     "QuestMapFrame",
+    "QuestLogDisplayMode",
     "QuestMapFrame_GetDetailQuestID",
     "QuestMapFrame_GetFocusedQuestID",
     "MapUtil",

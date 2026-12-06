@@ -5,6 +5,14 @@ All notable changes to Everything Quests will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.31.1] - 2026-12-06
+
+On retail the World Quests tab beside the world map's quest log no longer covers other addons' map tabs.
+
+### Bug Fixes
+
+- **The World Quests tab no longer covers other addons' map tabs.** On retail, the World Quests tab beside the world map's quest log sat in the first place under Map Legend, on top of any side tab another addon put there, such as EnhanceQoL's Teleport Compendium tab. It now sits after other addons' tabs. Thanks to Tyrial for the report.
+
 ## [2.31.0] - 2026-12-04
 
 On WoW Forever more of the quests players are known to have taken are in Everything Quests, a paladin chain's gap is closed and more quests show where to hand them in, and What's New keeps a catch-up to the six newest updates.
