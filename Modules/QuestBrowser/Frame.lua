@@ -1238,6 +1238,13 @@ function QB:Available()
     return (D and D:Loaded()) == true and ns:GetSubsystem("Options") ~= nil
 end
 
+function QB:HasPage(questID)
+    if not (questID and self:Available()) then return false end
+    local A = avail()
+    local D = A and A.Data and A:Data()
+    return (D and D.gates[questID] ~= nil) == true
+end
+
 function QB:Search(text)
     local query = text and text ~= ""
     self:Open(nil, query)

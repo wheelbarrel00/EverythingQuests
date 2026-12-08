@@ -2,6 +2,17 @@ local _, ns = ...
 
 ns.Changelog = {
     {
+        version = "2.32.1", date = "2026-12-07",
+        sections = {
+            { head = "Improvements", items = {
+                { "Retail TOC update for the upcoming 12.2.0 patch. The retail .toc now lists 12.1.7 and the upcoming 12.2.0, so Everything Quests does not show as out of date when that patch arrives.", retail = true },
+            } },
+            { head = "Bug Fixes", items = {
+                { "On WoW Forever, a right-click on a map marker could leave the world map in a state that may block an action. Right-clicking an Everything Quests marker on the world map, or a Chain Guide marker, for a quest in your log opened the quest's details beside the map from Everything Quests' own code. Until the quest's details or the map closed, the game then treated that quest as one an addon had set, the likeliest cause of a blocked-action error naming the addon ('Button:SetPassThroughButtons()' in BugSack) when the map's quest markers redraw during a fight, such as when a kill finishes an objective. It is the same state EQ Objective Tracker 2.32.1 fixed. The right-click now opens the quest's Quest Browser page instead, as it already did for a quest you haven't picked up, and does nothing for a quest the Quest Browser has no page for. Where there is a page, hovering the world map marker (not a Chain Guide marker) now says to right-click for quest details. Retail, Classic Era and Burning Crusade Classic are unchanged.", forever = true },
+            } },
+        },
+    },
+    {
         version = "2.32.0", date = "2026-12-06",
         sections = {
             { head = "New Features", items = {

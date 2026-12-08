@@ -661,6 +661,10 @@ function Pin:OnMouseEnter()
         if q.zone   then tip:AddLine(q.zone, 0.7, 0.7, 0.7) end
         ns.QuestPinOwned(tip, q, self.kind, self.objMask, self.srcID)
         ns.QuestPinParty(tip, self.questID, self.kind, self.objMask)
+        local QB = ns.Compat.IsForever() and ns:GetSubsystem("QuestBrowser")
+        if QB and QB.HasPage and QB:HasPage(self.questID) then
+            tip:AddLine(L["Right-click for quest details"], 0.5, 0.75, 1.0)
+        end
     end
 
     local Provider = ns:GetSubsystem("MapPOIProvider")
@@ -718,6 +722,12 @@ function Pin:OnClick(button)
         if self.avail then
             local QB = ns:GetSubsystem("QuestBrowser")
             if QB and QB.Available and QB:Available() then QB:Open(self.questID) end
+            return
+        end
+        -- On WoW Forever the details panel opened from addon code leaves its quest id tainted for Blizzard's own quest pins
+        if ns.Compat.IsForever() then
+            local QB = ns:GetSubsystem("QuestBrowser")
+            if QB and QB.HasPage and QB:HasPage(self.questID) then QB:Open(self.questID) end
             return
         end
         if C_AddOns and C_AddOns.LoadAddOn then

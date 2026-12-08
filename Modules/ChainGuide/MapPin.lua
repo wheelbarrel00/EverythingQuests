@@ -93,6 +93,12 @@ function Pin:OnClick(button)
             QB:Open(self.questID)
             return
         end
+        -- On WoW Forever the details panel opened from addon code leaves its quest id tainted for Blizzard's own quest pins
+        if ns.Compat.IsForever() then
+            QB = ns:GetSubsystem("QuestBrowser")
+            if QB and QB.HasPage and QB:HasPage(self.questID) then QB:Open(self.questID) end
+            return
+        end
         if C_AddOns and C_AddOns.LoadAddOn then C_AddOns.LoadAddOn("Blizzard_QuestLog") end
         if QuestMapFrame_OpenToQuestDetails then
             QuestMapFrame_OpenToQuestDetails(self.questID)
