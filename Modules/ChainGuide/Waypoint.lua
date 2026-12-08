@@ -160,6 +160,7 @@ end
 
 -- Retargeting the world map makes every data provider re-acquire pins, and from an insecure click that refresh runs tainted (C_Timer does not launder it), so openMap skips the retarget when already on this mapID
 local function doOpenMap(mapID)
+    if ns.Compat.OpenWorldMap(mapID) then return end
     local wm = WorldMapFrame
     -- Era and TBC define OpenWorldMap, but it calls HandleUserActionOpenSelf, which only Wrath and later define
     if OpenWorldMap and wm and wm.HandleUserActionOpenSelf then

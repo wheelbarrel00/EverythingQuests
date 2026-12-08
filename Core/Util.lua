@@ -207,9 +207,38 @@ end
 
 -- Private tooltip - taint on the shared GameTooltip crashes the next AreaPOI hover under the secret-value system
 local _pinTooltip
+local _blobMuted, _blobAlpha
+
+local function blobOwnsGameTooltip()
+    local blob = _G.QuestBlobPinMixin
+    local owner = GameTooltip:GetOwner()
+    return blob and owner and owner.TryDrawQuest ~= nil and owner.TryDrawQuest == blob.TryDrawQuest
+end
+
+-- Blizzard's quest area pin re-shows GameTooltip every frame from the cursor position, so it sits under ours.
+-- Alpha only: Hide or SetOwner from here would run GameTooltip's Lua handlers under our taint.
+local function syncBlobTooltip()
+    local mute = _pinTooltip:IsShown() and GameTooltip:IsShown() and blobOwnsGameTooltip()
+    if mute then
+        if not _blobMuted then
+            _blobAlpha = GameTooltip:GetAlpha()
+            if _G.issecretvalue and _G.issecretvalue(_blobAlpha) then _blobAlpha = nil end
+        end
+        GameTooltip:SetAlpha(0)
+        _blobMuted = true
+    elseif _blobMuted then
+        GameTooltip:SetAlpha(_blobAlpha or 1)
+        _blobMuted = false
+    end
+end
+
 function Util.PinTooltip()
     if not _pinTooltip then
         _pinTooltip = CreateFrame("GameTooltip", "EQPinTooltip", UIParent, "GameTooltipTemplate")
+        _pinTooltip:HookScript("OnShow", syncBlobTooltip)
+        _pinTooltip:HookScript("OnHide", syncBlobTooltip)
+        hooksecurefunc(GameTooltip, "Show", syncBlobTooltip)
+        GameTooltip:HookScript("OnShow", syncBlobTooltip)
     end
     return _pinTooltip
 end

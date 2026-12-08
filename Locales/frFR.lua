@@ -244,6 +244,9 @@ L["Open Everything Quests Options"] = "Ouvrir les options de Everything Quests"
 L["|cffEBB706EQ|r: that command is not available on this version of the game."] = "|cffEBB706EQ|r : cette commande est indisponible sur cette version du jeu."
 L["|cffEBB706Everything Quests|r: couldn't open Options \226\128\148 %s"] = "|cffEBB706Everything Quests|r: impossible d'ouvrir les Options \226\128\148 %s"
 
+-- ─── Core/Compat.lua ───
+L["While the Gamepad UI is on, open the map with your controller."] = "Quand l'interface manette est active, ouvrez la carte avec votre manette."
+
 -- ─── Core/Init.lua ───
 L["Everything Quests Discord"] = "Discord de Everything Quests"
 L["Join the community for help, feedback, and updates.\nCopy the invite below (it's pre-selected — just press Ctrl+C):"] = "Rejoignez la communauté pour de l'aide, des suggestions, et des mises à jour.\nCopiez l'invitation ci-dessous (pré-sélectionnée - faites juste Ctrl+C):"

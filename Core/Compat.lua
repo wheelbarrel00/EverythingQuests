@@ -237,6 +237,20 @@ function Compat.IsForever()
     return ns.HAS_CLASSIC_SPAWNS == true and not Compat.RewardXPNeedsSelection()
 end
 
+-- Opening the map on another zone from addon code taints its mapID on retail and WoW Forever (measured 2026-12-07), so the client opens it.
+-- On WoW Forever under the Gamepad UI the player opens the map, as EQ Objective Tracker does. Nil means use the old route, also if the client refuses.
+function Compat.OpenWorldMap(mapID)
+    if ns.HAS_CLASSIC_SPAWNS and not Compat.IsForever() then return nil end
+    if not (C_Map and C_Map.OpenWorldMap) then return nil end
+    local IU = _G.InputUtil
+    if Compat.IsForever() and IU and IU.IsGamepadUIEnabled and IU.IsGamepadUIEnabled() == true then
+        print("|cffEBB706EQ|r: " .. ns.L["While the Gamepad UI is on, open the map with your controller."])
+        return "gamepad"
+    end
+    if not pcall(C_Map.OpenWorldMap, mapID) then return nil end
+    return "client"
+end
+
 -- NEVER call this from a mouseover. Each answer costs a SelectQuestLogEntry on Classic, which
 -- moves the player's own quest log, so only rows missing from out are asked about.
 function Compat.CollectRewardXP(rows, last, out)

@@ -1119,6 +1119,7 @@ function QB:Select(questID)
 end
 
 local function showMap(mapID)
+    if ns.Compat.OpenWorldMap(mapID) then return end
     local wm = _G.WorldMapFrame
     if wm and wm.SetMapID then
         if not wm:IsShown() and _G.ToggleWorldMap then _G.ToggleWorldMap() end

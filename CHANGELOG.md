@@ -5,6 +5,15 @@ All notable changes to Everything Quests will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.32.2] - 2026-12-07
+
+On retail and WoW Forever, hovering one of Everything Quests' map markers inside a quest's shaded area no longer shows the game's quest tooltip under Everything Quests' own, and opening the map from the Chain Guide, Get Directions, the Quest Browser or the Dungeons and Raids guide no longer leaves it in a state that may block an action.
+
+### Bug Fixes
+
+- **Two tooltips at once on map markers inside a quest's shaded area.** On retail and WoW Forever, the game shades the area of the quest you follow, or of one you hover or open in the quest log, and shows its own quest tooltip while the mouse is over that area. Hovering one of Everything Quests' markers inside it could show both tooltips at once, the game's under Everything Quests', overlapping. Now only Everything Quests' tooltip shows while you hover its marker, and the game's comes back as soon as you move off the marker.
+- **Opening the map from Everything Quests could leave it in a state that may block an action.** On retail and WoW Forever, when no arrow was set, a click on a Chain Guide step, its Continue button or Get Directions on EQ Objective Tracker's right-click menu, and on WoW Forever a location or Get Directions in the Quest Browser or the Dungeons and Raids guide, opened the world map on another zone from Everything Quests' own code. The game then treated the map's zone, and on WoW Forever its quest markers, as set by an addon. That is the same kind of state Everything Quests 2.32.1 fixed for a right-click on a map marker on WoW Forever, and it can lead to a blocked-action error naming the addon ('Button:SetPassThroughButtons()' in BugSack). Everything Quests now asks the game to open the map, as EQ Objective Tracker does on WoW Forever. On WoW Forever, while the Gamepad UI is on, it leaves the map to your controller and says so in chat. The minimap button's left-click was checked on WoW Forever and needed no change. Classic Era and Burning Crusade Classic are unchanged.
+
 ## [2.32.1] - 2026-12-07
 
 On WoW Forever, right-clicking one of Everything Quests' map markers for a quest in your log opens the quest's Quest Browser page where it has one, and on retail Everything Quests is marked up to date for the upcoming 12.2.0 patch.

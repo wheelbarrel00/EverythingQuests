@@ -2,6 +2,15 @@ local _, ns = ...
 
 ns.Changelog = {
     {
+        version = "2.32.2", date = "2026-12-07",
+        sections = {
+            { head = "Bug Fixes", items = {
+                { "Two tooltips at once on map markers inside a quest's shaded area. On retail and WoW Forever, the game shades the area of the quest you follow, or of one you hover or open in the quest log, and shows its own quest tooltip while the mouse is over that area. Hovering one of Everything Quests' markers inside it could show both tooltips at once, the game's under Everything Quests', overlapping. Now only Everything Quests' tooltip shows while you hover its marker, and the game's comes back as soon as you move off the marker.", era = false },
+                { "Opening the map from Everything Quests could leave it in a state that may block an action. On retail and WoW Forever, when no arrow was set, a click on a Chain Guide step, its Continue button or Get Directions on EQ Objective Tracker's right-click menu, and on WoW Forever a location or Get Directions in the Quest Browser or the Dungeons and Raids guide, opened the world map on another zone from Everything Quests' own code. The game then treated the map's zone, and on WoW Forever its quest markers, as set by an addon. That is the same kind of state Everything Quests 2.32.1 fixed for a right-click on a map marker on WoW Forever, and it can lead to a blocked-action error naming the addon ('Button:SetPassThroughButtons()' in BugSack). Everything Quests now asks the game to open the map, as EQ Objective Tracker does on WoW Forever. On WoW Forever, while the Gamepad UI is on, it leaves the map to your controller and says so in chat. The minimap button's left-click was checked on WoW Forever and needed no change. Classic Era and Burning Crusade Classic are unchanged.", era = false },
+            } },
+        },
+    },
+    {
         version = "2.32.1", date = "2026-12-07",
         sections = {
             { head = "Improvements", items = {

@@ -236,6 +236,9 @@ L["Open Everything Quests Options"] = "打开Everything Quests设置"
 L["|cffEBB706EQ|r: that command is not available on this version of the game."] = "|cffEBB706EQ|r：该命令在此版本的游戏中不可用。"
 L["|cffEBB706Everything Quests|r: couldn't open Options \226\128\148 %s"] = "|cffEBB706Everything Quests|r：无法打开设置面板 — %s"
 
+-- ─── Core/Compat.lua ───
+L["While the Gamepad UI is on, open the map with your controller."] = "启用手柄界面时，请用手柄打开地图。"
+
 -- ─── Core/Init.lua ───
 L["Everything Quests Discord"] = "Everything Quests Discord社区"
 L["Join the community for help, feedback, and updates.\nCopy the invite below (it's pre-selected — just press Ctrl+C):"] = "加入社区获取帮助、反馈意见、接收更新。\n复制下方邀请链接（已预选，直接 Ctrl+C）："

@@ -246,6 +246,9 @@ L["Open Everything Quests Options"] = "Everything Quests 설정 열기"
 L["|cffEBB706EQ|r: that command is not available on this version of the game."] = "|cffEBB706EQ|r: 이 버전의 게임에서는 이 명령어를 사용할 수 없습니다."
 L["|cffEBB706Everything Quests|r: couldn't open Options \226\128\148 %s"] = "|cffEBB706Everything Quests|r: 설정을 열 수 없습니다 - %s"
 
+-- ─── Core/Compat.lua ───
+L["While the Gamepad UI is on, open the map with your controller."] = "게임패드 UI가 켜져 있는 동안에는 컨트롤러로 지도를 여세요."
+
 -- ─── Core/Init.lua ───
 L["Everything Quests Discord"] = "Everything Quests 디스코드"
 L["Join the community for help, feedback, and updates.\nCopy the invite below (it's pre-selected — just press Ctrl+C):"] = "도움말, 피드백, 소식을 위해 커뮤니티에 참여하세요.\n아래 초대 링크를 복사하세요 (미리 선택되어 있습니다 - Ctrl+C만 누르세요):"
