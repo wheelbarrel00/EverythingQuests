@@ -566,7 +566,9 @@ local function buildClassicTooltip(item, statusKey, reason)
     local QB = ns:GetSubsystem("QuestBrowser")
     tip:SetOwner(UIParent, "ANCHOR_CURSOR_RIGHT")
     tip:SetText(CS:Title(item.id), 1, 0.82, 0)
-    if statusKey == "complete" then
+    if statusKey == "complete" and A and A.IsMarkedDone and A:IsMarkedDone(item.id) then
+        tip:AddLine(L["Marked as completed by you"], 0.5, 1, 0.5)
+    elseif statusKey == "complete" then
         tip:AddLine(L["Completed"], 0.5, 1, 0.5)
     elseif statusKey == "turnin" then
         tip:AddLine(L["Ready to turn in"], 1, 0.82, 0)
@@ -618,7 +620,7 @@ local function buildClassicTooltip(item, statusKey, reason)
 
     tip:AddLine(" ")
     tip:AddLine(L["Shift-click to link in chat"], 0.6, 0.6, 0.6)
-    if QB and QB.Open and hasPage(item.id) then tip:AddLine(L["Right-click for quest details"], 0.6, 0.6, 0.6) end
+    if hasPage(item.id) then tip:AddLine(L["Right-click for more options"], 0.6, 0.6, 0.6) end
     tip:Show()
 end
 
@@ -671,14 +673,37 @@ function nodeOnLeave()
     cardTip():Hide()
 end
 
+-- A generated chain card's right-click menu: its Quest Browser page, and a mark for a quest Everything Quests does not see as done
+local function showCardMenu(questID)
+    local ctx, A, QB = ui(), ns:GetSubsystem("AvailableQuests"), ns:GetSubsystem("QuestBrowser")
+    local CG = ns:GetSubsystem("ChainGuide")
+    if not (ctx and A) then return end
+    local CS = classicSource()
+    local items = { { kind = "title", text = (CS and CS:Title(questID)) or ("Quest #" .. questID) } }
+    if QB and QB.Open then
+        items[#items + 1] = { text = L["Quest details"], onClick = function() QB:Open(questID) end }
+    end
+    if A.CanMark and A:CanMark(questID) then
+        items[#items + 1] = {
+            kind = "check",
+            text = L["Mark as completed"],
+            checked = A:IsMarkedDone(questID),
+            onClick = function(on) A:SetMarkedDone(questID, on) end,
+        }
+    end
+    items[#items + 1] = { kind = "divider" }
+    items[#items + 1] = { text = L["Close"] }
+    cardTip():Hide()
+    ctx:ShowMenu(items, CG and CG.frame or UIParent)
+end
+
 function nodeOnClick(self, button)
     local area = areaOf(self)
     if area and area:IsPanGesture() then return end
-    -- Only a generated chain's quest has a Quest Browser page, so a right-click does nothing anywhere else
+    -- Only a generated chain's quest is in the shipped tables, so a right-click does nothing anywhere else
     if button == "RightButton" then
         if self._navKind ~= "chain" and self._chain and self._chain._generated and hasPage(self._ref.id) then
-            local QB = ns:GetSubsystem("QuestBrowser")
-            if QB and QB.Open then QB:Open(self._ref.id) end
+            showCardMenu(self._ref.id)
         end
         return
     end
@@ -993,6 +1018,8 @@ function CV:Render(pane, chain, highlightQuestID, again)
 
         if resolved.breadcrumb then
             line2 = L["(optional)"]
+        elseif resolved.repeatable then
+            line2 = L["(repeatable)"]
         end
 
         node.title:SetText(title)

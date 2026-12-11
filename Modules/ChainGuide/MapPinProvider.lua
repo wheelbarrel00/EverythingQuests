@@ -72,8 +72,8 @@ function providerMixin:_DoRefresh()
             -- A closed quest, one the game will no longer offer, would be pinned as one still to come
             if qid and not _seen[qid] and not (CS and CS:IsClosed(qid)) then
                 local rm, rx, ry, inLog = W:ResolveForPin(qid, chain, mapID)
-                -- A Classic chain's next step can be a breadcrumb you are on, so one in your log keeps its pin
-                if rm == mapID and rx and ry and (not raw.breadcrumb or inLog) then
+                -- A Classic chain's next step can be a breadcrumb or repeatable quest you are on, so one in your log keeps its pin
+                if rm == mapID and rx and ry and (not (raw.breadcrumb or raw.repeatable) or inLog) then
                     _seen[qid] = true
                     local status
                     if qid == nextID then

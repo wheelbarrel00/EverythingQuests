@@ -106,6 +106,19 @@ local function edges(D)
     return kids, pars
 end
 
+local function repeats(D, A, q)
+    return A:IsRepeatable(q) or (D.daily and D.daily[q]) and true or false
+end
+
+-- The game's completed list cannot be relied on for a repeatable or daily quest, so one is left out of its chain's count unless a later step needs it
+local function looseRepeatable(D, A, q, kids)
+    if not repeats(D, A, q) then return false end
+    for k in pairs(kids[q] or EMPTY) do
+        if D.gates[k] and not repeats(D, A, k) then return false end
+    end
+    return true
+end
+
 -- Nil from CanEverTake means the character could not be read, and a chain shown in error beats one hidden
 local function keptQuests(D, A, kids, pars)
     local keep = {}
@@ -599,6 +612,7 @@ function CS:Ensure()
         -- The flag the retail overlays set, which the view, the map pins, the waypoints and the chain's end already read
         for k = 1, #items do
             if D.leads and D.leads[items[k].id] then items[k].breadcrumb = true end
+            if looseRepeatable(D, A, items[k].id, kids) then items[k].repeatable = true end
             if crumbs then items[k].crumbs = crumbs[items[k].id] end
         end
         table.sort(roots, rank)
@@ -806,9 +820,11 @@ local REASON_MAX_LEVEL  = "above level range"
 local function ownStatus(questID)
     local A = avail()
     if not (A and questID) then return "pending" end
-    if A:IsCompleted(questID) then return "complete" end
     local inLog, failed = A:InLog(questID)
-    if inLog and not failed then
+    local onIt = inLog and not failed
+    -- A quest marked done by hand and taken again reads as the one you are on
+    if A:IsCompleted(questID) and not (onIt and A.IsMarkedDone and A:IsMarkedDone(questID)) then return "complete" end
+    if onIt then
         local Cache = ns:GetSubsystem("Cache")
         local q = Cache and Cache.Get and Cache:Get(questID)
         if q and ns.QuestIsDone and ns.QuestIsDone(q) then return "turnin" end
@@ -867,6 +883,16 @@ local function fresh()
     wipe(_visiting)
 end
 
+-- A quest marked or unmarked by hand fires no game event, so the open guide, its map pins and the zone bar are asked again
+function CS:MarkChanged()
+    local CG = ns:GetSubsystem("ChainGuide")
+    if CG and CG.frame and CG.frame:IsShown() and CG.RenderCurrent then CG:RenderCurrent() end
+    local Pins = ns:GetSubsystem("ChainGuideMapPins")
+    if Pins and Pins.Refresh then Pins:Refresh() end
+    local Bridge = ns:GetSubsystem("TrackerBridge")
+    if Bridge and Bridge.ZoneCountChanged then Bridge:ZoneCountChanged() end
+end
+
 function CS:Status(questID)
     fresh()
     return statusOf(questID)
@@ -891,7 +917,7 @@ function CS:Progress(chain)
     fresh()
     local done, active, total = 0, 0, 0
     for i = 1, #items do
-        if not items[i].breadcrumb then done, active, total = tally(statusOf(items[i].id), done, active, total) end
+        if not (items[i].breadcrumb or items[i].repeatable) then done, active, total = tally(statusOf(items[i].id), done, active, total) end
     end
     return done, active, total
 end
@@ -1069,8 +1095,8 @@ function CS:NextStep(chain)
         if it.crumbs and Database then it = Database:GetVariation(it) end
         local s = statusOf(it.id)
         if s == "active" or s == "turnin" then return it end
-        -- A breadcrumb you are on is still your next step, but one not taken is optional and never pointed at
-        local rank = not it.breadcrumb and ((s == "available" and 1) or (s == "pending" and 2)) or nil
+        -- A breadcrumb or repeatable quest you are on is still your next step, but one not taken is never pointed at
+        local rank = not (it.breadcrumb or it.repeatable) and ((s == "available" and 1) or (s == "pending" and 2)) or nil
         if rank then
             if D and foreign(busiestMap(D.start[it.id])) then rank = rank + 2 end
             if not bestRank or rank < bestRank then best, bestRank = it, rank end

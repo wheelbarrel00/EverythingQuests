@@ -384,19 +384,21 @@ local function list(v)
     if type(v) == "table" then local out = {}; for _, x in ipairs(v) do out[#out + 1] = x end; return out end
     return {}
 end
+-- Each quest once, as a quest can name one prerequisite in both its any-of and all-of lists
 local function prereqs(qid)
-    local out = {}
+    local out, seen = {}, {}
+    local function add(p) if not seen[p] then seen[p] = true; out[#out + 1] = p end end
     local any, all = A.pre and A.pre[qid], A.preAll and A.preAll[qid]
     if any or all or A.gates[qid] then
-        for _, p in ipairs(list(any)) do out[#out + 1] = p end
-        for _, p in ipairs(list(all)) do out[#out + 1] = p end
+        for _, p in ipairs(list(any)) do add(p) end
+        for _, p in ipairs(list(all)) do add(p) end
     else
         local r = quests[qid] or {}
-        for _, p in ipairs(list(r[Q_PREGROUP])) do out[#out + 1] = p end
-        for _, p in ipairs(list(r[Q_PRESINGLE])) do out[#out + 1] = p end
+        for _, p in ipairs(list(r[Q_PREGROUP])) do add(p) end
+        for _, p in ipairs(list(r[Q_PRESINGLE])) do add(p) end
     end
     local par = (A.parent and A.parent[qid]) or (quests[qid] and quests[qid][Q_PARENT])
-    if type(par) == "number" and par > 0 then out[#out + 1] = par end
+    if type(par) == "number" and par > 0 then add(par) end
     return out
 end
 local function startsInside(qid)

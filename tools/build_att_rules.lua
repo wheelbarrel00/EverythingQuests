@@ -50,6 +50,9 @@ local KEPT = {
     Forever = { [8411] = true, [5674] = true, [3504] = true },
 }
 
+-- Era quests a review found WoW Forever never offers though ATT keeps them: 9032, the Horde Bodley's Unfortunate Fate, which 8960 replaces for both factions
+local CLOSE_FOREVER = { [9032] = true }
+
 -- Keeps a reviewed quest open, and lists it so a later ATT release that agrees can retire it
 local function review(rules, kept, keptBy, leftOut)
     for id in pairs(kept) do
@@ -168,7 +171,7 @@ local function writeObjectives(sources, path, label)
 end
 
 -- WoW Forever: an Era quest ATT's Forever data leaves out is not released there, unless it closes otherwise or a Forever copy stands for it
-local function writeForever(forever, eraDir, outDir, foreverDir, twins, seen)
+local function writeForever(forever, eraDir, outDir, foreverDir, twins, seen, replaced)
     local era = dofile(here .. "forever_att.lua")(eraDir).quests
     local rules, open = { caps = {}, ended = {}, daily = {}, faction = {} }, {}
     for id, q in pairs(forever) do
@@ -192,6 +195,17 @@ local function writeForever(forever, eraDir, outDir, foreverDir, twins, seen)
             rules.faction[id] = q.faction
         end
     end
+    local replacedBy = {}
+    for _, e in ipairs(sortedKeys(replaced or {})) do
+        if not rules.ended[e] then rules.ended[e] = NOT_IN_GAME end
+        replacedBy[#replacedBy + 1] = ("%d (by %d)"):format(e, replaced[e])
+    end
+    local closedBy, closedUnneeded = {}, {}
+    for _, id in ipairs(sortedKeys(CLOSE_FOREVER)) do
+        -- Players seen taking it would prove the review wrong, so the closure then gives way and is listed for retiring
+        if rules.ended[id] or not era[id] or (seen and seen[id]) then closedUnneeded[#closedUnneeded + 1] = id
+        else rules.ended[id] = NOT_IN_GAME; closedBy[#closedBy + 1] = id end
+    end
     local keptBy = { kept = {}, unneeded = {} }
     review(rules, KEPT.Forever, keptBy, leftOut)
     -- A quest players were seen taking on WoW Forever is in the game, even where ATT calls it never implemented or removed
@@ -206,6 +220,11 @@ local function writeForever(forever, eraDir, outDir, foreverDir, twins, seen)
     table.sort(seenOpen)
     lines[#lines + 1] = ("-- att quests ATT calls not in the game that players were seen taking, kept open: %d: %s")
         :format(#seenOpen, table.concat(seenOpen, " "))
+    if #replacedBy > 0 then
+        lines[#lines + 1] = "-- att Era quests replaced by a new id players were seen taking, closed: " .. table.concat(replacedBy, ", ")
+    end
+    if #closedBy > 0 then lines[#lines + 1] = "-- att Era quests closed by review: " .. table.concat(closedBy, " ") end
+    if #closedUnneeded > 0 then lines[#lines + 1] = "-- att review closure no longer needed: " .. table.concat(closedUnneeded, " ") end
     if #fromCopy > 0 then
         table.sort(fromCopy)
         lines[#lines + 1] = "-- att rules read from the Forever copy of the same quest: " .. table.concat(fromCopy, ", ")

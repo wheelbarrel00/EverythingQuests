@@ -243,6 +243,8 @@ for itemID in pairs(items) do eraItems[itemID] = true end
 -- Its rows replace or add whole rows, so WoW Forever runs the Era data plus what its client added.
 local OVERLAYS = { forever = "classic" }
 local overlaid = {}
+-- Its regiven field: quests whose creature givers the peer rows replaced, so ATT's points for its own givers no longer say where they start
+overlaid.regiven = {}
 for name, baseFlavor in pairs(OVERLAYS) do
     local f = io.open(dir .. "/" .. name .. "QuestDB.lua", "rb")
     if f then
@@ -362,6 +364,12 @@ do
                 local row = into[id]
                 if not row and name ~= "quests" then row = {}; into[id] = row end
                 if row then
+                    local function givers()
+                        local set, g = {}, type(row[2]) == "table" and row[2][1]
+                        for _, n in ipairs(type(g) == "table" and g or {}) do set[n] = true end
+                        return set
+                    end
+                    local before = name == "quests" and givers()
                     -- Fills come last and only where nothing else gave, and a filled field's removals run again so they stand
                     local filled = {}
                     for pass = 1, 3 do
@@ -379,6 +387,11 @@ do
                                 end
                             end
                         end
+                    end
+                    if before and next(before) then
+                        local after, shared = givers(), false
+                        for n in pairs(after) do if before[n] then shared = true end end
+                        if next(after) and not shared then overlaid.regiven[id] = true end
                     end
                 else
                     skipped = skipped + 1
@@ -647,6 +660,8 @@ end
 local FAR_ITEM_KEEP = {}
 -- From the 2.22.0 data review, per new quest and item objective: none where no source sits where the quest sends you, objects for nodes only, creatures for the only ones that drop it, or Forever sources the item's list lacks
 local FAR_ITEM_FIX = {
+    -- 90789 replaces Era's Warlord Krellian (9362), and its shell drops from Scalebeard, whom the peer's traces place in Azshara
+    [90789] = { [1] = { item = 23250, npc = { 244188 } } },
     [90854] = { [1] = { item = 15564, none = true } },
     [91564] = { [1] = { item = 10561, none = true } },
     [92109] = { [3] = { item = 765, objects = true } },
@@ -670,6 +685,7 @@ local FAR_ITEM_FIX = {
     [94502] = { [1] = { item = 7812, none = true } },
     [95162] = { [1] = { item = 769, none = true } },
     [95613] = { [1] = { item = 17028, vendor = { 272437 } } },
+    [95818] = { [1] = { item = 3860, none = true }, [2] = { item = 4234, none = true }, [3] = { item = 3821, none = true } },
     [96081] = { [1] = { item = 4338, none = true } },
     [97168] = { [2] = { item = 18335, none = true } },
     [97184] = { [2] = { item = 18335, none = true } },
@@ -1183,6 +1199,11 @@ end
 
 local function startPoints(q, id)
     local own, sb = ownStarts and ownStarts[id], q[Q_STARTEDBY]
+    if own and overlaid.regiven[id] then
+        local kept = {}
+        for _, e in ipairs(own) do if e[4] ~= 1 then kept[#kept + 1] = e end end
+        own = #kept > 0 and kept or nil
+    end
     if own and type(sb) == "table" then return ownPoints(giverPoints(q), own, sb) end
     return giverPoints(q)
 end

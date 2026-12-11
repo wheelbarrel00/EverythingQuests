@@ -319,6 +319,17 @@ function QB:Build()
         ctx:ShowTooltip(f._hide, L["Hide from the map"], tip)
     end)
     f._hide:HookScript("OnLeave", function() ctx:HideTooltip() end)
+    f._mark = ctx:CreateCheckbox(content, L["Mark as completed"],
+        function()
+            local A = avail()
+            return A and A.IsMarkedDone and A:IsMarkedDone(QB:ShownQuest())
+        end,
+        function(v)
+            local A = avail()
+            local id = QB:ShownQuest()
+            if A and A.SetMarkedDone and id then A:SetMarkedDone(id, v) end
+        end,
+        L["Use this for a quest you finished that Everything Quests does not see as done, such as a repeatable or daily quest the game does not record as done. For this character only, it counts as done everywhere in Everything Quests and unlocks the quests that follow it, as a hand-in would. Quest History is not changed."])
     f._directions = ctx:CreateButton(content, L["Get Directions"], nil, function() QB:GetDirections() end)
     f._empty = ctx:CreateEmptyState(f.body, L["Pick a quest on the left."])
     f._empty:SetPoint("TOP", f.body, "CENTER", 0, 8)
@@ -408,7 +419,7 @@ function QB:RenderList()
         row.value = q.level > 0 and tostring(q.level) or "-"
         row.selected = (q.id == self._selected)
         row.muted = not (available or inLog)
-        row.icons = done and DONE_ICONS or nil
+        row.icons = (done and not inLog) and DONE_ICONS or nil
     end
     f._list:SetRows(_listRows)
 end
@@ -542,11 +553,12 @@ end
 
 local function statusOf(record, available, reason)
     if record.failed then return L["Failed, so you can take it again."], GOSSIP_AVAILABLE end
+    if record.marked and not record.inLog then return L["You marked this quest as completed."], "check" end
     if available and record.noPlace then return L["You can take this quest, but the map has no place for where it starts, such as inside a dungeon or from an item that drops."], GOSSIP_AVAILABLE end
     if available then return L["You can pick this up now."], GOSSIP_AVAILABLE end
     local text = reason and reasonText(reason) or L["Not available to you right now."]
-    if record.completed then return text, "check" end
     if record.inLog then return text, GOSSIP_ACTIVE end
+    if record.completed then return text, "check" end
     return text, nil
 end
 
@@ -589,6 +601,7 @@ function QB:RenderDetails()
         for _, p in ipairs(parts) do p:Hide() end
         f._zoneNote:Hide()
         f._hide:Hide()
+        f._mark:Hide()
         f._empty:Show()
         f._area:SetContentSize(_width, 1)
         return
@@ -690,6 +703,15 @@ function QB:RenderDetails()
         f._hide:SetPoint("TOPLEFT", content, "TOPLEFT", PAD_SIDE, -_y)
         f._hide:Refresh()
         _y = _y + f._hide:GetHeight()
+    end
+
+    f._mark:SetShown(record.canMark)
+    if record.canMark then
+        _y = _y + TAG_GAP
+        f._mark:ClearAllPoints()
+        f._mark:SetPoint("TOPLEFT", content, "TOPLEFT", PAD_SIDE, -_y)
+        f._mark:Refresh()
+        _y = _y + f._mark:GetHeight()
     end
 
     local reqs = {}
@@ -991,7 +1013,7 @@ function QB:RenderZone()
     local content = f._content
     _width = contentWidth(f)
     _y = PAD_TOP
-    for _, p in ipairs({ f._statusIcon, f._status, f._zoneNote, f._hide, f._directions, f._empty, f._back }) do p:Hide() end
+    for _, p in ipairs({ f._statusIcon, f._status, f._zoneNote, f._hide, f._mark, f._directions, f._empty, f._back }) do p:Hide() end
 
     local e = self._zone and self:Index()[self._zone]
     f:SetSection(e and entryName(e.key) or nil)

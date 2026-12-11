@@ -285,11 +285,12 @@ local function unverified(path, entity)
     return skip
 end
 
--- Fix lines a review found wrong: 99199's race and next step, copied from the Alliance quest beside it, and two rewards copied from traces, shares and all
+-- Fix lines a review found wrong: 99199's race and next step, two rewards copied from traces, 93567's lone Praise, 8254 chained to itself
 local WRONG = { ["foreverQuestFixes.lua"] = { [99199] = { "requiredRaces", "nextQuestInChain" },
-                                              [87288] = { "reputationReward" }, [93963] = { "reputationReward" } } }
+                                              [87288] = { "reputationReward" }, [93963] = { "reputationReward" },
+                                              [93567] = { "preQuestSingle" }, [8254] = { "nextQuestInChain" } } }
 
-local guesses, wrongs = 0, 0
+local guesses, wrongs, wrongSeen = 0, 0, {}
 local traceReward = {}
 local kept = { wowhead = {}, traced = {} }
 -- The Wowhead layer's fills go after every other layer's, so a name or finisher players were seen with comes first
@@ -322,6 +323,7 @@ for _, layer in ipairs(LAYERS) do
             end
             if name and wrong[id] and wrong[id][key] then
                 wrongs = wrongs + 1
+                wrongSeen[layer[1] .. " " .. id .. " " .. name] = true
             elseif name and skip[id] and skip[id][key] then
                 guesses = guesses + 1
             elseif name and taken then
@@ -435,10 +437,10 @@ end
 
 -- Values a review keeps against the peer's: a quest field held at our value, or one of a creature's areas dropped
 local HOLD = {
-    -- ATT gives 84198 Saving the Best for Last to paladins, as its rewards are, where the peer opens it to every class
-    quests = { [84198] = { field = 7, keep = 2 } },
-    -- The collector sees Cedric Dalton only on map 2548, so the trace's Redridge spawn (area 44) is not his
-    npcs = { [259353] = { field = 7, dropArea = 44 } },
+    -- [questID] = { field = n, keep = value }
+    quests = {},
+    -- [npcID] = { field = n, dropArea = areaID }
+    npcs = {},
 }
 for name, holds in pairs(HOLD) do
     for id, h in pairs(holds) do
@@ -461,8 +463,8 @@ for name, holds in pairs(HOLD) do
     end
 end
 
--- The steps after Oh No Ye Don't!, which neither layer links, in the order of Wowhead's series box
-local LINKS = { [84330] = 84319, [84414] = 84330, [84332] = 84414 }
+-- Links a review adds where neither layer links two steps: [questID] = the quest it follows
+local LINKS = {}
 for _, id in ipairs(sortedKeys(LINKS)) do
     local r, linked = newQuests[id], false
     if r and (r[12] or r[13]) or held[id] and held[id]:find("%[1[23]%]=") then linked = true end
@@ -473,6 +475,29 @@ for _, id in ipairs(sortedKeys(LINKS)) do
         out.quests[id] = out.quests[id] or {}
         table.insert(out.quests[id], { 13, "fill", { LINKS[id] } })
         io.stderr:write(("-- peer Forever link by review: quest %d follows %d\n"):format(id, LINKS[id]))
+    end
+end
+
+-- Era quests that stand in for a WoW Forever copy EQ lacks, as the converter keeps them, each taking its copy's giver and finisher
+local STAND_INS = { [8958] = 84185, [9009] = 84206, [9012] = 84209, [9013] = 84210 }
+do
+    local rules = dofile(srcDir .. "/attRules.lua")
+    for _, e in ipairs(sortedKeys(STAND_INS)) do
+        local copy, took = STAND_INS[e], {}
+        if not rules.ended[e] and not held[copy] and not newQuests[copy] then
+            for _, o in ipairs(out.quests[copy] or {}) do
+                if (o[1] == 2 or o[1] == 3) and o[2] == "set" then took[o[1]] = o[3] end
+            end
+        end
+        if took[2] or took[3] then
+            out.quests[e] = out.quests[e] or {}
+            for _, field in ipairs({ 2, 3 }) do
+                if took[field] then table.insert(out.quests[e], { field, "set", took[field] }) end
+            end
+            io.stderr:write(("-- peer Forever stand-in: quest %d takes %d's giver and finisher\n"):format(e, copy))
+        else
+            io.stderr:write(("-- peer Forever stand-in no longer needed: quest %d, closed or its copy %d is in the data\n"):format(e, copy))
+        end
     end
 end
 
@@ -489,7 +514,15 @@ for _, name in ipairs({ "quests", "npcs", "objects", "items", "newQuests" }) do
     parts[#parts + 1] = "},\n"
 end
 parts[#parts + 1] = "}\n"
-assert(wrongs == 4, "a fix line found wrong by review is gone or moved, so read WRONG again")
+for file, list in pairs(WRONG) do
+    for _, id in ipairs(sortedKeys(list)) do
+        for _, name in ipairs(list[id]) do
+            if not wrongSeen[file .. " " .. id .. " " .. name] then
+                io.stderr:write(("-- peer Forever fix found wrong by review no longer needed: quest %d %s\n"):format(id, name))
+            end
+        end
+    end
+end
 local path = srcDir .. "/peerForeverRows.lua"
 local f = assert(io.open(path, "wb"), "cannot write " .. path)
 f:write(table.concat(parts))

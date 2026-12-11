@@ -2521,6 +2521,9 @@ function Probe:Available()
     if A.HiddenCount then
         line("  quests this character hid from the map=%d", A:HiddenCount())
     end
+    if A.MarkedCount then
+        line("  quests this character marked as completed=%d", A:MarkedCount())
+    end
 
     line("5. on the map the player is standing in:")
     local mapID = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")

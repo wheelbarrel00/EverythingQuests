@@ -136,6 +136,7 @@ DB.defaults = {
         lastOptionsTab = "general",
         dailyDone = {},
         hiddenQuests = {},
+        markedDone = {},
     },
 }
 

@@ -328,7 +328,7 @@ function QB:Query(opts)
                 -- the detail pane beside it called the same quests available.
                 keep = A:Explain(questID) == true
             elseif scope == "completed" then
-                keep = A:IsCompleted(questID)
+                keep = A:IsCompleted(questID) and not A:InLog(questID)
             elseif scope == "log" then
                 keep = A:InLog(questID)
             elseif scope == "hidden" then
@@ -522,6 +522,8 @@ function QB:Record(questID)
     local ok, why = A:Explain(questID)
     r.available, r.reason = ok, why
     r.completed = A:IsCompleted(questID)
+    r.marked = A.IsMarkedDone and A:IsMarkedDone(questID) or false
+    r.canMark = A.CanMark and A:CanMark(questID) or false
     r.inLog, r.failed = A:InLog(questID)
 
     r.races   = raceNames(A, D, A:RaceMask(questID))

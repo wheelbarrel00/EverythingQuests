@@ -325,6 +325,11 @@ function Bridge:ApplyZoneCounter()
     end)
 end
 
+function Bridge:ZoneCountChanged()
+    local A = self._zoneCounter and api()
+    if A and A.ZoneCountChanged then A:ZoneCountChanged() end
+end
+
 local DISTANCE_ID = "eq-distance"
 
 -- EQOT's Distance sort asks the game on retail and Forever, and only Era and TBC list the module that answers here

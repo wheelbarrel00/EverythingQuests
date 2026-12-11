@@ -5,6 +5,35 @@ All notable changes to Everything Quests will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.33.0] - 2026-12-10
+
+On Classic Era, Burning Crusade Classic and WoW Forever you can mark a quest as completed for your character, and a repeatable quest no longer keeps a quest chain from being finished. On WoW Forever more of its own quests are in Everything Quests, from AllTheThings 5.5.2 and QuestieDB 1.1.11.
+
+### New Features
+
+- **Mark a quest as completed.** For a quest you finished that Everything Quests does not see as done, such as a repeatable or daily quest the game does not record as done, right-click its card in the Chain Guide and pick Mark as completed, or tick Mark as completed on its Quest Browser page. For that character, Everything Quests then counts it as done everywhere: the map's markers, the Chain Guide and its progress, the Quest Browser, NPC tooltips, the Dungeons and Raids guide and, on WoW Forever, the zone progress bar of EQ Objective Tracker. It also unlocks the quests that follow it, as a hand-in would. The mark stays until you untick it, on a daily quest too, and Quest History is not changed. If you take a marked quest again, it reads as in your quest log until you hand it in. Requested by synthosomatic.
+- **More WoW Forever quests.** The rest of WoW Forever's own Anthion's Parting Words, so every class but the Alliance warlock has its own, the Horde priest's and warrior's Saving the Best for Last, the mage quest Scalebeard in Azshara, which takes the place of Warlord Krellian, and Field of Honor: Week 4 and Week 5 in Tanaris are now in Everything Quests. WoW Forever now has 1,696 quests of its own in Everything Quests, 1,478 of them on the map.
+
+### Improvements
+
+- **A menu on Chain Guide cards.** A right-click on a quest card in the Chain Guide now opens a small menu with Quest details, which opens the quest's Quest Browser page as the right-click did before, and, for a quest you haven't handed in, Mark as completed.
+- **Anthion's Parting Words for the Horde paladin and the Alliance shaman** now start at Anthion in the Eastern Plaguelands instead of in a capital city.
+- **Every Saving the Best for Last has a hand-in.** The quests that had none, the Horde hunter's among them, now show where to hand them in.
+
+### Bug Fixes
+
+- **A repeatable quest kept a chain from being finished.** The game does not record a repeatable or daily quest as done, so in the Chain Guide a chain that ends in one, such as Onu is meditating in Darkshore's Cave Mushrooms chain, could never read as finished. Such a step now reads "(repeatable)", is left out of the chain's count, is never named its next step unless you are on it, and the Chain Guide's map pins show it only while it is in your quest log. A repeatable step followed by a quest that is not repeatable still counts.
+- **Lord Valthalak's amulet quests for every class.** On Classic Era and WoW Forever, each class version of Components of Importance, More Components of Importance and The Left and The Right Piece of Lord Valthalak's Amulet was open to every class, so the Quest Browser, the Chain Guide and the Dungeons and Raids guide showed a character all four. Each is now open only to the classes it is for, as on Burning Crusade Classic, and leads to their own next step.
+- **Silithus quests WoW Forever does not have.** 55 Silithus quests, such as Allegiance to Cenarion Circle and The Perfect Poison, are now left out on WoW Forever, as AllTheThings 5.5.2 lists them as not in WoW Forever, so the 13 of them that had a marker in Silithus, most at Cenarion Hold, no longer show one.
+- **Bodley's Unfortunate Fate** is now marked for the Horde as well as the Alliance, and the separate Horde version that WoW Forever does not offer is no longer marked.
+
+### Known Issues
+
+- Lifted by Legacy and one of the two Praise quests are marked for the Horde races and Night Elves, and Wake Memories and the other Praise for the Alliance races and the Undead, so a character of one of those two races may see a version meant for the other side. Before this update every character saw all four.
+- The Silithus quests above read in the Quest Browser as no longer in the game. If WoW Forever adds them later, they will come back with a data update.
+- The Alliance warlock's Anthion's Parting Words and the Horde warlock's Saving the Best for Last still read as the original quests, and WoW Forever's own Saving the Best for Last quests aren't on Blackrock Spire's page in the Dungeons and Raids guide.
+- Field of Honor: Week 5 waits for no earlier week, as neither source says which comes before it, so it is marked from the start beside Week 1, and it has no hand-in marker.
+
 ## [2.32.2] - 2026-12-07
 
 On retail and WoW Forever, hovering one of Everything Quests' map markers inside a quest's shaded area no longer shows the game's quest tooltip under Everything Quests' own, and opening the map from the Chain Guide, Get Directions, the Quest Browser or the Dungeons and Raids guide no longer leaves it in a state that may block an action.

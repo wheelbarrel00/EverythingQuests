@@ -92,9 +92,11 @@ end
 
 -- Hand-ins seen this session, as nothing measured says the client's completed list holds a quest during its own QUEST_TURNED_IN
 local _turnedIn = {}
+-- [questID] = true for a quest this character marked as completed by hand, read through preparePass
+local _marked
 
 local function isCompleted(questID)
-    if _turnedIn[questID] then return true end
+    if _turnedIn[questID] or (_marked and _marked[questID]) then return true end
     if _completedOk then return _completed[questID] and true or false end
     if C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted then
         return C_QuestLog.IsQuestFlaggedCompleted(questID) and true or false
@@ -358,6 +360,14 @@ local function hiddenStore()
     return char.hiddenQuests
 end
 
+local function markedStore()
+    local DB = ns:GetSubsystem("DB")
+    local char = DB and DB.char
+    if not char then return nil end
+    char.markedDone = char.markedDone or {}
+    return char.markedDone
+end
+
 local _dailyDone, _now, _invasionOn, _hidden
 
 -- preparePass drops every record whose reset has passed, so one still held is from today
@@ -478,12 +488,15 @@ local function isAvailable(questID, D, hideLowLevel, floor, unfiltered)
     local repeatable = (flags % (SF_REPEATABLE + SF_REPEATABLE)) >= SF_REPEATABLE
     local daily = D.daily and D.daily[questID]
 
-    -- A daily is judged by the record alone, as one TBC daily lacks the repeatable flag
-    if isCompleted(questID) and not (repeatable or daily) then return false, REASON_COMPLETED end
-    if daily and doneToday(questID) then return false, REASON_DAILY_DONE end
-
     local inLog, failed = logState(questID)
-    if inLog and not failed then return false, REASON_IN_LOG end
+    local onIt = inLog and not failed
+    -- A quest marked done by hand is done for this character, a repeatable or daily one too, until it is taken again
+    local marked = _marked and _marked[questID]
+    if marked and not onIt then return false, REASON_COMPLETED end
+    -- A daily is judged by the record alone, as one TBC daily lacks the repeatable flag
+    if not marked and isCompleted(questID) and not (repeatable or daily) then return false, REASON_COMPLETED end
+    if daily and doneToday(questID) then return false, REASON_DAILY_DONE end
+    if onIt then return false, REASON_IN_LOG end
 
     -- Ahead of race, class and level, as no character is offered it and the reason should say so
     local ended = D.ended and D.ended[questID]
@@ -587,6 +600,7 @@ local function preparePass()
     readSkills()
     _invasionOn = invasionRunning()
     _hidden = hiddenStore()
+    _marked = markedStore()
     -- Only TBC's and WoW Forever's daily tables have rows, so Classic Era never reads a clock or the record
     local D = data()
     _now = D and D.daily and next(D.daily) and serverNow() or nil
@@ -1102,6 +1116,43 @@ end
 function M:HiddenCount()
     local n = 0
     for _ in pairs(hiddenStore() or {}) do n = n + 1 end
+    return n
+end
+
+function M:IsMarkedDone(questID)
+    local store = markedStore()
+    return store ~= nil and store[questID] == true
+end
+
+-- Never written to Quest History, which records only what the game reports
+function M:SetMarkedDone(questID, on)
+    local store = markedStore()
+    if not (store and type(questID) == "number") then return false end
+    store[questID] = on and true or nil
+    M:Invalidate()
+    repaint()
+    local QB = ns:GetSubsystem("QuestBrowser")
+    if QB and QB.Refresh then QB:Refresh() end
+    local CS = ns:GetSubsystem("ChainGuideClassicSource")
+    if CS and CS.MarkChanged then CS:MarkChanged() end
+    local DG = ns:GetSubsystem("Dungeons")
+    if DG and DG.Refresh then DG:Refresh() end
+    return true
+end
+
+-- Offered for a quest the game does not report done and you are not on, and kept on a marked one to take the mark back
+function M:CanMark(questID)
+    if M:IsMarkedDone(questID) then return true end
+    local D = data()
+    if not (D and questID and D.gates[questID]) then return false end
+    ensure()
+    if not _prepared then preparePass() end
+    return not isCompleted(questID) and not logState(questID)
+end
+
+function M:MarkedCount()
+    local n = 0
+    for _ in pairs(markedStore() or {}) do n = n + 1 end
     return n
 end
 
