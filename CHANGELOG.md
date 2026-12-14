@@ -5,6 +5,34 @@ All notable changes to Everything Quests will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.34.0] - 2026-12-13
+
+On WoW Forever, Craftsman's Writs follow the December 8 hotfix and more of WoW Forever's own quests are in Everything Quests, from AllTheThings 5.5.5 and QuestieDB 1.1.14. On Classic Era and WoW Forever, a quest offered only until another quest is done now closes when that quest is done.
+
+### New Features
+
+- **More WoW Forever quests.** WoW Forever's own Anthion's Parting Words for the Alliance warlock and Saving the Best for Last for the Horde warlock are now in Everything Quests in place of the original quests, so every class has its own, and Field of Honor: Week 6 follows Weeks 1 to 5 in Tanaris. More quests now have a marker where you pick them up, such as Secret of the Barrow Deeps, A Ring of Gems, Karolek, A Quick Craft, Conquering the Island and Legacy of Valor. WoW Forever now has 1,705 quests of its own in Everything Quests, 1,491 of them on the map.
+- **Hyjal Summit in the Dungeons and Raids guide.** WoW Forever's Hyjal Summit is now listed under Raids, with its entrance in Mount Hyjal, and Ruins of Lordaeron now has its entrance and Get Directions.
+
+### Improvements
+
+- **Craftsman's Writs follow the December 8 hotfix.** Writs are one-time quests now, not dailies, and AllTheThings lists none of them as needing its profession, so every writ in the Quest Browser, six more of them now and 149 in all, is open to any character at its level: 10 for a Journeyman writ, 20 for an Expert writ and 35 for an Artisan writ. Their Reputation card shows 175, 225 or 300 with the Azeroth Commerce Authority for the Alliance or Durotar Supply and Logistics for the Horde. They still count as profession quests, so the map's Profession quests filter hides them and the zone progress bar leaves them out, as before, but as one-time quests the Repeatable quests filter no longer hides them. Potion of Demonslaying, the one WoW Forever writ you pick up from someone, now shows its "!" at Archmage Xylem in Azshara to every character from level 35, not only to alchemists.
+- **Quests that end once another quest is done.** On Classic Era and WoW Forever, about 20 quests the quest data offers only until another quest is done now close once that quest is done, and most of them stay open while it is only in your quest log, such as Water Sapta, Earth Sapta and Fire Sapta, Fine Gold Thread, Signal for Pickup and Onu is meditating. Their Quest Browser page says "A quest that ends this one is already done." Another Power Source? used to close while Tanaris Field Sampling was in your quest log, and now stays open until Tanaris Field Sampling is done.
+- **More hand-in and objective markers.** QuestieDB's WoW Forever player traces more than doubled, so 16 more quests show where to hand them in, 22 more show their objectives, and many more objective markers sit where players found them.
+
+### Bug Fixes
+
+- **Saving the Best for Last on Blackrock Spire's page.** WoW Forever's own Saving the Best for Last quests are now listed on Blackrock Spire's page in the Dungeons and Raids guide.
+- **Field of Honor: Week 5** now waits for Week 4, as the other weeks wait for the week before, and has a hand-in marker.
+- **The Darkmoon deck quests.** Darkmoon Beast Deck, Darkmoon Portals Deck, Darkmoon Warlords Deck and Darkmoon Elementals Deck no longer read as not released, as WoW Forever opened them on December 9.
+- **Ancient Sinew Wrapped Lamina, A Proper String and Stave of the Ancients** now read as not released, as the quest before them, The Ancient Leaf, is not released on WoW Forever.
+- **Quest corrections from QuestieDB 1.1.14.** On Classic Era and WoW Forever, quest data corrections reach quests such as Triage for the Horde, which now shows where to do it at Hammerfall, and Show Your Work and the Dragonscale, Elemental and Tribal Leatherworking quests no longer show a Reputation card for reputation they don't give.
+
+### Known Issues
+
+- You're Hired! and Special Deliveries, the writ quests added by the December 8 hotfix, aren't in Everything Quests yet, as this version of the game's quest table doesn't list them.
+- A few quests, such as Rift Away on WoW Forever and Triage, now mark the creatures they involve as creatures to kill, though the quest asks you to do something else with them.
+
 ## [2.33.0] - 2026-12-10
 
 On Classic Era, Burning Crusade Classic and WoW Forever you can mark a quest as completed for your character, and a repeatable quest no longer keeps a quest chain from being finished. On WoW Forever more of its own quests are in Everything Quests, from AllTheThings 5.5.2 and QuestieDB 1.1.11.

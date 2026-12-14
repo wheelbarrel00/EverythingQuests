@@ -299,6 +299,7 @@ local REASON_PREREQ      = "prerequisite"
 local REASON_BREADCRUMB  = "breadcrumb in your log"
 local REASON_FOLLOW_UP   = "follow-up taken"
 local REASON_LATER_STEP  = "later step done"
+local REASON_UNTIL_DONE  = "ended by another quest"
 local REASON_BRANCH      = "took another branch"
 local REASON_REPUTATION  = "reputation"
 local REASON_PROFESSION  = "profession"
@@ -471,6 +472,9 @@ local function ruledOut(questID, D, setAside)
     end
 
     if branchTaken(questID, D, leads) then return REASON_BRANCH end
+    -- Done for good once the quest that ends it is completed, never while that quest is only in the log
+    local untilID = D.untilDone and D.untilDone[questID]
+    if untilID and isCompleted(untilID) then return REASON_UNTIL_DONE end
     return nil
 end
 

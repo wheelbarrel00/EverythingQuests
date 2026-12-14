@@ -572,6 +572,7 @@ L["An earlier quest has to be finished first."] = "需要先完成前置任务�
 L["A breadcrumb quest in your log sends you here. Hand it in first."] = "你任务日志中的引导任务会指引你来这里，请先提交它。"
 L["A quest this breadcrumb leads to is already done or in your log."] = "此引导任务指向的任务已完成，或已在你的任务日志中。"
 L["A later step of this chain is already done or in your log."] = "此任务链的后续步骤已完成，或已在你的任务日志中。"
+L["A quest that ends this one is already done."] = "你已经完成了一个会结束这个任务的任务。"
 L["You took a different branch of this quest line."] = "你选择了此任务线的另一个分支。"
 L["Your reputation standing does not allow it."] = "你的声望等级不满足要求。"
 L["You do not have the skill this quest needs yet, or not at a high enough rank."] = "你尚未掌握此任务所需的技能，或技能等级不足。"

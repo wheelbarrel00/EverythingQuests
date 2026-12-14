@@ -584,6 +584,7 @@ L["An earlier quest has to be finished first."] = true
 L["A breadcrumb quest in your log sends you here. Hand it in first."] = true
 L["A quest this breadcrumb leads to is already done or in your log."] = true
 L["A later step of this chain is already done or in your log."] = true
+L["A quest that ends this one is already done."] = true
 L["You took a different branch of this quest line."] = true
 L["Your reputation standing does not allow it."] = true
 L["You do not have the skill this quest needs yet, or not at a high enough rank."] = true

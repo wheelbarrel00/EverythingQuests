@@ -915,7 +915,9 @@ for _, id in ipairs(ids) do
     for n, enc in ipairs(bestDiff and byDiff[bestDiff] or {}) do
         for _, npc in ipairs(enc.npcs) do encounterOrder[npc] = encounterOrder[npc] or n end
     end
-    out[#out + 1] = { id = id, map = i.map, area = i.area, name = name, raid = i.raid, size = RAID_SIZE[id] or (i.raid and nil or 5),
+    local size = 5
+    if i.raid then size = RAID_SIZE[id] end
+    out[#out + 1] = { id = id, map = i.map, area = i.area, name = name, raid = i.raid, size = size,
                       min = lo, max = hi, uiMaps = i.maps, entrance = entrance, lanes = lanes, added = i.objectiveAdded,
                       lfg = activities[i.map], bosses = bossesOf(i.map, name, areas, encounterOrder, i.raid), keys = keys,
                       attune = attune and chainsOf(attune) or nil, attuneItem = attuneItem, attuneSecond = attuneSecond }

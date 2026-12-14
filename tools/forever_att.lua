@@ -92,8 +92,8 @@ local function normalize(id, t, ctx)
     q.pre = numbers(t.sourceQuests)
     q.preCount = type(t.sqreq) == "number" and t.sqreq or nil
     q.excl = numbers(t.altQuests)
-    -- ATT files a profession's quests, such as WoW Forever's Craftsman's Writs, under its profession, which is their required skill
-    q.skill = type(t.requireSkill) == "number" and t.requireSkill or ctx.prof
+    -- ATT files a profession's quests under its profession, their required skill, unless a header above says the skill is not required
+    q.skill = not ctx.noSkill and (type(t.requireSkill) == "number" and t.requireSkill or ctx.prof) or nil
     q.minRep = pair(t.minReputation)
     q.maxRep = pair(t.maxReputation)
     q.repeatable = t.repeatable and true or nil
@@ -249,7 +249,8 @@ return function(dir)
         local t = node.t
         -- ATT sets u, awp, rwp and phase on a group for everything below it, and wing, difficulty and source come from nodes above
         ctx = { map = ctx.map, inst = ctx.inst, u = ctx.forced or t.u or ctx.u, forced = ctx.forced, awp = t.awp or ctx.awp,
-                rwp = t.rwp or ctx.rwp, phase = t.phase or ctx.phase, wing = ctx.wing, diff = ctx.diff, src = ctx.src, prof = ctx.prof }
+                rwp = t.rwp or ctx.rwp, phase = t.phase or ctx.phase, wing = ctx.wing, diff = ctx.diff, src = ctx.src, prof = ctx.prof,
+                noSkill = t.DontEnforceSkillRequirements and true or ctx.noSkill }
         if ctx.inst and (kind == "CreateHeader" or kind == "CreateCustomHeader") and type(node.id) == "number" then
             ctx.wing = ctx.wing or node.id
         elseif kind == "CreateDifficulty" and type(node.id) == "number" then ctx.diff = node.id end

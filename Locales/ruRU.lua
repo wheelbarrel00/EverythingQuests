@@ -582,6 +582,7 @@ L["An earlier quest has to be finished first."] = "Сначала нужно в�
 L["A breadcrumb quest in your log sends you here. Hand it in first."] = "Вводное задание в вашем журнале ведёт сюда. Сначала сдайте его."
 L["A quest this breadcrumb leads to is already done or in your log."] = "Задание, к которому ведёт это вводное задание, уже выполнено или находится в вашем журнале."
 L["A later step of this chain is already done or in your log."] = "Более поздний этап этой цепочки уже выполнен или находится в вашем журнале."
+L["A quest that ends this one is already done."] = "Уже выполнено задание, после которого это задание больше не предлагается."
 L["You took a different branch of this quest line."] = "Вы выбрали другую ветку этой цепочки заданий."
 L["Your reputation standing does not allow it."] = "Ваш уровень репутации не позволяет этого."
 L["You do not have the skill this quest needs yet, or not at a high enough rank."] = "У вас ещё нет навыка, нужного для этого задания, или его уровень недостаточно высок."

@@ -582,6 +582,7 @@ L["An earlier quest has to be finished first."] = "선행 퀘스트를 먼저 �
 L["A breadcrumb quest in your log sends you here. Hand it in first."] = "퀘스트 일지에 있는 안내 퀘스트가 이곳으로 안내합니다. 먼저 완료하세요."
 L["A quest this breadcrumb leads to is already done or in your log."] = "이 안내 퀘스트가 안내하는 퀘스트를 이미 완료했거나 퀘스트 일지에 가지고 있습니다."
 L["A later step of this chain is already done or in your log."] = "이 연계의 이후 단계를 이미 완료했거나 퀘스트 일지에 가지고 있습니다."
+L["A quest that ends this one is already done."] = "이 퀘스트를 끝내는 퀘스트를 이미 완료했습니다."
 L["You took a different branch of this quest line."] = "이 퀘스트 계열에서 다른 갈래를 선택했습니다."
 L["Your reputation standing does not allow it."] = "평판 등급이 조건에 맞지 않습니다."
 L["You do not have the skill this quest needs yet, or not at a high enough rank."] = "이 퀘스트에 필요한 기술이 아직 없거나 숙련도가 충분하지 않습니다."

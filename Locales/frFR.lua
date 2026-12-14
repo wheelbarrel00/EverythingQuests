@@ -580,6 +580,7 @@ L["An earlier quest has to be finished first."] = "Une quête précédente doit 
 L["A breadcrumb quest in your log sends you here. Hand it in first."] = "Une quête de liaison de votre journal vous envoie ici. Rendez-la d'abord."
 L["A quest this breadcrumb leads to is already done or in your log."] = "Une quête vers laquelle mène cette quête de liaison est déjà terminée ou dans votre journal."
 L["A later step of this chain is already done or in your log."] = "Une étape ultérieure de cette chaîne est déjà terminée ou dans votre journal."
+L["A quest that ends this one is already done."] = "Une quête qui met fin à celle-ci est déjà terminée."
 L["You took a different branch of this quest line."] = "Vous avez suivi une autre branche de cette série de quêtes."
 L["Your reputation standing does not allow it."] = "Votre niveau de réputation ne le permet pas."
 L["You do not have the skill this quest needs yet, or not at a high enough rank."] = "Vous n'avez pas encore la compétence requise par cette quête, ou pas à un rang assez élevé."

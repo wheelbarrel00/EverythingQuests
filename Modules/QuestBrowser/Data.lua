@@ -655,9 +655,10 @@ QB.BATTLEGROUND_KEY = 20000000
 local CLOSED = {
     ["race or class"] = true, ["above level range"] = true, ["not in the game"] = true, ["event not running"] = true,
     ["not released"] = true, ["later step done"] = true, ["took another branch"] = true, ["follow-up taken"] = true,
+    ["ended by another quest"] = true,
 }
 -- Shut by a choice the character made, so the quests it would have led to read as another branch, not as never open
-local CHOICE = { ["later step done"] = true, ["took another branch"] = true, ["follow-up taken"] = true }
+local CHOICE = { ["later step done"] = true, ["took another branch"] = true, ["follow-up taken"] = true, ["ended by another quest"] = true }
 -- Shut for now, so the quests behind it say why rather than never. In an any-of list a choice outranks these, and these outrank locked
 local CARRIED = { ["not released"] = true, ["reputation"] = true }
 local SHUT_RANK = { ["locked"] = 1, ["not released"] = 2, ["reputation"] = 2, ["took another branch"] = 3 }

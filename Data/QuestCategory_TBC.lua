@@ -6,7 +6,7 @@ local _, ns = ...
 --   4 event       specialFlags bit 1, which marks a quest completed by exploring
 --                 or by a script. It is NOT a holiday marker.
 --   8 class       the quest carries a required class mask
---  16 profession  the quest carries a required skill
+--  16 profession  the quest carries a required skill, or is one of WoW Forever's Craftsman's Writs
 -- A quest with no category at all is left out, so absence means ordinary quest.
 -- Derived entirely from the dump. The client's own GetQuestTagInfo answers only for
 -- quests it already knows, which is why it cannot drive a filter for unaccepted ones.

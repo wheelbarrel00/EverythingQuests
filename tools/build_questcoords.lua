@@ -670,7 +670,9 @@ local FAR_ITEM_FIX = {
     -- By Wowhead's drops the modulator comes from the harvest golems, not the Defias and murlocs the item's list adds, and the scope from the parts boxes
     [92911] = { [2] = { item = 4363, creatures = { [36] = true, [114] = true, [115] = true, [480] = true, [573] = true } },
                 [3] = { item = 4405, objects = true } },
-    [94213] = { [2] = { item = 3385, none = true } },
+    -- 94213's and 94244's first objective is the carried writ, which the peer's item traces drop from Loch Modan creatures
+    [94213] = { [1] = { item = 264013, none = true }, [2] = { item = 3385, none = true } },
+    [94244] = { [1] = { item = 264044, none = true } },
     [94230] = { [2] = { item = 4384, none = true } },
     [94233] = { [2] = { item = 6712, none = true } },
     [94258] = { [2] = { item = 4623, none = true } },
@@ -1786,7 +1788,7 @@ if mode == "available" then
     end
 
     local start, gates, names = {}, {}, {}
-    local pre, preAll, excl, chain, parent = {}, {}, {}, {}, {}
+    local pre, preAll, excl, chain, parent, untilDone = {}, {}, {}, {}, {}, {}
     local skill, minRep, maxRep = {}, {}, {}
     local emitted, sQuests, sPairs, widest = 0, 0, 0, 0
     local perPairHist = {}
@@ -1802,6 +1804,8 @@ if mode == "available" then
         excl[id]   = idList(q[Q_EXCLUSIVE])
         local nx = tonumber(q[Q_NEXTINCHAIN]); if nx and nx > 0 then chain[id] = nx end
         local pq = tonumber(q[Q_PARENT]);      if pq and pq > 0 then parent[id] = pq end
+        -- Field 33, availableUntilCompleted, written inline because the main chunk sits at Lua 5.1's 200-local limit
+        local ud = tonumber(q[33]);            if ud and ud > 0 then untilDone[id] = ud end
         skill[id]  = pairValue(q[Q_REQSKILL], 10000)
         minRep[id] = pairValue(q[Q_MINREP], 1000000)
         maxRep[id] = pairValue(q[Q_MAXREP], 1000000)
@@ -1811,9 +1815,8 @@ if mode == "available" then
     local function recordOnly(q, id)
         if VOUCHER[id] then return false end
         local nm = q[Q_NAME]
-        -- A WoW Forever writ goes to its profession's crafters, and an Era one comes at random from a Sealed Craftsman's Writ
-        local sk = q[Q_REQSKILL]
-        if type(nm) == "string" and nm:find("^Craftsman's Writ") and not (type(sk) == "table" and (tonumber(sk[1]) or 0) > 0) then
+        -- An Era writ comes at random from a Sealed Craftsman's Writ, so only WoW Forever's own writs get a record
+        if type(nm) == "string" and nm:find("^Craftsman's Writ") and not (overlaid[quests] and overlaid[quests][id]) then
             return false
         end
         if type(nm) ~= "string" or nm == "" or nm:find("UNUSED", 1, true) or nm:find("^%[PH%]") or nm:find("^OLD ")
@@ -1939,10 +1942,10 @@ if mode == "available" then
     table.sort(acceptIds)
 
     -- The reputation each quest gives as the dump states it, { factionID, amount, ... }, before any bonus or the game's own Aldor and Scryer loss
-    local Q_REPREWARD, rep = 26, {}
+    local rep = {}
     for id, q in pairs(quests) do
         local flat = {}
-        for _, p in ipairs(type(q[Q_REPREWARD]) == "table" and q[Q_REPREWARD] or {}) do
+        for _, p in ipairs(type(q[26]) == "table" and q[26] or {}) do
             local f, v = type(p) == "table" and tonumber(p[1]), type(p) == "table" and tonumber(p[2])
             if f and f > 0 and v and v ~= 0 then flat[#flat + 1] = f; flat[#flat + 1] = v end
         end
@@ -2140,6 +2143,12 @@ if mode == "available" then
     emitList("excl", excl)
     emitScalar("chain", chain)
     emitScalar("parent", parent)
+    -- Only where the peer data names one, so a flavor with none keeps its file as it was
+    if next(untilDone) then
+        local at = #parts + 1
+        emitScalar("untilDone", untilDone)
+        parts[at] = "},\n-- untilDone [questID] = questID  that quest completed rules this one out, never while it is in the log\nuntilDone = {\n"
+    end
     if crumbs then emitList("leads", leads) end
     emitScalar("skill", skill)
     emitScalar("minRep", minRep)
@@ -2244,6 +2253,10 @@ if mode == "available" then
         checkList("pre", pre)
         checkList("preAll", preAll)
         checkList("excl", excl)
+        for i = 1, #sortedIds do
+            local id = sortedIds[i]
+            assert((got.untilDone and got.untilDone[id]) == untilDone[id], ("quest %d untilDone changed on reload"):format(id))
+        end
         if crumbs then checkList("leads", leads) else assert(got.leads == nil, "leads emitted with no breadcrumbs file") end
         checkList("rep", rep)
         for i = 1, #sortedIds do
@@ -2639,7 +2652,7 @@ if mode == "category" then
         "--   4 event       specialFlags bit 1, which marks a quest completed by exploring\n",
         "--                 or by a script. It is NOT a holiday marker.\n",
         "--   8 class       the quest carries a required class mask\n",
-        "--  16 profession  the quest carries a required skill\n",
+        "--  16 profession  the quest carries a required skill, or is one of WoW Forever's Craftsman's Writs\n",
         "-- A quest with no category at all is left out, so absence means ordinary quest.\n",
         "-- Derived entirely from the dump. The client's own GetQuestTagInfo answers only for\n",
         "-- quests it already knows, which is why it cannot drive a filter for unaccepted ones.\n",
@@ -2681,7 +2694,9 @@ if mode == "category" then
         -- requiredSkill is {skillLineID, value}. Its presence is the claim, not the value -
         -- there is no reliable skill id to name lookup on this client, so only the fact ships.
         local skill = q[Q_REQSKILL]
-        if type(skill) == "table" and tonumber(skill[1]) and tonumber(skill[1]) > 0 then
+        -- WoW Forever's writs need no profession since December 2026, and are still a crafter's errand
+        local writ = overlaid[quests] and overlaid[quests][id] and type(q[Q_NAME]) == "string" and q[Q_NAME]:find("^Craftsman's Writ")
+        if writ or (type(skill) == "table" and tonumber(skill[1]) and tonumber(skill[1]) > 0) then
             mask = mask + CAT_PROFESSION
             counts.profession = counts.profession + 1
         end

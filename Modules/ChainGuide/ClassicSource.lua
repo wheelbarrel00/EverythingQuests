@@ -814,6 +814,7 @@ end
 -- Explain's refusal keys, compared as the Quest Browser compares them
 local REASON_LATER_STEP = "later step done"
 local REASON_FOLLOW_UP  = "follow-up taken"
+local REASON_UNTIL_DONE = "ended by another quest"
 local REASON_BRANCH     = "took another branch"
 local REASON_MAX_LEVEL  = "above level range"
 
@@ -833,8 +834,9 @@ local function ownStatus(questID)
     local ok, why = A:Explain(questID, true)
     if ok then return "available" end
     if A:Ended(questID) then return "ended", why end
-    local gone = (why == REASON_LATER_STEP or why == REASON_FOLLOW_UP or why == REASON_BRANCH) and why or A:RuledOut(questID)
-    if gone == REASON_LATER_STEP or gone == REASON_FOLLOW_UP then return "passed", gone end
+    local gone = (why == REASON_LATER_STEP or why == REASON_FOLLOW_UP or why == REASON_UNTIL_DONE or why == REASON_BRANCH) and why
+        or A:RuledOut(questID)
+    if gone == REASON_LATER_STEP or gone == REASON_FOLLOW_UP or gone == REASON_UNTIL_DONE then return "passed", gone end
     if gone == REASON_BRANCH then return "branch", gone end
     if why == REASON_MAX_LEVEL then return "outleveled", why end
     return "pending", why

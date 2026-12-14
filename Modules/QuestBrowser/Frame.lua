@@ -53,6 +53,7 @@ local function reasonText(reason)
     if reason == "breadcrumb in your log" then return L["A breadcrumb quest in your log sends you here. Hand it in first."] end
     if reason == "follow-up taken"      then return L["A quest this breadcrumb leads to is already done or in your log."] end
     if reason == "later step done"      then return L["A later step of this chain is already done or in your log."] end
+    if reason == "ended by another quest" then return L["A quest that ends this one is already done."] end
     if reason == "took another branch"  then return L["You took a different branch of this quest line."] end
     if reason == "reputation"           then return L["Your reputation standing does not allow it."] end
     if reason == "profession"           then return L["You do not have the skill this quest needs yet, or not at a high enough rank."] end

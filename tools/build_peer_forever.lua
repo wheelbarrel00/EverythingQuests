@@ -194,16 +194,22 @@ local function ourArea(zone)
     end
     dropped = dropped + 1
 end
+-- A real point only on maps EQ does not draw comes back nil, so the operation is skipped rather than emptying the field;
+-- a dungeon's -1,-1 alone still clears it, as the peer means
+local keptWhole = {}
 local function places(byZone)
     if type(byZone) ~= "table" then return byZone end
-    local out = {}
+    local out, lost = {}, false
     for zone, pts in pairs(byZone) do
         local area = ourArea(zone)
         if area then
             out[area] = out[area] or {}
             for _, p in ipairs(pts) do out[area][#out[area] + 1] = p end
+        else
+            for _, p in ipairs(pts) do if type(p) == "table" and p[1] ~= -1 then lost = true end end
         end
     end
+    if lost and next(out) == nil then return nil end
     return out
 end
 
@@ -236,7 +242,7 @@ local FIELDS = {
     quest = { name = "fill", startedBy = 2, finishedBy = 3, requiredLevel = 4, questLevel = 5, requiredRaces = 6, requiredClasses = 7,
               triggerEnd = 9, objectives = 10, preQuestGroup = 12, preQuestSingle = 13, exclusiveTo = 16,
               requiredSkill = 18, requiredMinRep = 19, requiredMaxRep = 20, nextQuestInChain = 22, specialFlags = 24, parentQuest = 25,
-              reputationReward = 26 },
+              reputationReward = 26, availableUntilCompleted = 33 },
     npc = { name = "fill", spawns = 7, friendlyToFaction = 13 },
     object = { name = "fill", spawns = 4 },
     item = { name = "fill", npcDrops = 2, objectDrops = 3, vendors = 14 },
@@ -285,10 +291,12 @@ local function unverified(path, entity)
     return skip
 end
 
--- Fix lines a review found wrong: 99199's race and next step, two rewards copied from traces, 93567's lone Praise, 8254 chained to itself
+-- Fix lines a review found wrong: 99199's race and next step, two rewards copied from traces, 93567's lone Praise, 8254 chained to itself;
+-- trace places that are no place: 98906's battleground win logged on the Barrens, 98286's skill-up on Stormwind
 local WRONG = { ["foreverQuestFixes.lua"] = { [99199] = { "requiredRaces", "nextQuestInChain" },
                                               [87288] = { "reputationReward" }, [93963] = { "reputationReward" },
-                                              [93567] = { "preQuestSingle" }, [8254] = { "nextQuestInChain" } } }
+                                              [93567] = { "preQuestSingle" }, [8254] = { "nextQuestInChain" } },
+                ["traces/foreverQuestTraces.lua"] = { [98906] = { "triggerEnd" }, [98286] = { "triggerEnd" } } }
 
 local guesses, wrongs, wrongSeen = 0, 0, {}
 local traceReward = {}
@@ -328,8 +336,14 @@ for _, layer in ipairs(LAYERS) do
                 guesses = guesses + 1
             elseif name and taken then
                 if FIELDS[entity][name] == "fill" then op = "fill" end
-                if field == 7 and entity == "npc" or field == 4 and entity == "object" then value = places(value) end
-                if field == 9 and entity == "quest" and type(value) == "table" then value = { value[1], places(value[2]) } end
+                if field == 7 and entity == "npc" or field == 4 and entity == "object" then
+                    value = places(value)
+                    if value == nil then keptWhole[#keptWhole + 1] = entity .. " " .. id end
+                end
+                if field == 9 and entity == "quest" and type(value) == "table" then
+                    local p = places(value[2])
+                    if value[2] ~= nil and p == nil then keptWhole[#keptWhole + 1] = "quest " .. id; value = nil else value = { value[1], p } end
+                end
                 if field == 6 and entity == "quest" then value = fold(value, id) end
                 if value ~= nil then
                     local list = layer.fillLast and op == "fill" and lastFills or out[ENTITY[entity]]
@@ -366,7 +380,7 @@ for _, id in ipairs(sortedKeys(kept.traced)) do
                 local field, value = key >= 1000 and key - 1000 or key, w[key]
                 if key > 0 and byIndex.quest[field] and row[field] == nil then
                     if field == 6 then value = fold(value, id) end
-                    if field == 9 and type(value) == "table" then value = { value[1], places(value[2]) } end
+                    if field == 9 and type(value) == "table" then value = { value[1], places(value[2]) or {} } end
                     row[field] = value
                 end
             end
@@ -383,7 +397,7 @@ for _, id in ipairs(sortedKeys(kept.traced)) do
 end
 
 -- Where the peer splits a quest's givers or finishers by the reader's faction, EQ shows the quest to both, so it takes both sides'
-local splitFinishers = 0
+local splitFinishers, splitRewards = 0, 0
 for _, source in ipairs({ { "foreverQuestFixes.lua", "ForeverQuestFixes" },
                           { "traces/foreverQuestDynamicTraces.lua", "ForeverQuestDynamicTraces", optional = true } }) do
     local path = peerDir .. "/src/corrections/Forever/" .. source[1]
@@ -399,6 +413,12 @@ for _, source in ipairs({ { "foreverQuestFixes.lua", "ForeverQuestFixes" },
         for _, side in ipairs(m.LoadDynamic and { "Alliance", "Horde" } or {}) do
             env.UnitFactionGroup = function() return side end
             for id, row in pairs(m:LoadDynamic()) do
+                -- Each side's own reward from the fixes, never the traces, such as the writs' trade faction, joined so the card shows the reader's side
+                if type(row[26]) == "table" and not source.optional then
+                    union[id] = union[id] or {}
+                    union[id][26] = union[id][26] or {}
+                    for _, r in ipairs(row[26]) do union[id][26][r[1]] = union[id][26][r[1]] or r[2] end
+                end
                 for _, field in ipairs({ 2, 3 }) do
                     local by = row[field]
                     if type(by) == "table" then
@@ -417,16 +437,24 @@ for _, source in ipairs({ { "foreverQuestFixes.lua", "ForeverQuestFixes" },
                 local u = union[id][field]
                 if u then table.insert(out.quests[id], { field, "add", { sortedKeys(u[1]), sortedKeys(u[2]) } }) end
             end
-            splitFinishers = splitFinishers + 1
+            local r = union[id][26]
+            if r then
+                local list = {}
+                for _, faction in ipairs(sortedKeys(r)) do list[#list + 1] = { faction, r[faction] } end
+                table.insert(out.quests[id], { 26, "set", list })
+                splitRewards = splitRewards + 1
+            end
+            if union[id][2] or union[id][3] then splitFinishers = splitFinishers + 1 end
         end
     end
 end
 
--- A quest the other layers give no reputation takes a trace naming one faction that passes no share, which can only be its own reward
+-- A quest new to WoW Forever the other layers give no reputation takes a trace naming one faction that passes no share, which can
+-- only be its own reward; an Era quest keeps the Era data's, since a trace there can be kill reputation or a battleground's own
 local fromTraces = 0
 for id, value in pairs(traceReward) do
     local list = out.quests[id] or {}
-    local given = sharing[value[1][1]]
+    local given = sharing[value[1][1]] or eraQuests[id]
     for _, o in ipairs(list) do if o[1] == 26 then given = true end end
     if not given then
         list[#list + 1] = { 26, "set", value }
@@ -437,10 +465,10 @@ end
 
 -- Values a review keeps against the peer's: a quest field held at our value, or one of a creature's areas dropped
 local HOLD = {
-    -- [questID] = { field = n, keep = value }
-    quests = {},
-    -- [npcID] = { field = n, dropArea = areaID }
-    npcs = {},
+    -- [questID] = { field = n, keep = value }: The Darkmoon Faire stays with its herald's faction, which the peer opened to every race
+    quests = { [7905] = { field = 6, keep = 77 }, [7926] = { field = 6, keep = 178 } },
+    -- [npcID] = { field = n, dropArea = areaID }: Sebastian Jurgens stands off Tanaris, and his Winterspring trace is Nami's spot
+    npcs = { [228956] = { field = 7, dropArea = 618 } },
 }
 for name, holds in pairs(HOLD) do
     for id, h in pairs(holds) do
@@ -530,9 +558,10 @@ f:close()
 assert(loadfile(path), path .. " does not load back")
 io.stderr:write("-- peer Forever operations: " .. table.concat(counts, ", ") .. "\n")
 io.stderr:write(("-- peer Forever fixes marked unverified, not taken: %d, found wrong by review, not taken: %d\n"):format(guesses, wrongs))
-io.stderr:write(("-- peer Forever givers and finishers taken from both factions' rows: %d quest(s)\n"):format(splitFinishers))
+io.stderr:write(("-- peer Forever givers and finishers taken from both factions' rows: %d quest(s), reputation: %d\n"):format(splitFinishers, splitRewards))
 io.stderr:write(("-- peer Forever reputation from a trace naming one faction that passes no share, for a quest the other layers give none: %d\n"):format(fromTraces))
 io.stderr:write(("-- peer Forever places: %d area(s) placed through their map, %d left out\n"):format(moved, dropped))
+io.stderr:write(("-- peer Forever places all on maps EQ does not draw, so the field kept: %d: %s\n"):format(#keptWhole, table.concat(keptWhole, ", ")))
 local newIds = sortedKeys(newQuests)
 io.stderr:write(("-- peer Forever quests players were seen taking, from the Wowhead layer where the data lacks them: %d: %s\n")
     :format(#newIds, table.concat(newIds, " ")))
