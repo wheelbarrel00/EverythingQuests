@@ -189,6 +189,15 @@ local function generalCard(self, content, stack)
             function() return warnGet() ~= false end,
             function(v) warnSet(v and true or false) end,
             L["A breadcrumb quest sends you to another quest giver, and the game stops offering it once you take the quest it leads to. If you take that quest while you could still have done the breadcrumb, a line in chat names the breadcrumb you skipped."]))
+        local beforeGet, beforeSet = generalSetting("warnBeforeBreadcrumb")
+        card:Add(self:CreateCheckbox(content, L["Warn before accepting a quest that closes a breadcrumb"],
+            function() return beforeGet() == true end,
+            function(v)
+                beforeSet(v and true or false)
+                local Card = ns:GetSubsystem("BreadcrumbCard")
+                if Card and not v then Card:Hide() end
+            end,
+            L["Before you accept a quest that would close a breadcrumb quest you can still pick up, a card beside the quest window names the breadcrumb and where to get it. While this is on, auto-accept and joining a group member's quest leave such a quest for you to accept."]))
     end
 
     if ns:GetSubsystem("Minimap") then

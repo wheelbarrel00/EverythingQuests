@@ -176,6 +176,11 @@ local function pvpQuest(questID, row)
     return (A and A.IsPvPQuest and A:IsPvPQuest(questID)) and true or false
 end
 
+local function closesBreadcrumb(questID)
+    local A = avail()
+    return (validID(questID) and A and A.HoldsForBreadcrumb and A:HoldsForBreadcrumb(questID)) and true or false
+end
+
 -- Why a quest is left to the player to accept, or nil. On retail and Forever a quest the accept window flags for PvP is always left to the player, so the game can ask first
 local function acceptRule(questID, row, atWindow)
     if ruleOn("autoAcceptSkipGroup", true) and groupStart(questID, row) then return "group" end
@@ -185,6 +190,7 @@ local function acceptRule(questID, row, atWindow)
         return "repeatable"
     end
     if ruleOn("autoAcceptSkipTrivial", true) and grayOffer(questID, row) then return "trivial" end
+    if closesBreadcrumb(questID) then return "breadcrumb" end
     return nil
 end
 
@@ -486,10 +492,11 @@ end
 -- ConfirmAcceptQuest leaves the popup up, and a full quest log raises the LOG_FULL variant instead.
 local ACCEPT_POPUPS = { "QUEST_ACCEPT", "QUEST_ACCEPT_LOG_FULL" }
 
-local function onQuestAcceptConfirm(_, who)
+local function onQuestAcceptConfirm(_, who, _, questID)
     if heldBack() then return end
     if not autoConfirmOn() then return end
     if not fromGroupMember(who) then return end
+    if closesBreadcrumb(questID) then return end
     local confirm = _G["ConfirmAcceptQuest"]
     if type(confirm) ~= "function" then return end
     confirm()

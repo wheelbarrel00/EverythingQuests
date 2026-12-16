@@ -2,7 +2,7 @@
 ## Title: Everything Quests
 ## Notes: Unified replacement for the Blizzard quest experience - world map overlays, nameplate quest icons, quest history, and a Midnight chain guide. The objective tracker installs alongside it as EQ Objective Tracker.
 ## Author: Wheelbarrel00
-## Version: 2.35.0
+## Version: 2.36.0
 ## Dependencies: EQObjectiveTracker
 ## SavedVariables: EverythingQuestsDB, EverythingQuestsChainCache, EverythingQuestsHistory, EverythingQuestsHistoryBackups
 ## SavedVariablesPerCharacter: EverythingQuestsCharDB
@@ -165,9 +165,10 @@ Modules\History\Session.lua
 # filters. Retail reads the same thing live from GetQuestTagInfo, so it needs none of it.
 # check-toc: flavor-only Data/QuestCategory_Classic.lua
 
-# Modules\MapPOI\Available.lua is the only consumer of that table. Listed by the flavor TOCs only
-# for the same reason, and it self-gates on the table's presence as well.
+# Modules\MapPOI\Available.lua and the breadcrumb card read that table, so only the flavor TOCs list them,
+# and both self-gate on the table's presence as well.
 # check-toc: flavor-only Modules/MapPOI/Available.lua
+# check-toc: flavor-only Modules/MapPOI/BreadcrumbCard.lua
 
 # The Quest Browser looks a quest up in the tables above, which is the only place that answer
 # exists on Classic. Retail can already open any quest in Blizzard's own quest log and map, so

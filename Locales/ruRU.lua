@@ -56,6 +56,8 @@ L["While you hold this key, EQ does not accept, hand in, decline or join quests 
 L["General"] = "Основные"
 L["Warn when you skip a breadcrumb quest"] = "Предупреждать о пропущенном вводном задании"
 L["A breadcrumb quest sends you to another quest giver, and the game stops offering it once you take the quest it leads to. If you take that quest while you could still have done the breadcrumb, a line in chat names the breadcrumb you skipped."] = "Вводное задание отправляет вас к другому персонажу, и игра перестаёт его предлагать, как только вы берёте задание, к которому оно ведёт. Если вы берёте это задание, пока ещё могли выполнить вводное, строка в чате назовёт пропущенное вводное задание."
+L["Warn before accepting a quest that closes a breadcrumb"] = "Предупреждать перед принятием задания, закрывающего вводное задание"
+L["Before you accept a quest that would close a breadcrumb quest you can still pick up, a card beside the quest window names the breadcrumb and where to get it. While this is on, auto-accept and joining a group member's quest leave such a quest for you to accept."] = "Перед тем как вы примете задание, которое закроет ещё доступное вам вводное задание, рядом с окном задания появится карточка с названием вводного задания и местом, где его взять. Пока это включено, авто-принятие и присоединение к заданию участника группы оставляют такое задание вам для принятия вручную."
 L["Show minimap button"] = "Показывать кнопку у миникарты"
 L["Options Window Scale"] = "Масштаб окна настроек"
 L["Resizes this Everything Quests options window only. It does not change the quest tracker or anything shown in the game world. The new size applies when you let go of the slider."] = "Изменяет размер только этого окна настроек Everything Quests. Это не влияет на трекер заданий и ни на что, отображаемое в игровом мире. Новый размер применяется, когда вы отпускаете ползунок."
@@ -548,6 +550,15 @@ L["Player"] = "Игрок"
 
 -- ─── Modules/MapPOI/Available.lua ───
 L["|cffEBB706EQ|r: by accepting %s, you skipped its breadcrumb quest %s, which is no longer offered."] = "|cffEBB706EQ|r: приняв %s, вы пропустили вводное задание %s, и оно больше не предлагается."
+
+-- ─── Modules/MapPOI/BreadcrumbCard.lua ───
+L["%s, from %s in %s"] = "%s, выдаёт %s (%s)"
+L["%s, in %s"] = "%s (%s)"
+L["Everything Quests will not accept this quest for you."] = "Everything Quests не примет это задание за вас."
+L["Breadcrumbs still open"] = "Вводные задания ещё доступны"
+L["Breadcrumb still open"] = "Вводное задание ещё доступно"
+L["Accepting %s closes breadcrumb quests you can still pick up:"] = "Если принять %s, станут недоступны вводные задания, которые вы ещё можете взять:"
+L["Accepting %s closes a breadcrumb quest you can still pick up:"] = "Если принять %s, станет недоступно вводное задание, которое вы ещё можете взять:"
 
 -- ─── Modules/MapPOI/Pin.lua ───
 L["Dungeon entrance"] = "Вход в подземелье"

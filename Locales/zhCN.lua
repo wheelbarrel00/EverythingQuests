@@ -46,6 +46,8 @@ L["While you hold this key, EQ does not accept, hand in, decline or join quests 
 L["General"] = "通用"
 L["Warn when you skip a breadcrumb quest"] = "跳过引导任务时提醒"
 L["A breadcrumb quest sends you to another quest giver, and the game stops offering it once you take the quest it leads to. If you take that quest while you could still have done the breadcrumb, a line in chat names the breadcrumb you skipped."] = "引导任务会把你指引到另一个任务NPC，一旦你接取它指向的任务，游戏就不再提供它。若你在仍可完成引导任务时就接取了那个任务，聊天框会提示你跳过的引导任务。"
+L["Warn before accepting a quest that closes a breadcrumb"] = "在接受会关闭引导任务的任务前提醒"
+L["Before you accept a quest that would close a breadcrumb quest you can still pick up, a card beside the quest window names the breadcrumb and where to get it. While this is on, auto-accept and joining a group member's quest leave such a quest for you to accept."] = "在你接受一个会关闭仍可接取的引导任务的任务之前，任务窗口旁的卡片会列出该引导任务及其接取地点。开启此项时，自动接受和加入队友的任务会把这类任务留给你自己接受。"
 L["Show minimap button"] = "显示小地图按钮"
 L["Options Window Scale"] = "设置窗口缩放"
 L["Resizes this Everything Quests options window only. It does not change the quest tracker or anything shown in the game world. The new size applies when you let go of the slider."] = "仅调整Everything Quests选项窗口大小。不会修改任务追踪框或游戏内任何显示内容。松开滑块后新尺寸生效。"
@@ -538,6 +540,15 @@ L["Player"] = "玩家"
 
 -- ─── Modules/MapPOI/Available.lua ───
 L["|cffEBB706EQ|r: by accepting %s, you skipped its breadcrumb quest %s, which is no longer offered."] = "|cffEBB706EQ|r：接受%s后，你跳过了其引导任务%s，该任务已不再提供。"
+
+-- ─── Modules/MapPOI/BreadcrumbCard.lua ───
+L["%s, from %s in %s"] = "%s，由%s提供（%s）"
+L["%s, in %s"] = "%s（%s）"
+L["Everything Quests will not accept this quest for you."] = "Everything Quests 不会替你接受这个任务。"
+L["Breadcrumbs still open"] = "仍可接取的引导任务"
+L["Breadcrumb still open"] = "仍可接取的引导任务"
+L["Accepting %s closes breadcrumb quests you can still pick up:"] = "接受%s后，以下仍可接取的引导任务将不再提供："
+L["Accepting %s closes a breadcrumb quest you can still pick up:"] = "接受%s后，以下仍可接取的引导任务将不再提供："
 
 -- ─── Modules/MapPOI/Pin.lua ───
 L["Dungeon entrance"] = "地下城入口"

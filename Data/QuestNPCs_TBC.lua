@@ -5375,3 +5375,8 @@ ns.CLASSIC_QUEST_OBJECTIVE_IDS = {
 	[12513]={i={38329}},
 	[12515]={i={38329}},
 }
+
+-- [questID] = { [kind] = { talk, use } }, bit masks over the spawn table's objective bits of the creature (1) and item (3)
+-- objectives marked speak-to or use, so the map draws those badges in place of a kill or a loot
+ns.CLASSIC_QUEST_TALK = {
+}

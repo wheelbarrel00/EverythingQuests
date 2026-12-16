@@ -2,8 +2,8 @@
 
     python tools/gen_mapicons.py
 
-Writes Media/Textures/slay.tga, loot.tga, object.tga, entrance.tga and explore.tga. Media/Textures/skull.tga
-is NOT touched: it is the nameplate kill marker and keeps its own art.
+Writes Media/Textures/slay.tga, loot.tga, object.tga, entrance.tga, explore.tga, talk.tga and use.tga.
+Media/Textures/skull.tga is NOT touched: it is the nameplate kill marker and keeps its own art.
 
 The art is drawn at 18 units on the world map (Modules/MapPOI/Pin.xml) and 12 on the minimap
 (Modules/Minimap/QuestPins.lua), so any detail added here has to survive that.
@@ -37,6 +37,8 @@ KINDS = {
     "object":   {"top": (64, 190, 150), "bottom": (30, 150, 116), "deep": (14, 88, 68)},
     "entrance": {"top": (92, 148, 232), "bottom": (48, 106, 202), "deep": (20, 54, 120)},
     "explore":  {"top": (172, 116, 226), "bottom": (128, 72, 196), "deep": (66, 30, 112)},
+    "talk":     {"top": (96, 190, 96),  "bottom": (54, 148, 60),  "deep": (22, 84, 28)},
+    "use":      {"top": (196, 150, 104), "bottom": (156, 108, 66), "deep": (88, 56, 28)},
 }
 
 
@@ -136,12 +138,50 @@ def explore_holes(x, y):
     return False
 
 
+# Speak to someone: a speech bubble with its tail at the lower left.
+def talk(x, y):
+    if _rounded_rect(x, y, 0.262, 0.290, 0.738, 0.628, 0.090):
+        return True
+    if 0.600 <= y <= 0.752:                                         # tail
+        t = (y - 0.600) / 0.152
+        return 0.330 + t * 0.010 <= x <= 0.470 - t * 0.120
+    return False
+
+
+def talk_holes(x, y):
+    for cx in (0.390, 0.500, 0.610):                                # the three dots
+        if _ellipse(x, y, cx, 0.459, 0.038, 0.038):
+            return True
+    return False
+
+
+# Use or interact: an open hand, fingers up.
+def use(x, y):
+    if _rounded_rect(x, y, 0.360, 0.470, 0.650, 0.742, 0.070):     # palm
+        return True
+    for x0, top in ((0.364, 0.330), (0.432, 0.272), (0.500, 0.262), (0.568, 0.300)):
+        if _rounded_rect(x, y, x0, top, x0 + 0.058, 0.540, 0.029):  # fingers
+            return True
+    # thumb, slanted out to the left
+    if 0.468 <= y <= 0.672:
+        t = (y - 0.468) / 0.204
+        left = 0.262 + t * 0.098
+        return left <= x <= left + 0.074
+    return False
+
+
+def use_holes(x, y):
+    return False
+
+
 SHAPES = {
     "slay": (slay, slay_holes),
     "loot": (loot, loot_holes),
     "object": (obj, obj_holes),
     "entrance": (entrance, entrance_holes),
     "explore": (explore, explore_holes),
+    "talk": (talk, talk_holes),
+    "use": (use, use_holes),
 }
 
 
@@ -209,7 +249,7 @@ def write_tga(path, pixels):
 
 
 def main():
-    for name in ("slay", "loot", "object", "entrance", "explore"):
+    for name in ("slay", "loot", "object", "entrance", "explore", "talk", "use"):
         path = os.path.join(OUT_DIR, name + ".tga")
         size = write_tga(path, render(name))
         print("wrote %-38s %d bytes" % (path, size))

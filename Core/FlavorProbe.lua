@@ -2381,7 +2381,7 @@ function Probe:Media()
     out("EQ's own texture files - do they resolve")
     local BASE = "Interface\\AddOns\\EverythingQuests\\Media\\Textures\\"
     local FILES = {
-        "skull.tga", "slay.tga", "loot.tga", "object.tga", "entrance.tga", "explore.tga",
+        "skull.tga", "slay.tga", "loot.tga", "object.tga", "entrance.tga", "explore.tga", "talk.tga", "use.tga",
         "eq-logo-v3.tga", "discord.tga", "headerbar-softmask.tga",
     }
 

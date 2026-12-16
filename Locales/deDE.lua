@@ -46,6 +46,8 @@ L["While you hold this key, EQ does not accept, hand in, decline or join quests 
 L["General"] = "Allgemein"
 L["Warn when you skip a breadcrumb quest"] = "Warnen, wenn du eine Brotkrumenquest überspringst"
 L["A breadcrumb quest sends you to another quest giver, and the game stops offering it once you take the quest it leads to. If you take that quest while you could still have done the breadcrumb, a line in chat names the breadcrumb you skipped."] = "Eine Brotkrumenquest schickt dich zu einem anderen Questgeber, und das Spiel bietet sie nicht mehr an, sobald du die Quest annimmst, zu der sie führt. Nimmst du diese Quest an, während du die Brotkrumenquest noch hättest erledigen können, nennt eine Zeile im Chat die übersprungene Brotkrumenquest."
+L["Warn before accepting a quest that closes a breadcrumb"] = "Warnen, bevor du eine Quest annimmst, die eine Brotkrumenquest schließt"
+L["Before you accept a quest that would close a breadcrumb quest you can still pick up, a card beside the quest window names the breadcrumb and where to get it. While this is on, auto-accept and joining a group member's quest leave such a quest for you to accept."] = "Bevor du eine Quest annimmst, die eine Brotkrumenquest schließen würde, die du noch annehmen kannst, nennt ein Hinweisfenster neben dem Questfenster die Brotkrumenquest und wo du sie bekommst. Solange dies aktiviert ist, überlassen das automatische Annehmen und das Beitreten zur Quest eines Gruppenmitglieds dir das Annehmen einer solchen Quest."
 L["Show minimap button"] = "Minikartenschaltfläche anzeigen"
 L["Options Window Scale"] = "Skalierung des Optionsfensters"
 L["Resizes this Everything Quests options window only. It does not change the quest tracker or anything shown in the game world. The new size applies when you let go of the slider."] = "Ändert ausschließlich die Größe dieses Everything-Quests-Optionsfensters. Der Questtracker und alles in der Spielwelt bleiben unverändert. Die neue Größe wird übernommen, sobald du den Regler loslässt."
@@ -538,6 +540,15 @@ L["Player"] = "Spieler"
 
 -- ─── Modules/MapPOI/Available.lua ───
 L["|cffEBB706EQ|r: by accepting %s, you skipped its breadcrumb quest %s, which is no longer offered."] = "|cffEBB706EQ|r: Mit der Annahme von %s hast du die Brotkrumenquest %s übersprungen, die nicht mehr angeboten wird."
+
+-- ─── Modules/MapPOI/BreadcrumbCard.lua ───
+L["%s, from %s in %s"] = "%s, bei %s in %s"
+L["%s, in %s"] = "%s, in %s"
+L["Everything Quests will not accept this quest for you."] = "Everything Quests nimmt diese Quest nicht für dich an."
+L["Breadcrumbs still open"] = "Brotkrumenquests noch offen"
+L["Breadcrumb still open"] = "Brotkrumenquest noch offen"
+L["Accepting %s closes breadcrumb quests you can still pick up:"] = "Wenn du %s annimmst, werden Brotkrumenquests geschlossen, die du noch annehmen kannst:"
+L["Accepting %s closes a breadcrumb quest you can still pick up:"] = "Wenn du %s annimmst, wird eine Brotkrumenquest geschlossen, die du noch annehmen kannst:"
 
 -- ─── Modules/MapPOI/Pin.lua ───
 L["Dungeon entrance"] = "Dungeoneingang"

@@ -56,6 +56,8 @@ L["While you hold this key, EQ does not accept, hand in, decline or join quests 
 L["General"] = "일반"
 L["Warn when you skip a breadcrumb quest"] = "안내 퀘스트를 건너뛰면 알림"
 L["A breadcrumb quest sends you to another quest giver, and the game stops offering it once you take the quest it leads to. If you take that quest while you could still have done the breadcrumb, a line in chat names the breadcrumb you skipped."] = "안내 퀘스트는 다른 퀘스트 제공자에게 보내 주며, 안내하는 퀘스트를 받으면 게임에서 더 이상 제공하지 않습니다. 안내 퀘스트를 아직 할 수 있을 때 그 퀘스트를 받으면, 건너뛴 안내 퀘스트를 채팅에 알려 줍니다."
+L["Warn before accepting a quest that closes a breadcrumb"] = "안내 퀘스트를 닫는 퀘스트를 수락하기 전에 알림"
+L["Before you accept a quest that would close a breadcrumb quest you can still pick up, a card beside the quest window names the breadcrumb and where to get it. While this is on, auto-accept and joining a group member's quest leave such a quest for you to accept."] = "아직 받을 수 있는 안내 퀘스트를 닫게 되는 퀘스트를 수락하기 전에, 퀘스트 창 옆의 카드가 안내 퀘스트와 받는 곳을 알려 줍니다. 이 설정이 켜져 있는 동안에는 자동 수락과 파티원 퀘스트 참여가 그런 퀘스트를 직접 수락하도록 남겨 둡니다."
 L["Show minimap button"] = "미니맵 버튼 표시"
 L["Options Window Scale"] = "설정 창 배율"
 L["Resizes this Everything Quests options window only. It does not change the quest tracker or anything shown in the game world. The new size applies when you let go of the slider."] = "이 Everything Quests 설정 창의 크기만 조절합니다. 퀘스트 추적기나 게임 화면에 표시되는 것은 바뀌지 않습니다. 슬라이더에서 손을 떼면 새 크기가 적용됩니다."
@@ -548,6 +550,15 @@ L["Player"] = "플레이어"
 
 -- ─── Modules/MapPOI/Available.lua ───
 L["|cffEBB706EQ|r: by accepting %s, you skipped its breadcrumb quest %s, which is no longer offered."] = "|cffEBB706EQ|r: %s 퀘스트를 수락하여 안내 퀘스트 %s을(를) 건너뛰었으며, 더 이상 받을 수 없습니다."
+
+-- ─── Modules/MapPOI/BreadcrumbCard.lua ───
+L["%s, from %s in %s"] = "%s, 제공자: %s (%s)"
+L["%s, in %s"] = "%s (%s)"
+L["Everything Quests will not accept this quest for you."] = "Everything Quests는 이 퀘스트를 대신 수락하지 않습니다."
+L["Breadcrumbs still open"] = "아직 받을 수 있는 안내 퀘스트"
+L["Breadcrumb still open"] = "아직 받을 수 있는 안내 퀘스트"
+L["Accepting %s closes breadcrumb quests you can still pick up:"] = "%s 퀘스트를 수락하면 아직 받을 수 있는 안내 퀘스트를 더 이상 받을 수 없습니다:"
+L["Accepting %s closes a breadcrumb quest you can still pick up:"] = "%s 퀘스트를 수락하면 아직 받을 수 있는 안내 퀘스트를 더 이상 받을 수 없습니다:"
 
 -- ─── Modules/MapPOI/Pin.lua ───
 L["Dungeon entrance"] = "던전 입구"

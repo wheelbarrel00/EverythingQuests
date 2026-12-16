@@ -5,6 +5,24 @@ All notable changes to Everything Quests will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.36.0] - 2026-12-16
+
+On every Classic version, Everything Quests can warn you before you accept a quest that would close a breadcrumb quest you can still pick up. On Classic Era and WoW Forever, objectives where you speak with someone or use something now have markers of their own.
+
+### New Features
+
+- **A warning before a quest closes a breadcrumb.** On Classic Era, Burning Crusade Classic and WoW Forever, a new box in the General tab, "Warn before accepting a quest that closes a breadcrumb", shows a card when the quest you are about to accept would close a breadcrumb quest you can still pick up. The card sits beside the quest window, or near the top of the screen when a dialog addon such as Immersion replaces that window, and names each breadcrumb and, where Everything Quests knows it, who gives it and in which zone. While the box is on, Everything Quests does not accept such a quest for you, through auto-accept or a group member's quest, and the chat line after you accept no longer repeats a breadcrumb the card already named. The box is off by default. Requested by DracoChronicler.
+
+### Bug Fixes
+
+- **Speak-to and use objectives have markers of their own.** On Classic Era and WoW Forever, an objective you complete by speaking with someone now shows a speech bubble on the map and minimap, and one you complete by using an item or an ability on a creature shows a hand, where they showed the skull for a creature to kill or the sack for an item to loot. Eitrigg's Wisdom and What the Wind Carries now show the speech bubble at Eitrigg and Thrall, and on WoW Forever You're Hired! and Special Deliveries show it at their givers. Triage, Taming the Beast, Lazy Peons and Kodo Roundup show the hand.
+- **A Fine Egg** on Classic Era now shows Thunder Bluff +10 to a Horde character, as WoW Forever already did, instead of Darkspear Trolls. Burning Crusade Classic's own quest data is unchanged.
+
+### Known Issues
+
+- On Classic Era and WoW Forever, a few quests, such as Rift Away on WoW Forever, still mark the creatures they involve as creatures to kill, though the quest asks you to do something else with them.
+- On Burning Crusade Classic, objectives where you speak with someone or use something still show the skull for a creature to kill.
+
 ## [2.35.0] - 2026-12-15
 
 On WoW Forever, more of its own quests are in Everything Quests, You're Hired! and Special Deliveries among them, from AllTheThings 5.5.6 and QuestieDB 1.1.15. On every Classic version, the Reputation card no longer shows you a faction of the other side.

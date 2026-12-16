@@ -1625,11 +1625,68 @@ if mode == "npcs" then
     end
     parts[#parts + 1] = "}\n"
 
+    -- The peer's speak-to and use icons on an objective, which the spawns would otherwise draw as a kill or a loot
+    local STYLE = { [5] = 1, ICON_TYPE_TALK = 1, [17] = 2, ICON_TYPE_INTERACT = 2 }
+    local styleIds, styled, nStyled = {}, {}, 0
+    for id, q in pairs(quests) do
+        local o = type(q) == "table" and q[Q_OBJECTIVES]
+        if type(o) == "table" then
+            local masks = { [1] = { 0, 0 }, [3] = { 0, 0 } }
+            local any = false
+            local function mark(kind, slot, icon)
+                local s = icon ~= nil and STYLE[icon]
+                if not s then return end
+                masks[kind][s] = masks[kind][s] + 2 ^ slot
+                any = true
+            end
+            local n1 = type(o[1]) == "table" and #o[1] or 0
+            for i = 1, n1 do local e = o[1][i]; if type(e) == "table" then mark(1, i - 1, e[3]) end end
+            for i = 1, type(o[5]) == "table" and #o[5] or 0 do
+                local e = o[5][i]
+                if type(e) == "table" then mark(1, n1 + i - 1, e[4]) end
+            end
+            for i = 1, type(o[3]) == "table" and #o[3] or 0 do
+                local e = o[3][i]
+                if type(e) == "table" then mark(3, i - 1, e[3]) end
+            end
+            if any then
+                styled[id] = masks
+                styleIds[#styleIds + 1] = id
+            end
+        end
+    end
+    table.sort(styleIds)
+    parts[#parts + 1] = "\n-- [questID] = { [kind] = { talk, use } }, bit masks over the spawn table's objective bits of the creature (1) and item (3)\n"
+    parts[#parts + 1] = "-- objectives marked speak-to or use, so the map draws those badges in place of a kill or a loot\n"
+    parts[#parts + 1] = "ns.CLASSIC_QUEST_TALK = {\n"
+    for i = 1, #styleIds do
+        local id, masks = styleIds[i], styled[styleIds[i]]
+        local row = {}
+        for _, kind in ipairs({ 1, 3 }) do
+            local m = masks[kind]
+            if m[1] > 0 or m[2] > 0 then row[#row + 1] = ("[%d]={%.0f,%.0f}"):format(kind, m[1], m[2]) end
+        end
+        parts[#parts + 1] = ("\t[%d]={%s},\n"):format(id, table.concat(row, ","))
+        nStyled = nStyled + 1
+    end
+    parts[#parts + 1] = "}\n"
+
     local text = table.concat(parts)
 
     do
         local probe = {}
         assert(loadstring(text))("EQ", probe)
+        local gotStyle, seenStyle = assert(probe.CLASSIC_QUEST_TALK, "emitted file did not define the talk table"), 0
+        for qid, row in pairs(gotStyle) do
+            local want = assert(styled[qid], "talk row added on reload: " .. qid)
+            for _, kind in ipairs({ 1, 3 }) do
+                local w, g = want[kind], row[kind] or { 0, 0 }
+                assert(w[1] == g[1] and w[2] == g[2], ("quest %d kind %d talk masks changed on reload"):format(qid, kind))
+            end
+            seenStyle = seenStyle + 1
+        end
+        assert(seenStyle == nStyled, "talk row count changed on reload")
+        io.stderr:write(("-- talk and use objectives: %d quest(s)\n"):format(nStyled))
         local got = assert(probe.CLASSIC_QUEST_NPCS, "emitted file did not define the table")
         local gotIds, seenIds = assert(probe.CLASSIC_QUEST_OBJECTIVE_IDS, "emitted file did not define the id table"), 0
         for qid, row in pairs(gotIds) do

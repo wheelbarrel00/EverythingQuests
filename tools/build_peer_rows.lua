@@ -100,9 +100,11 @@ local HOLD = {
     -- 3375 Replacement Phial would wait for 2201, the quest the phial is used for
     -- 9123 gives the Argent Dawn 200, as the peer's own correction file and Wowhead have it, not its database's 1000
     -- 7905 and 7926 The Darkmoon Faire stay with their herald's faction, which the peer opened to every race
+    -- 2748 A Fine Egg gives the Horde Thunder Bluff, as the peer's faction fixes and its sibling eggs have it, not Darkspear Trolls
     quests = { [7905] = { [6] = true }, [7926] = { [6] = true }, [8121] = { [9] = arathiOnly }, [8122] = { [9] = arathiOnly },
                [8871] = { [2] = true }, [8872] = { [2] = true }, [8874] = { [2] = true }, [8875] = { [2] = true },
-               [3375] = { [13] = true }, [9123] = { [26] = function() return { { 529, 200 } } end } },
+               [3375] = { [13] = true }, [9123] = { [26] = function() return { { 529, 200 } } end },
+               [2748] = { [26] = function() return { { 81, 10 }, { 69, 10 } } end } },
     -- Lieutenant Nevell stands in Dun Morogh, and the peer files his spot under Ironforge
     npcs = { [16484] = { [7] = true } },
     objects = {},

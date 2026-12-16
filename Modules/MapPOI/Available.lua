@@ -990,6 +990,25 @@ function M:WarnSkipped(questID)
     end
 end
 
+function M:WarnsBeforeAccept()
+    local DB = ns:GetSubsystem("DB")
+    local general = DB and DB.db.profile.general
+    return general ~= nil and general.warnBeforeBreadcrumb == true
+end
+
+local _closing = {}
+
+-- With the warning on, a quest whose accept would close a breadcrumb is left for the player to accept
+function M:HoldsForBreadcrumb(questID)
+    if type(questID) ~= "number" or not self:WarnsBeforeAccept() then return false end
+    return #self:SkippedBreadcrumbs(questID, _closing) > 0
+end
+
+-- The warning named this quest's breadcrumbs, so the chat line after its accept would repeat it
+function M:MarkWarned(questID)
+    if type(questID) == "number" then _warned[questID] = true end
+end
+
 -- Race and class alone, the two gates no amount of play changes. Nil when the character cannot be read
 function M:CanEverTake(questID)
     local D = data()

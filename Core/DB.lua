@@ -31,6 +31,7 @@ DB.defaults = {
             npcQuestTooltips = true,
             -- focusArrow has no default here: unset, Bridge:FocusArrowOn reads it on for WoW Forever and off for retail
             warnSkippedBreadcrumbs = true,
+            warnBeforeBreadcrumb = false,
             -- "tomtom" (TomTom when installed, as before), "eq" (Everything Quests' own arrow) or "none"
             arrowStyle = "tomtom",
             arrowScale = 1,

@@ -419,7 +419,7 @@ local function placeEdges()
             if moved then
                 f.at = best
                 f.kind, f.objMask, f.srcID = c.kind[best], c.mask[best], c.src[best]
-                f.texture:SetTexture(ns.QuestPinTexture(f.complete, f.kind))
+                f.texture:SetTexture(ns.QuestPinTexture(f.complete, f.kind, qid, f.objMask))
                 f.texture:SetVertexColor(ns.QuestPinTint(f.kind, f.complete))
                 HBDP:AddMinimapIconWorld(REF, f, pinst, c.wx[best], c.wy[best], true)
             end
@@ -551,7 +551,7 @@ function M:Rebuild()
                 f.questID, f.kind, f.objMask = qid, Provider._ptKind[i], Provider._ptMask[i]
                 f.srcID = Provider._ptSrc[i]
                 f.fadeKey = qid .. ":" .. x .. ":" .. y
-                f.texture:SetTexture(ns.QuestPinTexture(q.isComplete, f.kind))
+                f.texture:SetTexture(ns.QuestPinTexture(q.isComplete, f.kind, qid, f.objMask))
                 f.texture:SetVertexColor(ns.QuestPinTint(f.kind, q.isComplete))
                 -- Answers false, not an error, when HereBeDragons has no world size for the map
                 if HBDP:AddMinimapIconMap(REF, f, mapID, x, y, false, false) then

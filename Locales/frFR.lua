@@ -54,6 +54,8 @@ L["While you hold this key, EQ does not accept, hand in, decline or join quests 
 L["General"] = "Général"
 L["Warn when you skip a breadcrumb quest"] = "Avertir quand vous sautez une quête de liaison"
 L["A breadcrumb quest sends you to another quest giver, and the game stops offering it once you take the quest it leads to. If you take that quest while you could still have done the breadcrumb, a line in chat names the breadcrumb you skipped."] = "Une quête de liaison vous envoie vers un autre donneur de quête, et le jeu cesse de la proposer dès que vous prenez la quête vers laquelle elle mène. Si vous prenez cette quête alors que vous pouviez encore faire la quête de liaison, une ligne dans la fenêtre de discussion nomme la quête de liaison sautée."
+L["Warn before accepting a quest that closes a breadcrumb"] = "Avertir avant d'accepter une quête qui ferme une quête de liaison"
+L["Before you accept a quest that would close a breadcrumb quest you can still pick up, a card beside the quest window names the breadcrumb and where to get it. While this is on, auto-accept and joining a group member's quest leave such a quest for you to accept."] = "Avant que vous n'acceptiez une quête qui fermerait une quête de liaison que vous pouvez encore prendre, un encadré à côté de la fenêtre de quête indique la quête de liaison et où l'obtenir. Tant que cette option est activée, l'acceptation automatique et la participation à la quête d'un membre du groupe vous laissent accepter vous-même une telle quête."
 L["Show minimap button"] = "Afficher le boûton de la mini-carte"
 L["Options Window Scale"] = "Échelle de la fenêtre d'options"
 L["Resizes this Everything Quests options window only. It does not change the quest tracker or anything shown in the game world. The new size applies when you let go of the slider."] = "Redimensionne uniquement cette fenêtre d'options d'Everything Quests. Cela ne modifie pas le module de suivi des quêtes ni rien de ce qui est affiché dans le monde du jeu. La nouvelle taille s'applique lorsque vous relâchez le curseur."
@@ -546,6 +548,15 @@ L["Player"] = "Joueur"
 
 -- ─── Modules/MapPOI/Available.lua ───
 L["|cffEBB706EQ|r: by accepting %s, you skipped its breadcrumb quest %s, which is no longer offered."] = "|cffEBB706EQ|r : en acceptant %s, vous avez sauté sa quête de liaison %s, qui n'est plus proposée."
+
+-- ─── Modules/MapPOI/BreadcrumbCard.lua ───
+L["%s, from %s in %s"] = "%s, auprès de %s (%s)"
+L["%s, in %s"] = "%s (%s)"
+L["Everything Quests will not accept this quest for you."] = "Everything Quests n'acceptera pas cette quête pour vous."
+L["Breadcrumbs still open"] = "Quêtes de liaison encore disponibles"
+L["Breadcrumb still open"] = "Quête de liaison encore disponible"
+L["Accepting %s closes breadcrumb quests you can still pick up:"] = "Accepter %s ferme des quêtes de liaison que vous pouvez encore prendre :"
+L["Accepting %s closes a breadcrumb quest you can still pick up:"] = "Accepter %s ferme une quête de liaison que vous pouvez encore prendre :"
 
 -- ─── Modules/MapPOI/Pin.lua ───
 L["Dungeon entrance"] = "Entrée du donjon"

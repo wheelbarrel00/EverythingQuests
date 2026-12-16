@@ -2,7 +2,7 @@
 ## Title: Everything Quests
 ## Notes: Quest markers on the world map and minimap, quest icons on nameplates, the Quest Browser, Quest History, the Chain Guide, auto-accept and auto-turn-in, and the /eqs options window.
 ## Author: Wheelbarrel00
-## Version: 2.35.0
+## Version: 2.36.0
 ## Dependencies: EQObjectiveTracker
 ## SavedVariables: EverythingQuestsDB, EverythingQuestsChainCache, EverythingQuestsHistory, EverythingQuestsHistoryBackups
 ## SavedVariablesPerCharacter: EverythingQuestsCharDB
@@ -122,6 +122,7 @@ Modules\MapPOI\Provider.lua
 # Quests you have NOT accepted. Reads its data table at RUNTIME and self-gates on its presence,
 # so its position relative to the Data block below does not matter.
 Modules\MapPOI\Available.lua
+Modules\MapPOI\BreadcrumbCard.lua
 
 # Whether each world event is running right now, so holiday quests are pinned only in season.
 # Available.lua asks for it at RUNTIME, so this position is for readability rather than load order.

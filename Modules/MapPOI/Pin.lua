@@ -19,16 +19,37 @@ local KIND_ICON = {
     [4] = MEDIA .. "explore.tga",
 }
 local ICON_ENTRANCE = MEDIA .. "entrance.tga"
+local STYLE_ICON = { MEDIA .. "talk.tga", MEDIA .. "use.tga" }
+
+local function hasBit(m, b) return m % (2 * b) >= b end
+
+-- A talk or use badge only where every objective the point marks is one, as a cell can mark a kill beside it, and talk for a mix of the two
+local function styleIcon(real, questID, mask)
+    local T = ns.CLASSIC_QUEST_TALK
+    local row = T and questID and T[questID]
+    local pair = row and row[real]
+    if not pair or type(mask) ~= "number" or mask <= 0 then return nil end
+    local anyTalk, b = false, 1
+    while b <= mask do
+        if hasBit(mask, b) then
+            local talk = hasBit(pair[1], b)
+            if not (talk or hasBit(pair[2], b)) then return nil end
+            anyTalk = anyTalk or talk
+        end
+        b = b * 2
+    end
+    return STYLE_ICON[anyTalk and 1 or 2]
+end
 
 -- SetAtlas raises on an unknown name and would cost the whole pin, so the atlas is checked once
 local RING_ATLAS = "worldquest-emissary-ring"
 local _ringAtlas
 
-function ns.QuestPinTexture(isComplete, kind)
+function ns.QuestPinTexture(isComplete, kind, questID, objMask)
     if isComplete then return ICON_QUEST_TURNIN end
     if kind and ns.QuestIsEntrance and ns.QuestIsEntrance(kind) then return ICON_ENTRANCE end
-    return (kind and KIND_ICON[ns.QuestRealKind and ns.QuestRealKind(kind) or kind])
-           or ICON_QUEST_AVAILABLE
+    local real = kind and (ns.QuestRealKind and ns.QuestRealKind(kind) or kind)
+    return (real and (styleIcon(real, questID, objMask) or KIND_ICON[real])) or ICON_QUEST_AVAILABLE
 end
 
 local AVAILABLE_RING = { 1.0, 0.82, 0.0 }
@@ -381,7 +402,7 @@ function Pin:OnAcquired(questID, x, y, isComplete, mapID, kind, objMask, avail, 
         self.icon:SetTexture(ICON_QUEST_AVAILABLE)
         self.icon:SetVertexColor(1, 1, 1, 1)
     else
-        self.icon:SetTexture(ns.QuestPinTexture(isComplete, kind))
+        self.icon:SetTexture(ns.QuestPinTexture(isComplete, kind, questID, objMask))
         self.icon:SetVertexColor(ns.QuestPinTint(kind, isComplete))
     end
     self.numberText:SetText("")
