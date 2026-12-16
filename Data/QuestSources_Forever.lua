@@ -17,7 +17,7 @@ local _, ns = ...
 --
 -- English. The client cannot name a creature it has never seen and offers no way to
 -- ask by id on this flavor, so unlike a quest title there is nothing to prefer over it.
--- 2 creature(s) and 0 object(s) used only by Forever supplement quests have no name yet, so their pins and Quest Browser lines show none.
+-- 1 creature(s) and 0 object(s) used only by Forever supplement quests have no name yet, so their pins and Quest Browser lines show none.
 ns.CLASSIC_QUEST_SOURCES = {
 npc = {
 	[167]="Morhan Coppertongue",
@@ -1764,6 +1764,7 @@ npc = {
 	[218160]="Aeonas the Vindicated",
 	[218229]="Captain Aransas",
 	[218230]="Wendel Mathers",
+	[218236]="Red Bag",
 	[220984]="Fizbuz Mithril",
 	[221269]="Maseara Autumnmoon",
 	[221575]="Elrick",
@@ -1998,6 +1999,7 @@ npc = {
 	[258570]="Da'grosh",
 	[258697]="Farmer Elbrim",
 	[258785]="High Priestess Mims",
+	[258908]="Noruu",
 	[258930]="Isaac Chan",
 	[258935]="Curly",
 	[258963]="Hurley",
@@ -2074,6 +2076,7 @@ npc = {
 	[263406]="Elaena Moonwhisper",
 	[263440]="Hamur",
 	[263445]="Mayena Earthseeker",
+	[263569]="Bryanna Embreeze",
 	[263570]="Creeg Bothunk",
 	[263613]="Brother Lowley",
 	[263664]="Raan Wildwind",

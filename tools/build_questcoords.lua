@@ -1947,7 +1947,10 @@ if mode == "available" then
         local flat = {}
         for _, p in ipairs(type(q[26]) == "table" and q[26] or {}) do
             local f, v = type(p) == "table" and tonumber(p[1]), type(p) == "table" and tonumber(p[2])
-            if f and f > 0 and v and v ~= 0 then flat[#flat + 1] = f; flat[#flat + 1] = v end
+            if f and f > 0 and v and v ~= 0 then
+                for i = 1, #flat, 2 do assert(flat[i] ~= f, ("quest %d rewards faction %d twice"):format(id, f)) end
+                flat[#flat + 1] = f; flat[#flat + 1] = v
+            end
         end
         if #flat > 0 then rep[id] = flat end
     end

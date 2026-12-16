@@ -214,9 +214,9 @@ local function repRewards(A, D, questID)
         has[flat[i]] = true
         if sides[flat[i]] then seen[sides[flat[i]]] = true end
     end
-    -- A quest for one side gives that side's factions, and a quest naming both sides' gives you your own side's
+    -- A quest for one side gives that side's factions, and any other gives you no faction of the other side
     local side = questSide(A, questID)
-    if not side and seen.Alliance and seen.Horde then side = UnitFactionGroup and UnitFactionGroup("player") end
+    if not side and (seen.Alliance or seen.Horde) then side = UnitFactionGroup and UnitFactionGroup("player") end
     if side ~= "Alliance" and side ~= "Horde" then side = nil end
     for i = 1, #flat - 1, 2 do
         if not (side and sides[flat[i]] and sides[flat[i]] ~= side) then

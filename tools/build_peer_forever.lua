@@ -1,7 +1,10 @@
 -- Writes peerForeverRows.lua into the WoW Forever source folder for build_questcoords.lua: a peer quest database's Forever
 -- player traces and hand fixes, as operations the generator lays over the Forever rows after the map conversion, since they
 -- were read on Forever. Of the peer's layer built from Wowhead the reputation each quest rewards is taken, a name and a
--- finisher where the data has none, and whole rows for quests the players' traces show taken that the data lacks.
+-- finisher where the data has none, whole rows for quests the players' traces show taken that the data lacks, and the name
+-- and places of a giver or taker of a quest EQ holds, new to WoW Forever, that no other layer places. The source folder must hold
+-- classicQuestDB.lua, classicNpcDB.lua, areaIdToUiMapId.lua and attRules.lua and, when the converter ran, foreverQuestDB.lua
+-- and foreverNpcDB.lua.
 --
 --   lua5.1 tools/build_peer_forever.lua <Forever source folder> <peer database folder> <WoW Forever's Faction table, as CSV>
 --                                       <WoW Forever's QuestV2 table, as CSV>
@@ -261,8 +264,11 @@ end
 local WOWHEAD = { [1] = true, [3] = true, [26] = true }
 -- A trace's races and classes join every one seen with the quest, a paladin quest's druids among them, so neither is taken
 local TRACE_SKIP = { [6] = true, [7] = true, [26] = true }
+-- Objectives a review set aside on the traces come from the Wowhead layer instead, only where nothing else gives them
+local REFILL = { [93362] = { [10] = true } }
 local LAYERS = {
-    { "generated/foreverBaseQuest.lua", "ForeverBaseQuest", "quest", only = WOWHEAD, fill = { [3] = true }, keep = "wowhead", fillLast = true },
+    { "generated/foreverBaseQuest.lua", "ForeverBaseQuest", "quest", only = WOWHEAD, fill = { [3] = true }, keep = "wowhead", fillLast = true,
+      refill = REFILL },
     { "traces/foreverQuestTraces.lua", "ForeverQuestTraces", "quest", without = TRACE_SKIP, oneFaction = true, keep = "traced" },
     { "traces/foreverQuestRelationTraces.lua", "ForeverQuestRelationTraces", "quest" },
     { "traces/foreverNpcTraces.lua", "ForeverNpcTraces", "npc" },
@@ -291,14 +297,16 @@ local function unverified(path, entity)
     return skip
 end
 
--- Fix lines a review found wrong: 99199's race and next step, two rewards copied from traces, 93567's lone Praise, 8254 chained to itself;
--- trace places that are no place: 98906's battleground win logged on the Barrens, 98286's skill-up on Stormwind
+-- Fix lines a review found wrong: 99199's race and next step, two rewards copied from traces, 93567's lone Praise, 8254 chained to itself.
+-- Trace lines a review found wrong: 98906's and 98908's battleground wins logged outside the battleground, 98286's skill-up on Stormwind, and
+-- 93362's objectives, whose kill credit for all four plants put every plant on every objective
 local WRONG = { ["foreverQuestFixes.lua"] = { [99199] = { "requiredRaces", "nextQuestInChain" },
                                               [87288] = { "reputationReward" }, [93963] = { "reputationReward" },
                                               [93567] = { "preQuestSingle" }, [8254] = { "nextQuestInChain" } },
-                ["traces/foreverQuestTraces.lua"] = { [98906] = { "triggerEnd" }, [98286] = { "triggerEnd" } } }
+                ["traces/foreverQuestTraces.lua"] = { [98906] = { "triggerEnd" }, [98908] = { "triggerEnd" },
+                                                     [98286] = { "triggerEnd" }, [93362] = { "objectives" } } }
 
-local guesses, wrongs, wrongSeen = 0, 0, {}
+local guesses, wrongs, wrongSeen, refilled = 0, 0, {}, {}
 local traceReward = {}
 local kept = { wowhead = {}, traced = {} }
 -- The Wowhead layer's fills go after every other layer's, so a name or finisher players were seen with comes first
@@ -324,9 +332,10 @@ for _, layer in ipairs(LAYERS) do
             if key >= 1000 then op, field = "add", key - 1000 elseif key <= 0 then op, field = "remove", key + 1000 end
             local name = byIndex[entity][field]
             if layer.oneFaction and field == 26 and op == "set" and type(value) == "table" and #value == 1 then traceReward[id] = value end
-            local taken = not (layer.only and not layer.only[field] or layer.without and layer.without[field])
+            local refill = layer.refill and layer.refill[id] and layer.refill[id][field]
+            local taken = refill or not (layer.only and not layer.only[field] or layer.without and layer.without[field])
             -- Only where the data has none, so the Wowhead layer never replaces a finisher the game was seen to use
-            if layer.fill and layer.fill[field] then
+            if layer.fill and layer.fill[field] or refill then
                 if op == "set" then op = "fill" else taken = false end
             end
             if name and wrong[id] and wrong[id][key] then
@@ -346,6 +355,7 @@ for _, layer in ipairs(LAYERS) do
                 end
                 if field == 6 and entity == "quest" then value = fold(value, id) end
                 if value ~= nil then
+                    if refill then refilled[id .. " " .. field] = true end
                     local list = layer.fillLast and op == "fill" and lastFills or out[ENTITY[entity]]
                     list[id] = list[id] or {}
                     list[id][#list[id] + 1] = { field, op, value }
@@ -355,6 +365,13 @@ for _, layer in ipairs(LAYERS) do
         end
     end
     counts[#counts + 1] = ("%s %d"):format(layer[2], n)
+end
+for _, id in ipairs(sortedKeys(REFILL)) do
+    for _, field in ipairs(sortedKeys(REFILL[id])) do
+        if not refilled[id .. " " .. field] then
+            io.stderr:write(("-- peer Forever refill not applied: quest %d field %d, the Wowhead layer gives none to take\n"):format(id, field))
+        end
+    end
 end
 for _, id in ipairs(sortedKeys(lastFills)) do
     out.quests[id] = out.quests[id] or {}
@@ -417,6 +434,7 @@ for _, source in ipairs({ { "foreverQuestFixes.lua", "ForeverQuestFixes" },
                 if type(row[26]) == "table" and not source.optional then
                     union[id] = union[id] or {}
                     union[id][26] = union[id][26] or {}
+                    union[id].sides = (union[id].sides or 0) + 1
                     for _, r in ipairs(row[26]) do union[id][26][r[1]] = union[id][26][r[1]] or r[2] end
                 end
                 for _, field in ipairs({ 2, 3 }) do
@@ -441,7 +459,8 @@ for _, source in ipairs({ { "foreverQuestFixes.lua", "ForeverQuestFixes" },
             if r then
                 local list = {}
                 for _, faction in ipairs(sortedKeys(r)) do list[#list + 1] = { faction, r[faction] } end
-                table.insert(out.quests[id], { 26, "set", list })
+                -- A reward one side's fixes alone give leaves the other side's own, so it joins the quest's rather than replacing it
+                table.insert(out.quests[id], { 26, union[id].sides > 1 and "set" or "add", list })
                 splitRewards = splitRewards + 1
             end
             if union[id][2] or union[id][3] then splitFinishers = splitFinishers + 1 end
@@ -529,6 +548,57 @@ do
     end
 end
 
+-- A giver or taker of a quest EQ holds, new to WoW Forever and placed by no other layer, takes the Wowhead layer's name and places
+local wowheadPlaced = {}
+do
+    local people = {}
+    local function note(value)
+        local list = type(value) == "table" and value[1]
+        for _, n in ipairs(type(list) == "table" and list or {}) do people[n] = true end
+    end
+    for _, row in pairs(held) do
+        local chunk = loadstring("return " .. (row:gsub(",%s*$", "")))
+        local ok, t = false, nil
+        if chunk then ok, t = pcall(chunk) end
+        assert(ok and type(t) == "table", "a converter quest row does not load: " .. row:sub(1, 80))
+        note(t[2]); note(t[3])
+    end
+    for id, ops in pairs(out.quests) do
+        if eraQuests[id] or held[id] or newQuests[id] then
+            for _, o in ipairs(ops) do if (o[1] == 2 or o[1] == 3) and o[2] ~= "remove" then note(o[3]) end end
+        end
+    end
+    for _, row in pairs(newQuests) do note(row[2]); note(row[3]) end
+    local era = {}
+    for id in readAll(srcDir .. "/classicNpcDB.lua"):gmatch("\n%[(%d+)%] = {") do era[tonumber(id)] = true end
+    assert(next(era), srcDir .. "/classicNpcDB.lua does not read as the Era creature data")
+    local placed = {}
+    local converted = io.open(srcDir .. "/foreverNpcDB.lua", "rb")
+    if converted then
+        converted:close()
+        for id, row in pairs(block(srcDir .. "/foreverNpcDB.lua", "npcData = [[")) do
+            if type(row[7]) == "table" and next(row[7]) then placed[id] = true end
+        end
+    end
+    for id, ops in pairs(out.npcs) do
+        for _, o in ipairs(ops) do if o[1] == 7 and o[2] ~= "remove" and type(o[3]) == "table" and next(o[3]) then placed[id] = true end end
+    end
+    run(peerDir .. "/src/corrections/Forever/generated/foreverBaseNpc.lua", { QuestieLoader = Loader })
+    local base = assert(modules.ForeverBaseNpc, "no module ForeverBaseNpc"):Load()
+    local NAME, SPAWNS = KEYS.npc.name, KEYS.npc.spawns
+    for _, id in ipairs(sortedKeys(people)) do
+        local row = base[id]
+        local spawns = not era[id] and not placed[id] and row and (row[SPAWNS] or row[SPAWNS + 1000])
+        local where = spawns and places(spawns)
+        if where and next(where) then
+            out.npcs[id] = out.npcs[id] or {}
+            table.insert(out.npcs[id], { 7, "fill", where })
+            if type(row[NAME]) == "string" then table.insert(out.npcs[id], { 1, "fill", row[NAME] }) end
+            wowheadPlaced[#wowheadPlaced + 1] = id
+        end
+    end
+end
+
 if #unfoldable > 0 then
     table.sort(unfoldable)
     io.stderr:write("-- peer Forever races left out, Skyborne beside some original races EQ cannot hold: " .. table.concat(unfoldable, " ") .. "\n")
@@ -562,6 +632,8 @@ io.stderr:write(("-- peer Forever givers and finishers taken from both factions'
 io.stderr:write(("-- peer Forever reputation from a trace naming one faction that passes no share, for a quest the other layers give none: %d\n"):format(fromTraces))
 io.stderr:write(("-- peer Forever places: %d area(s) placed through their map, %d left out\n"):format(moved, dropped))
 io.stderr:write(("-- peer Forever places all on maps EQ does not draw, so the field kept: %d: %s\n"):format(#keptWhole, table.concat(keptWhole, ", ")))
+io.stderr:write(("-- peer Forever creatures given a place from the Wowhead layer, givers or takers new to WoW Forever of quests EQ holds that no layer placed: %d: %s\n")
+    :format(#wowheadPlaced, table.concat(wowheadPlaced, " ")))
 local newIds = sortedKeys(newQuests)
 io.stderr:write(("-- peer Forever quests players were seen taking, from the Wowhead layer where the data lacks them: %d: %s\n")
     :format(#newIds, table.concat(newIds, " ")))

@@ -2,6 +2,28 @@ local _, ns = ...
 
 ns.Changelog = {
     {
+        version = "2.35.0", date = "2026-12-15",
+        sections = {
+            { head = "New Features", items = {
+                { "More WoW Forever quests. You're Hired! and Special Deliveries, added with the December 8 hotfix's Craftsman's Writs, are now in Everything Quests, from Marcy Baker in Redridge Mountains for the Alliance and Dokimi at the Crossroads for the Horde. Many quests you start from an item you loot, such as Croaky's Head, Ukor's Lost Pack, Fang of Githyiss and Baron Marinous, now show where that item drops. WoW Forever now has 1,711 quests of its own in Everything Quests, 1,522 of them on the map.", forever = true },
+            } },
+            { head = "Improvements", items = {
+                { "Hyjal Summit in the Dungeons and Raids guide now shows its level, its bosses and Find a group, and A Lost Memento is listed under Pick up before you go on Blackmaw Hold's page.", forever = true },
+                { "Quest corrections from QuestieDB 1.1.15. On Classic Era and WoW Forever, Treats for Greatfather Winter and Treats for Great-father Winter no longer mark thousands of creatures for their Ice Cold Milk, which you buy, and mark the vendors who sell it. Metzen the Reindeer now shows only Metzen himself instead of also marking creatures scattered across the world. Rexxar has moved in Desolace, so The Champion of the Horde and the quests after it point to where he stands now. The three Lorekeeper Lydros librams now need level 54.", classic = true },
+            } },
+            { head = "Bug Fixes", items = {
+                { "The Reputation card shows only your own side's factions. A quest both sides can take showed you the other side's factions when it named only one side's, so on Classic Era and WoW Forever a Horde character saw Darnassus +150 on In Search of Thaelrid, and on WoW Forever Stormwind +75 on Overseas Delivery, which only the Alliance can gain. A faction of the other side is now left out once the game knows your faction. This reaches 7 quests on Classic Era, 7 on Burning Crusade Classic and 11 on WoW Forever.", classic = true },
+                { "Soldier's Solace and the level 59 Water of Hyjal in Mount Hyjal now show a purple flag where you complete them, instead of marking the creatures there to kill.", forever = true },
+                { "The Grave Knight no longer marks Image of Archmage Modera as the creature to kill. Its objective is inside the City of Dalaran, so it has no marker on the map.", forever = true },
+                { "Craftsman's Writ: Potion of Demonslaying now starts from its writ, as every other writ does, so Archmage Xylem in Azshara no longer shows a \"!\" for it.", forever = true },
+                { "Red Bag Blues now names Red Bag at its hand-in marker in Burning Steppes.", forever = true },
+            } },
+            { head = "Known Issues", items = {
+                { "On Classic Era and WoW Forever, Eitrigg's Wisdom and What the Wind Carries now mark Eitrigg and Thrall, whom you speak with, as a creature to kill, and Metzen the Reindeer marks Metzen the same way. On WoW Forever, You're Hired! and Special Deliveries show the same at their givers.", classic = true },
+            } },
+        },
+    },
+    {
         version = "2.34.0", date = "2026-12-13",
         sections = {
             { head = "New Features", items = {
