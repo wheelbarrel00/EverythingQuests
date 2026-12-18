@@ -2089,6 +2089,7 @@ npc = {
 	[264521]="Daythor Brellan",
 	[264663]="Dead Orc",
 	[264795]="Marn Euhorn",
+	[264797]="Aisarra Nightmeadow",
 	[264936]="Earthseer Farsen",
 	[264943]="Afadra Dunwall",
 	[265003]="Thom Filch",

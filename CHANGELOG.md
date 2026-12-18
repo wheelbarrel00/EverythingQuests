@@ -5,6 +5,30 @@ All notable changes to Everything Quests will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.37.0] - 2026-12-18
+
+On WoW Forever, from AllTheThings 5.5.8, five new level 60 quests in Mount Hyjal are in Everything Quests, Blackthorne Blackout is no longer marked before you can take it, and the Barkskin Burrow quests are no longer marked while you are below Neutral with Barkskin Burrow.
+
+### New Features
+
+- **More WoW Forever quests.** Five level 60 quests in Mount Hyjal are now in Everything Quests. Aisarra Nightmeadow offers Friendly Advice, Choice Ammunition for engineers, Dust to Dust for enchanters and, for the Horde, A Useful Concoction for alchemists, and Rhylin Stonethorn beside her offers Skill Issue to the Horde. WoW Forever now has 1,717 quests of its own in Everything Quests, 1,527 of them on the map.
+
+### Improvements
+
+- **More objective markers in Mount Hyjal.** Siegecraft and A Thorny Solution now show where you complete them.
+
+### Bug Fixes
+
+- **Blackthorne Blackout waits for the quests before it.** Rhylin Stonethorn's Blackthorne Blackout in Mount Hyjal was marked before you could take it. It is now marked once Summit Sentries and Memory Mist are done.
+- **The Barkskin Burrow quests** in Mount Hyjal, such as Herbs of the Hollow, Burrow Beetles and Burrow Bonding, are no longer marked while Barkskin Burrow is below Neutral in your reputation list.
+- **Open Season and Barkskin Breakout** now mark both places the Barkskin Matriarch stands.
+
+### Known Issues
+
+- Friendly Advice needs 300 skill in Blacksmithing, Leatherworking or Tailoring, which Everything Quests cannot check yet, so it is marked for every level 60 character. Choice Ammunition, Dust to Dust and A Useful Concoction (Horde only) are each marked for any level 60 character with Engineering, Enchanting or Alchemy respectively, at any skill level.
+- Until Barkskin Burrow appears in your reputation list, its quests are still marked.
+- Siegecraft's marker, where you connect the battery cables and adjust the gears, shows the skull for a creature to kill.
+
 ## [2.36.0] - 2026-12-16
 
 On every Classic version, Everything Quests can warn you before you accept a quest that would close a breadcrumb quest you can still pick up. On Classic Era and WoW Forever, objectives where you speak with someone or use something now have markers of their own.

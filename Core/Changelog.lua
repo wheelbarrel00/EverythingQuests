@@ -2,6 +2,27 @@ local _, ns = ...
 
 ns.Changelog = {
     {
+        version = "2.37.0", date = "2026-12-18",
+        sections = {
+            { head = "New Features", items = {
+                { "More WoW Forever quests. Five level 60 quests in Mount Hyjal are now in Everything Quests. Aisarra Nightmeadow offers Friendly Advice, Choice Ammunition for engineers, Dust to Dust for enchanters and, for the Horde, A Useful Concoction for alchemists, and Rhylin Stonethorn beside her offers Skill Issue to the Horde. WoW Forever now has 1,717 quests of its own in Everything Quests, 1,527 of them on the map.", forever = true },
+            } },
+            { head = "Improvements", items = {
+                { "More objective markers in Mount Hyjal. Siegecraft and A Thorny Solution now show where you complete them.", forever = true },
+            } },
+            { head = "Bug Fixes", items = {
+                { "Blackthorne Blackout waits for the quests before it. Rhylin Stonethorn's Blackthorne Blackout in Mount Hyjal was marked before you could take it. It is now marked once Summit Sentries and Memory Mist are done.", forever = true },
+                { "The Barkskin Burrow quests in Mount Hyjal, such as Herbs of the Hollow, Burrow Beetles and Burrow Bonding, are no longer marked while Barkskin Burrow is below Neutral in your reputation list.", forever = true },
+                { "Open Season and Barkskin Breakout now mark both places the Barkskin Matriarch stands.", forever = true },
+            } },
+            { head = "Known Issues", items = {
+                { "Friendly Advice needs 300 skill in Blacksmithing, Leatherworking or Tailoring, which Everything Quests cannot check yet, so it is marked for every level 60 character. Choice Ammunition, Dust to Dust and A Useful Concoction (Horde only) are each marked for any level 60 character with Engineering, Enchanting or Alchemy respectively, at any skill level.", forever = true },
+                { "Until Barkskin Burrow appears in your reputation list, its quests are still marked.", forever = true },
+                { "Siegecraft's marker, where you connect the battery cables and adjust the gears, shows the skull for a creature to kill.", forever = true },
+            } },
+        },
+    },
+    {
         version = "2.36.0", date = "2026-12-16",
         sections = {
             { head = "New Features", items = {

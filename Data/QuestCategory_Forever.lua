@@ -2449,6 +2449,9 @@ ns.CLASSIC_QUEST_CATEGORY = {
 	[96394]=1,
 	[96395]=1,
 	[96403]=1,
+	[96404]=16,
+	[96414]=16,
+	[96422]=16,
 	[96438]=8,
 	[96449]=8,
 	[96476]=8,
@@ -2599,6 +2602,7 @@ ns.CLASSIC_QUEST_CATEGORY = {
 	[98739]=8,
 	[98830]=1,
 	[99187]=8,
+	[99602]=1,
 }
 
 -- [questID] = where the game's quest log files the quest: a zone's map id, 1e7 plus the area id of a dungeon,
