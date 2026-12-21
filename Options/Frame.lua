@@ -37,7 +37,7 @@ end
 local ui = EUI:NewContext({
     id      = "EQ",
     title   = "Everything Quests",
-    version = ns.VERSION or "2.37.0",
+    version = ns.VERSION or "2.38.0",
     accent  = EUI.tokens.accents.EQ.accent,
     L       = L,
     tooltip = ns.Util.PinTooltip,
@@ -199,12 +199,20 @@ function Options:RegisterBlizzardCategory()
     self._blizzCategory = category
 end
 
-function Options:OnEnable()
-    self:RegisterBlizzardCategory()
-end
+-- Named here, after the locales, so the Key Bindings list shows the name the Map tab's tooltip quotes in each language
+_G["BINDING_NAME_CLICK EQQuestTargetButton:LeftButton"] = L["Target nearest quest mob"]
 
 local function unavailable()
     print(L["|cffEBB706EQ|r: that command is not available on this version of the game."])
+end
+
+function Options:OnEnable()
+    self:RegisterBlizzardCategory()
+    -- The target key's binding lists on every client, and where the Classic data is absent its button only says so
+    if not ns:GetSubsystem("QuestTarget") then
+        local b = CreateFrame("Button", "EQQuestTargetButton", UIParent)
+        b:SetScript("OnClick", unavailable)
+    end
 end
 
 -- Bindings.xml calls this

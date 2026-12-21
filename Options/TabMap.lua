@@ -383,6 +383,18 @@ local function nameplateCard(self, content, stack, w)
         L["Nudges the icon and count together up or down from the Position above (positive moves them up)."]))
 end
 
+-- The key itself is set in the game's Key Bindings, so the card holds only the marker
+local function targetKeyCard(self, content, stack)
+    if not ns:GetSubsystem("QuestTarget") then return end
+    local card = stack(self:CreateGroup(content, L["Target nearest quest mob"]))
+    card:Add(mapBox(self, content, "questTargetSkull", false, L["Mark the target with a skull"],
+        L["Set a key for \"Target nearest quest mob\" in the game's Key Bindings, under Everything Quests. It targets the nearest creature you still need for a quest in your log. With this ticked it also puts a skull over that creature. In a raid only the leader or an assistant can mark."],
+        function()
+            local QT = ns:GetSubsystem("QuestTarget")
+            if QT then QT:Refresh() end
+        end))
+end
+
 Options:RegisterTab({
     id    = "map",
     title = L["Map"],
@@ -406,6 +418,7 @@ Options:RegisterTab({
         categoryCard(self, content, stack)
         coordinatesCard(self, content, stack, w)
         tooltipsCard(self, content, stack)
+        targetKeyCard(self, content, stack)
         nameplateCard(self, content, stack, w)
         w.sync()
     end,

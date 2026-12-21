@@ -98,7 +98,7 @@ read_globals = {
     "debugprofilestop", "UpdateAddOnMemoryUsage", "GetAddOnMemoryUsage",
     "GetServerTime", "IsInInstance", "IsShiftKeyDown", "IsControlKeyDown", "IsMouseButtonDown", "SetCursor",
     "ALT_KEY", "SHIFT_KEY", "CTRL_KEY", "NONE_KEY",
-    "UnitIsPlayer", "UnitCanAttack", "UnitExists", "C_NamePlate", "C_TooltipInfo", "C_ContentTracking",
+    "UnitIsPlayer", "UnitCanAttack", "UnitExists", "UnitIsDead", "UIErrorsFrame", "SecureActionButton_ShouldUseOnKeyDown", "C_NamePlate", "C_TooltipInfo", "C_ContentTracking",
     "UnitClassification", "UnitIsBossMob",
     "GetInventorySlotInfo", "GetInventoryItemLink", "GetItemInfoInstant",
     "GetQuestLogItemLink", "GetQuestLogChoiceInfo", "GetNumQuestLogChoices",

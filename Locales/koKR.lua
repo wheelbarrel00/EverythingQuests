@@ -662,6 +662,9 @@ L["Done today"] = "오늘 완료함"
 L["Not yet"] = "아직 수락 불가"
 L["Not for you"] = "수락 불가"
 
+-- ─── Modules/QuestTarget.lua ───
+L["No quest mob nearby"] = "근처에 퀘스트 몹이 없습니다"
+
 -- ─── Modules/TrackerBridge.lua ───
 L["EQ Objective Tracker is not loaded, so the tracker is unavailable."] = "EQ Objective Tracker가 로드되지 않아 추적기를 사용할 수 없습니다."
 L["Open the Chain Guide"] = "연계 가이드 열기"
@@ -838,6 +841,9 @@ L["X offset"] = "가로 위치 조정"
 L["Nudges the icon and count together left or right from the Position above, so you can slide them right up against the health bar."] = "위의 위치를 기준으로 아이콘과 처치 수를 좌우로 함께 밀어 생명력 막대에 바짝 붙일 수 있습니다."
 L["Y offset"] = "세로 위치 조정"
 L["Nudges the icon and count together up or down from the Position above (positive moves them up)."] = "위의 위치를 기준으로 아이콘과 처치 수를 위아래로 함께 밉니다 (양수면 위로 이동)."
+L["Target nearest quest mob"] = "가장 가까운 퀘스트 몹 대상 지정"
+L["Mark the target with a skull"] = "대상에 해골 표시"
+L["Set a key for \"Target nearest quest mob\" in the game's Key Bindings, under Everything Quests. It targets the nearest creature you still need for a quest in your log. With this ticked it also puts a skull over that creature. In a raid only the leader or an assistant can mark."] = "게임의 단축키 설정에서 Everything Quests 아래의 \"가장 가까운 퀘스트 몹 대상 지정\"에 키를 지정하세요. 퀘스트 일지의 퀘스트에 아직 필요한 가장 가까운 대상을 지정합니다. 이 옵션을 켜면 그 대상 위에 해골 표시도 합니다. 공격대에서는 공격대장이나 부공격대장만 표시할 수 있습니다."
 
 -- ─── Options/TabQuestBrowser.lua ───
 L["Open Quest Browser"] = "퀘스트 검색기 열기"

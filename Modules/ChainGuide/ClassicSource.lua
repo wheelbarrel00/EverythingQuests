@@ -893,6 +893,7 @@ function CS:MarkChanged()
     if Pins and Pins.Refresh then Pins:Refresh() end
     local Bridge = ns:GetSubsystem("TrackerBridge")
     if Bridge and Bridge.ZoneCountChanged then Bridge:ZoneCountChanged() end
+    if Bridge and Bridge.ChainChanged then Bridge:ChainChanged() end
 end
 
 function CS:Status(questID)
@@ -922,6 +923,51 @@ function CS:Progress(chain)
         if not (items[i].breadcrumb or items[i].repeatable) then done, active, total = tally(statusOf(items[i].id), done, active, total) end
     end
     return done, active, total
+end
+
+local _counted, _reach, _seen = {}, {}, {}
+
+-- The deepest counted step at or above item i, through its connections and never the layout rows, which fans wrap
+local function reach(items, i)
+    local r = _reach[i]
+    if r then return r end
+    if _seen[i] then return 0 end
+    _seen[i] = true
+    local above = 0
+    local conn = items[i].connections
+    for j = 1, conn and #conn or 0 do
+        local p = reach(items, conn[j])
+        if p > above then above = p end
+    end
+    r = _counted[i] and above + 1 or above
+    _reach[i] = r
+    return r
+end
+
+-- EQ Objective Tracker's count after a quest's title: its step by depth and the chain's deepest step. A breadcrumb, a repeatable step or a closed step answers nil
+function CS:ChainStep(questID)
+    local chainID = self:ChainForQuest(questID)
+    local Database = database()
+    local chain = chainID and Database and Database.chains[chainID]
+    local items = chain and chain.items
+    if not items then return nil end
+    fresh()
+    wipe(_counted)
+    wipe(_reach)
+    wipe(_seen)
+    local target
+    for i = 1, #items do
+        local it = items[i]
+        _counted[i] = not (it.breadcrumb or it.repeatable) and not isClosed((statusOf(it.id)))
+        if it.id == questID then target = i end
+    end
+    if not (target and _counted[target]) then return nil end
+    local total = 0
+    for i = 1, #items do
+        local r = reach(items, i)
+        if r > total then total = r end
+    end
+    return reach(items, target), total
 end
 
 -- Instance, repeatable and profession quests are not a zone's to finish. Bits 4 (explored or scripted) and 8 (class) count

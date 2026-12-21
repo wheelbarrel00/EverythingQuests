@@ -18,4 +18,5 @@
         local D = O and O:Dungeons()
         if D then D:Toggle() end
     </Binding>
+    <Binding name="CLICK EQQuestTargetButton:LeftButton" category="BINDING_HEADER_EVERYTHINGQUESTS"/>
 </Bindings>

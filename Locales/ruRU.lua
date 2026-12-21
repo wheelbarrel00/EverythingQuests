@@ -662,6 +662,9 @@ L["Done today"] = "Выполнено сегодня"
 L["Not yet"] = "Пока недоступные"
 L["Not for you"] = "Недоступные вам"
 
+-- ─── Modules/QuestTarget.lua ───
+L["No quest mob nearby"] = "Поблизости нет мобов для задания"
+
 -- ─── Modules/TrackerBridge.lua ───
 L["EQ Objective Tracker is not loaded, so the tracker is unavailable."] = "EQ Objective Tracker не загружен, поэтому трекер недоступен."
 L["Open the Chain Guide"] = "Открыть гид по цепочкам"
@@ -838,6 +841,9 @@ L["X offset"] = "Смещение X"
 L["Nudges the icon and count together left or right from the Position above, so you can slide them right up against the health bar."] = "Сдвигает иконку и счётчик влево или вправо от выбранного положения, позволяя придвинуть их вплотную к полосе здоровья."
 L["Y offset"] = "Смещение Y"
 L["Nudges the icon and count together up or down from the Position above (positive moves them up)."] = "Сдвигает иконку и счётчик вверх или вниз от выбранного положения (положительные значения сдвигают вверх)."
+L["Target nearest quest mob"] = "Выбрать целью ближайшего моба для задания"
+L["Mark the target with a skull"] = "Отмечать цель черепом"
+L["Set a key for \"Target nearest quest mob\" in the game's Key Bindings, under Everything Quests. It targets the nearest creature you still need for a quest in your log. With this ticked it also puts a skull over that creature. In a raid only the leader or an assistant can mark."] = "Назначьте клавишу для «Выбрать целью ближайшего моба для задания» в окне «Назначение клавиш» игры, в разделе Everything Quests. Она выбирает целью ближайшее существо, которое вам ещё нужно для задания из журнала. Если галочка стоит, над этим существом также ставится череп. В рейде метки могут ставить только лидер или помощник."
 
 -- ─── Options/TabQuestBrowser.lua ───
 L["Open Quest Browser"] = "Открыть обозреватель заданий"

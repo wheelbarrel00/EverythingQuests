@@ -652,6 +652,9 @@ L["Done today"] = "Heute erledigt"
 L["Not yet"] = "Noch nicht verfügbar"
 L["Not for you"] = "Nicht für dich"
 
+-- ─── Modules/QuestTarget.lua ───
+L["No quest mob nearby"] = "Kein Questgegner in der Nähe"
+
 -- ─── Modules/TrackerBridge.lua ───
 L["EQ Objective Tracker is not loaded, so the tracker is unavailable."] = "Der EQ Objective Tracker ist nicht geladen, daher ist der Tracker nicht verfügbar."
 L["Open the Chain Guide"] = "Questreihenführer öffnen"
@@ -828,6 +831,9 @@ L["X offset"] = "X-Versatz"
 L["Nudges the icon and count together left or right from the Position above, so you can slide them right up against the health bar."] = "Verschiebt Symbol und Anzahl gemeinsam nach links oder rechts von der Position oben, sodass du sie direkt an die Lebensleiste rücken kannst."
 L["Y offset"] = "Y-Versatz"
 L["Nudges the icon and count together up or down from the Position above (positive moves them up)."] = "Verschiebt Symbol und Anzahl gemeinsam nach oben oder unten von der Position oben (positive Werte nach oben)."
+L["Target nearest quest mob"] = "Nächsten Questgegner anvisieren"
+L["Mark the target with a skull"] = "Ziel mit einem Totenschädel markieren"
+L["Set a key for \"Target nearest quest mob\" in the game's Key Bindings, under Everything Quests. It targets the nearest creature you still need for a quest in your log. With this ticked it also puts a skull over that creature. In a raid only the leader or an assistant can mark."] = "Lege in der Tastaturbelegung des Spiels unter Everything Quests eine Taste für „Nächsten Questgegner anvisieren“ fest. Sie visiert die nächstgelegene Kreatur an, die du noch für eine Quest in deinem Questlog brauchst. Ist dies angehakt, setzt sie zusätzlich einen Totenschädel über diese Kreatur. In einem Schlachtzug können nur der Leiter oder ein Assistent markieren."
 
 -- ─── Options/TabQuestBrowser.lua ───
 L["Open Quest Browser"] = "Questbrowser öffnen"

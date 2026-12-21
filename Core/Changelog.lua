@@ -2,6 +2,21 @@ local _, ns = ...
 
 ns.Changelog = {
     {
+        version = "2.38.0", date = "2026-12-20",
+        sections = {
+            { head = "New Features", items = {
+                { "Target nearest quest mob. A new key in the game's Key Bindings, under Everything Quests, targets the nearest creature you still need to kill, loot or buy something from for a quest in your log. Everything Quests keeps a list of up to six such creatures across your quests, nearest first by where they appear in its quest data, and brings it up to date as your quests change and as you move. Inside a dungeon or raid, where the game gives no position, its own quests come first. In combat the key uses the list from before the fight. When none of them is near, \"No quest mob nearby\" shows in the red error text and your previous target is kept. A box on the Map tab's new Target nearest quest mob card also puts a skull over the creature the key targets, when you can attack it. The box is off by default, and in a raid only the leader or an assistant can mark.", classic = true },
+                { "Chain steps after quest titles. With EQ Objective Tracker 2.40.0 or later and its Show chain progress after quest titles box ticked, a quest in one of the Chain Guide's chains shows its step and the number of steps in the chain's longest path after its title, such as (2/8). Quests you can do side by side share a step. Breadcrumb quests, repeatable steps at the end of a chain and steps your character can no longer take are not counted and show no step. Requested by Vrgasek.", classic = true },
+            } },
+            { head = "Improvements", items = {
+                { "Ready for WoW Forever 1.60.2. The WoW Forever TOC now also lists the upcoming 1.60.2 patch, so Everything Quests does not show as out of date when it arrives.", forever = true },
+            } },
+            { head = "Known Issues", items = {
+                { "The target key ranks creatures by where they appear in Everything Quests' quest data, not where they stand, so a creature right beside you can be passed over for one whose places in the data are nearer. Only the six nearest creatures across your quests are in the list, and with long names fewer fit.", classic = true },
+            } },
+        },
+    },
+    {
         version = "2.37.0", date = "2026-12-18",
         sections = {
             { head = "New Features", items = {

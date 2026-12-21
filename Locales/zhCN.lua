@@ -652,6 +652,9 @@ L["Done today"] = "今日已完成"
 L["Not yet"] = "暂时无法接取的"
 L["Not for you"] = "你无法接取的"
 
+-- ─── Modules/QuestTarget.lua ───
+L["No quest mob nearby"] = "附近没有任务怪物"
+
 -- ─── Modules/TrackerBridge.lua ───
 L["EQ Objective Tracker is not loaded, so the tracker is unavailable."] = "EQ Objective Tracker 未加载，追踪器不可用。"
 L["Open the Chain Guide"] = "打开任务链指南"
@@ -828,6 +831,9 @@ L["X offset"] = "X轴偏移"
 L["Nudges the icon and count together left or right from the Position above, so you can slide them right up against the health bar."] = "图标与计数整体左右偏移，可以紧贴血条摆放。"
 L["Y offset"] = "Y轴偏移"
 L["Nudges the icon and count together up or down from the Position above (positive moves them up)."] = "图标与计数整体上下偏移（正数向上移动）。"
+L["Target nearest quest mob"] = "选中最近的任务怪物"
+L["Mark the target with a skull"] = "用骷髅标记目标"
+L["Set a key for \"Target nearest quest mob\" in the game's Key Bindings, under Everything Quests. It targets the nearest creature you still need for a quest in your log. With this ticked it also puts a skull over that creature. In a raid only the leader or an assistant can mark."] = "在游戏的按键设置中，于 Everything Quests 下为「选中最近的任务怪物」设置按键。它会选中你任务日志中的任务仍需要的最近生物。勾选此项后，它还会在该生物头顶放上骷髅标记。在团队中只有团队领袖或助理可以标记。"
 
 -- ─── Options/TabQuestBrowser.lua ───
 L["Open Quest Browser"] = "打开任务浏览器"

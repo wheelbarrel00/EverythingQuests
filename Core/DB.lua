@@ -86,6 +86,7 @@ DB.defaults = {
             showMapCoords        = true,
             showMinimapCoords    = false,
             coordPrecision       = 1,
+            questTargetSkull     = false,
         },
         history = {
             enabled   = true,

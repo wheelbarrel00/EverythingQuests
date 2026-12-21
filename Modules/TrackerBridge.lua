@@ -285,30 +285,16 @@ end
 
 local ZONE_COUNTER_ID = "eq-forever-zones"
 
--- Its quest count catches the log arriving at login, which fires no QUEST_ACCEPTED
+-- Its quest count catches the log arriving at login, which fires no QUEST_ACCEPTED. Era and TBC have only the bare global
 local function questsInLog()
-    local count = C_QuestLog and C_QuestLog.GetNumQuestLogEntries
+    local count = (C_QuestLog and C_QuestLog.GetNumQuestLogEntries) or _G.GetNumQuestLogEntries
     if not count then return nil end
     local shown, quests = count()
     return quests or shown
 end
 
--- EQOT's zone bar counts quest lines, which Forever lacks, so on Forever EQ counts the zone from its own chains
-function Bridge:ApplyZoneCounter()
-    local A = api()
-    if not (A and A.AddZoneCounter and A.ZoneCountChanged) then return end
-    local CS = ns:GetSubsystem("ChainGuideClassicSource")
-    -- EQ Objective Tracker's bar routes zones on WoW Forever only, and Era and TBC lack the log count read below
-    if not (CS and ns.Compat.IsForever()) then return end
-    if self._zoneCounter then return end
-    self._zoneCounter = A:AddZoneCounter({
-        id    = ZONE_COUNTER_ID,
-        count = function(mapID) return CS:ZoneCount(mapID) end,
-    }) and true or false
-    if not self._zoneCounter then return end
-
-    -- EQOT's own recounts miss accepts and level changes and can read EQ's caches before they clear, so EQ asks for one, which EQOT runs a frame later
-    local function changed() A:ZoneCountChanged() end
+-- EQOT's own reads miss accepts and level changes and can read EQ's caches before they clear, so EQ tells it of each
+local function watchQuestChanges(changed)
     local Events = ns:GetSubsystem("Events")
     Events:On("QUEST_ACCEPTED", changed)
     Events:On("QUEST_TURNED_IN", changed)
@@ -325,9 +311,51 @@ function Bridge:ApplyZoneCounter()
     end)
 end
 
+-- EQOT's zone bar counts quest lines, which Forever lacks, so on Forever EQ counts the zone from its own chains
+function Bridge:ApplyZoneCounter()
+    local A = api()
+    if not (A and A.AddZoneCounter and A.ZoneCountChanged) then return end
+    local CS = ns:GetSubsystem("ChainGuideClassicSource")
+    -- EQ Objective Tracker's bar routes zones on WoW Forever only
+    if not (CS and ns.Compat.IsForever()) then return end
+    if self._zoneCounter then return end
+    self._zoneCounter = A:AddZoneCounter({
+        id    = ZONE_COUNTER_ID,
+        count = function(mapID) return CS:ZoneCount(mapID) end,
+    }) and true or false
+    if not self._zoneCounter then return end
+
+    watchQuestChanges(function() A:ZoneCountChanged() end)
+end
+
 function Bridge:ZoneCountChanged()
     local A = self._zoneCounter and api()
     if A and A.ZoneCountChanged then A:ZoneCountChanged() end
+end
+
+local CHAIN_SOURCE_ID = "eq-chains"
+local CHAIN_SETTLE = 0.2
+
+-- No client quest line names a Classic quest's chain, so EQOT's count after a title asks EQ on WoW Forever, Era and TBC, never on retail
+function Bridge:ApplyChainSource()
+    local A = api()
+    if not (A and A.AddChainSource and A.ChainChanged) then return end
+    local CS = ns:GetSubsystem("ChainGuideClassicSource")
+    if not (CS and ns.HAS_CLASSIC_SPAWNS) or self._chainSource then return end
+    self._chainSource = A:AddChainSource({
+        id    = CHAIN_SOURCE_ID,
+        chain = function(questID) return CS:ChainStep(questID) end,
+    }) and true or false
+    if not self._chainSource then return end
+
+    -- Settled after the gate's own handlers, and never from inside chain, which EQOT calls while it draws
+    local Events = ns:GetSubsystem("Events")
+    watchQuestChanges(function() Events:Debounce("eq-chain-changed", CHAIN_SETTLE, function() A:ChainChanged() end) end)
+end
+
+function Bridge:ChainChanged()
+    local A = self._chainSource and api()
+    if A and A.ChainChanged then A:ChainChanged() end
 end
 
 local DISTANCE_ID = "eq-distance"
@@ -436,4 +464,5 @@ function Bridge:OnEnable()
     self:ApplyTrackedRepaint()
     self:ApplyZoneCounter()
     self:ApplyDistanceSource()
+    self:ApplyChainSource()
 end

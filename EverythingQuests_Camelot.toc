@@ -1,8 +1,8 @@
-## Interface: 16001
+## Interface: 16001, 16002
 ## Title: Everything Quests
 ## Notes: Quest markers on the world map and minimap, quest icons on nameplates, the Quest Browser, Quest History, the Chain Guide, auto-accept and auto-turn-in, and the /eqs options window.
 ## Author: Wheelbarrel00
-## Version: 2.37.0
+## Version: 2.38.0
 ## Dependencies: EQObjectiveTracker
 ## SavedVariables: EverythingQuestsDB, EverythingQuestsChainCache, EverythingQuestsHistory, EverythingQuestsHistoryBackups
 ## SavedVariablesPerCharacter: EverythingQuestsCharDB
@@ -107,6 +107,7 @@ Modules\Group\Data.lua
 Modules\Group\Comms.lua
 
 Modules\Minimap\QuestPins.lua
+Modules\QuestTarget.lua
 Modules\Nameplates\QuestIcons.lua
 Modules\Tooltips\QuestTooltips.lua
 Modules\MapCoords.lua
