@@ -99,6 +99,7 @@ local function edges(D)
     end
     for q, nextID in pairs(D.chain) do link(kids, pars, q, nextID) end
     for q, parentID in pairs(D.parent) do link(kids, pars, parentID, q) end
+    for q, withID in pairs(D.startsWith or {}) do link(kids, pars, withID, q) end
     -- The generator takes breadcrumbs out of prerequisite lists, so this joins one with no chain link to its follow-ups
     for q, list in pairs(D.leads or {}) do
         for i = 1, #list do link(kids, pars, q, list[i]) end
@@ -871,6 +872,8 @@ local function statusOf(questID)
         end
         local parent = D.parent[questID]
         if parent and isClosed((statusOf(parent))) then blocked = true end
+        local withID = D.startsWith and D.startsWith[questID]
+        if withID and isClosed((statusOf(withID))) then blocked = true end
         _visiting[questID] = nil
         -- Only the quests a closed one would have led to are closed by it, never one with another way in
         if blocked then s, why = "branch", REASON_BRANCH end
@@ -1009,6 +1012,8 @@ local function lockedOut(A, D, questID)
         end
         local parent = D.parent[questID]
         if not locked and parent then locked = ask(parent) end
+        local withID = D.startsWith and D.startsWith[questID]
+        if not locked and withID then locked = ask(withID) end
     end
     _lockVisiting[questID] = nil
     -- A quest met again inside its own loop reads open, so only a locked answer or one that rests on no such guess is kept

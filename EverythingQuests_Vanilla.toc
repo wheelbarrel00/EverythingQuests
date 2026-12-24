@@ -2,7 +2,7 @@
 ## Title: Everything Quests
 ## Notes: Quest markers on the world map and minimap, quest icons on nameplates, the Quest Browser, Quest History, the Chain Guide, auto-accept and auto-turn-in, and the /eqs options window.
 ## Author: Wheelbarrel00
-## Version: 2.38.0
+## Version: 2.39.0
 ## Dependencies: EQObjectiveTracker
 ## SavedVariables: EverythingQuestsDB, EverythingQuestsChainCache, EverythingQuestsHistory, EverythingQuestsHistoryBackups
 ## SavedVariablesPerCharacter: EverythingQuestsCharDB
@@ -157,8 +157,8 @@ Modules\Group\Comms.lua
 Modules\Minimap\QuestPins.lua
 Modules\QuestTarget.lua
 
-# Yards to each quest for EQ Objective Tracker's Distance sort, which the game answers itself on retail
-# and Forever. Reaches MapPOIProvider, Cache and HereBeDragons at RUNTIME, so its position does not matter.
+# Yards to each quest and the zones it is in, for EQ Objective Tracker. Retail and Forever answer both from the game.
+# Reaches MapPOIProvider, Pin.lua, AvailableQuests, Cache and HereBeDragons at RUNTIME, so its position does not matter.
 Modules\QuestDistance.lua
 
 # Reads the mob table below at RUNTIME, not at file scope, so it is listed before the data.

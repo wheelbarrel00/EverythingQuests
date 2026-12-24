@@ -40,7 +40,7 @@ ns.CLASSIC_DUNGEONS = {
   lfg={801,1604},
   bosses={{"Ghamoo-ra",{4887}},{"Lady Sarevess",{4831}},{"Geilhast",{6243}},{"Lorgus Jett",{12902}},{"Old Serra'kis",{4830}},{"Twilight Lord Kelris",{4832}},{"Aku'mai",{4829}},{"Baron Aquanis",{12876}}},
   unlock={6562,1198,3765},
-  pickup={6563,{6564,6565},971,1275,1199,1740,6921},
+  pickup={{6563,6564,6565},971,1275,1199,1740,6921},
   inside={1200,6561,6922},
   after={}},
 [238]={map=34,area=717,name="Stormwind Stockade",raid=nil,size=5,min=22,max=34,uiMaps={225},entrance={1453,0.4230,0.5890},

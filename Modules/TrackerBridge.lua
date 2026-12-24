@@ -370,7 +370,29 @@ function Bridge:ApplyDistanceSource()
         id       = DISTANCE_ID,
         distance = function(questID) return D:Yards(questID) end,
     }) and true or false
-    if self._distance then D:Watch(function() A:DistanceChanged() end) end
+    if self._distance then D:Watch(function() Bridge:QuestPlacesChanged() end) end
+end
+
+local ZONE_SOURCE_ID = "eq-zones"
+
+-- EQOT's current zone filter asks the game's map on retail and Forever. Era and TBC's quest log names one zone per quest
+function Bridge:ApplyZoneSource()
+    local A = api()
+    if not (A and A.AddZoneSource and A.ZonesChanged) then return end
+    local D = ns:GetSubsystem("QuestDistance")
+    if not D or self._zoneSource then return end
+    self._zoneSource = A:AddZoneSource({
+        id     = ZONE_SOURCE_ID,
+        inZone = function(questID, mapID) return D:InZone(questID, mapID) end,
+    }) and true or false
+    if self._zoneSource then D:Watch(function() Bridge:QuestPlacesChanged() end) end
+end
+
+function Bridge:QuestPlacesChanged()
+    local A = api()
+    if not A then return end
+    if self._distance then A:DistanceChanged() end
+    if self._zoneSource then A:ZonesChanged() end
 end
 
 local function say(text) print("|cffEBB706EQ|r: " .. text) end
@@ -464,5 +486,6 @@ function Bridge:OnEnable()
     self:ApplyTrackedRepaint()
     self:ApplyZoneCounter()
     self:ApplyDistanceSource()
+    self:ApplyZoneSource()
     self:ApplyChainSource()
 end

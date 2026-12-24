@@ -399,6 +399,7 @@ local function prereqs(qid)
     end
     local par = (A.parent and A.parent[qid]) or (quests[qid] and quests[qid][Q_PARENT])
     if type(par) == "number" and par > 0 then add(par) end
+    if A.startsWith and A.startsWith[qid] then add(A.startsWith[qid]) end
     return out
 end
 local function startsInside(qid)
@@ -572,7 +573,7 @@ local function lvlOf(qid)
 end
 
 -- Quests joined into chains where each step has one step before it and one after it among them.
-local function chainsOf(members)
+local function chainsOf(members, inOrder)
     local rows = {}
     local prevOf, nextCount, nextOf = {}, {}, {}
     for q in pairs(members) do
@@ -586,9 +587,22 @@ local function chainsOf(members)
         local p = prevOf[q]
         if not (p and nextCount[p] == 1) then heads[#heads + 1] = q end
     end
+    -- The longest run of members before a quest, so an attunement lists chains of one level after the chain they wait for
+    local depth = {}
+    local function depthOf(q)
+        if not depth[q] then
+            depth[q] = 0
+            local d = 0
+            for _, p in ipairs(prereqs(q)) do if members[p] then d = math.max(d, depthOf(p) + 1) end end
+            depth[q] = d
+        end
+        return depth[q]
+    end
     table.sort(heads, function(a, b)
         local la, lb = lvlOf(a), lvlOf(b)
         if la ~= lb then return la < lb end
+        local da, db = inOrder and depthOf(a) or 0, inOrder and depthOf(b) or 0
+        if da ~= db then return da < db end
         return a < b
     end)
     for _, h in ipairs(heads) do
@@ -920,7 +934,7 @@ for _, id in ipairs(ids) do
     out[#out + 1] = { id = id, map = i.map, area = i.area, name = name, raid = i.raid, size = size,
                       min = lo, max = hi, uiMaps = i.maps, entrance = entrance, lanes = lanes, added = i.objectiveAdded,
                       lfg = activities[i.map], bosses = bossesOf(i.map, name, areas, encounterOrder, i.raid), keys = keys,
-                      attune = attune and chainsOf(attune) or nil, attuneItem = attuneItem, attuneSecond = attuneSecond }
+                      attune = attune and chainsOf(attune, true) or nil, attuneItem = attuneItem, attuneSecond = attuneSecond }
 end
 
 table.sort(out, function(a, b)

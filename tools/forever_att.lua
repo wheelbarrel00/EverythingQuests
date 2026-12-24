@@ -30,6 +30,11 @@ local function numbers(v)
     return #out > 0 and out or nil
 end
 
+-- ATT 5.5.10 writes a single id under its own field (sourceQuest, qg, cr) and keeps the list field for more than one
+local function ids(one, many)
+    return numbers(many) or (type(one) == "number" and { one }) or nil
+end
+
 local function pair(v)
     if type(v) == "table" and type(v[1]) == "number" and type(v[2]) == "number" then return { v[1], v[2] } end
 end
@@ -37,9 +42,31 @@ end
 -- The world and continent maps, where a pin would sit in the middle of a continent (84138 and 84213 start on Kalimdor's in 5.4.18).
 local NOT_A_ZONE = { [947] = true, [1414] = true, [1415] = true, [1945] = true }
 
+-- ATT 5.5.10 packs a point as mapID * 1e10 + x * 1e7 + y * 100, one number or a list, with { x, y, mapID } for a point a number cannot hold
+local function packedPoints(coords)
+    local out = {}
+    for i, p in ipairs(type(coords) == "number" and { coords } or coords) do
+        local ui, x, y
+        if type(p) == "number" then
+            local xy = p % 1e10
+            ui, x, y = (p - xy) / 1e10, (xy - xy % 1e5) / 1e7, xy % 1e5 / 100
+        else
+            ui, x, y = p[3], p[1], p[2]
+        end
+        assert(type(ui) == "number" and type(x) == "number" and type(y) == "number", "a point AllTheThings writes in a shape this reader does not know")
+        if not NOT_A_ZONE[ui] then out[#out + 1] = { ui, x, y, i } end
+    end
+    table.sort(out, function(a, b) if a[1] ~= b[1] then return a[1] < b[1] end return a[4] < b[4] end)
+    for _, p in ipairs(out) do p[4] = nil end
+    return out
+end
+
 local function pointsOf(t)
     local out = {}
-    if type(t.coords) == "table" then
+    local first = type(t.coords) == "table" and t.coords[1]
+    if type(t.coords) == "number" or type(first) == "number" or (type(first) == "table" and type(first[1]) == "number") then
+        out = packedPoints(t.coords)
+    elseif type(t.coords) == "table" then
         local maps = {}
         for ui in pairs(t.coords) do if type(ui) == "number" and not NOT_A_ZONE[ui] then maps[#maps + 1] = ui end end
         table.sort(maps)
@@ -62,7 +89,7 @@ local function objectivesOf(t)
     for _, child in ipairs(type(t.g) == "table" and t.g or {}) do
         local ct = type(child) == "table" and rawget(child, "kind") == "CreateQuestObjective" and child.t
         if ct then
-            local o = { n = child.id, npc = numbers(ct.crs) or {}, item = {}, obj = {}, points = pointsOf(ct) }
+            local o = { n = child.id, npc = ids(ct.cr, ct.crs) or {}, item = {}, obj = {}, points = pointsOf(ct) }
             for _, p in ipairs(type(ct.providers) == "table" and ct.providers or {}) do
                 local into = type(p) == "table" and type(p[2]) == "number" and ({ n = o.npc, i = o.item, o = o.obj })[p[1]]
                 if into then into[#into + 1] = p[2] end
@@ -75,7 +102,7 @@ end
 
 local function normalize(id, t, ctx)
     local q = { id = id, map = ctx.map, inst = ctx.inst, givers = {}, objects = {} }
-    local givers = numbers(t.qgs) or (type(t.qg) == "number" and { t.qg }) or {}
+    local givers = ids(t.qg, t.qgs) or {}
     for _, g in ipairs(givers) do q.givers[#q.givers + 1] = g end
     for _, p in ipairs(type(t.providers) == "table" and t.providers or {}) do
         if type(p) == "table" and p[1] == "n" and type(p[2]) == "number" then q.givers[#q.givers + 1] = p[2] end
@@ -89,7 +116,7 @@ local function normalize(id, t, ctx)
     q.faction = (t.r == 1 or t.r == 2) and t.r or nil
     q.races = numbers(t.races)
     q.classes = numbers(t.c)
-    q.pre = numbers(t.sourceQuests)
+    q.pre = ids(t.sourceQuest, t.sourceQuests)
     q.preCount = type(t.sqreq) == "number" and t.sqreq or nil
     q.excl = numbers(t.altQuests)
     -- ATT files a profession's quests under its profession, their required skill, unless a header above says the skill is not required
@@ -109,7 +136,7 @@ local function normalize(id, t, ctx)
     if onlyPlace then
         for i = 1, 2 do
             local h = halves[i]
-            for _, g in ipairs(numbers(h.qgs) or (type(h.qg) == "number" and { h.qg }) or {}) do q.givers[#q.givers + 1] = g end
+            for _, g in ipairs(ids(h.qg, h.qgs) or {}) do q.givers[#q.givers + 1] = g end
             for _, p in ipairs(pointsOf(h)) do q.points[#q.points + 1] = p end
         end
     end
@@ -304,7 +331,7 @@ return function(dir)
             end
         end
         if kind == "CreateEncounter" and type(node.id) == "number" then
-            local npcs = numbers(t.crs) or {}
+            local npcs = ids(t.cr, t.crs) or {}
             if type(t.npcID) == "number" then table.insert(npcs, 1, t.npcID) end
             encounters[#encounters + 1] = { id = node.id, inst = ctx.inst, npcs = npcs, u = ctx.u, wing = ctx.wing, diff = ctx.diff }
         end

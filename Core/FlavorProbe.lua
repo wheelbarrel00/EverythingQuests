@@ -2442,9 +2442,10 @@ function Probe:Available()
     end
     -- countKeys answers the string "n/a" for a non-table, so these are %s rather than %d
     line("  quests with a start point=%s  with names=%s", countKeys(D.start), countKeys(D.names))
-    line("  gate rows: pre=%s preAll=%s excl=%s chain=%s parent=%s leads=%s minRep=%s maxLevel=%s",
+    line("  gate rows: pre=%s preAll=%s excl=%s chain=%s parent=%s leads=%s minRep=%s maxLevel=%s untilDone=%s startsWith=%s",
          countKeys(D.pre), countKeys(D.preAll), countKeys(D.excl),
-         countKeys(D.chain), countKeys(D.parent), countKeys(D.leads), countKeys(D.minRep), countKeys(D.maxLevel))
+         countKeys(D.chain), countKeys(D.parent), countKeys(D.leads), countKeys(D.minRep), countKeys(D.maxLevel),
+         countKeys(D.untilDone), countKeys(D.startsWith))
     line("  rule rows: ended=%s daily=%s giverSide=%s", countKeys(D.ended), countKeys(D.daily), countKeys(D.giverSide))
 
     line("2. this character, as the gates read it:")

@@ -380,7 +380,7 @@ ns.CLASSIC_DUNGEONS = {
 [751]={map=564,area=3840,name="Black Temple",raid=true,size=25,min=70,max=77,uiMaps={340,341,342,343,344,345,346,759,339},entrance={1948,0.7100,0.4650},
   lfg={850},
   bosses={{"High Warlord Naj'entus",{22887}},{"Supremus",{22898}},{"Shade of Akama",{22841}},{"Teron Gorefiend",{21867,22871}},{"Gurtogg Bloodboil",{22948}},{"Reliquary of Souls",{23418,23419,23420}},{"Mother Shahraz",{22947}},{"The Illidari Council",{23426}},{"Illidan Stormrage",{22917,23467}}},
-  attune={{10568,10571,10574,10575},{10622,10628,10705,10706,10707,10708,10944,10946,10947,10948,10949,10985},{10683,10684,10685,10686}},
+  attune={{10568,10571,10574,10575},{10683,10684,10685,10686},{10622,10628,10705,10706,10707,10708,10944,10946,10947,10948,10949,10985}},
   unlock={},
   pickup={10958},
   inside={{10957,10959}},

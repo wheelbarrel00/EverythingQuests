@@ -2,6 +2,36 @@ local _, ns = ...
 
 ns.Changelog = {
     {
+        version = "2.39.0", date = "2026-12-24",
+        sections = {
+            { head = "New Features", items = {
+                { "The tracker's current zone filter knows where your quests are. With EQ Objective Tracker 2.41.0 or later and its Show only quests in current zone box ticked, the tracker also shows quests with something left to do in the zone you are in and finished quests you turn in there. Until now it could only show the quests your log lists under that zone, so a Westfall quest whose hand-in is in Stormwind disappeared once you got there. A dungeon quest counts in the zone its entrance is in, and a quest Everything Quests cannot place shows only under its own zone. EQ Objective Tracker's To-Do Mode counts and its Current zone first order use this too.", sub = "QuestDistance" },
+                { "More WoW Forever quests. Field of Honor: Week 7 in Tanaris, First One's Free in Winterspring and the library book A Ludite's Guide to Caring for Your Demonic Pet in the Swamp of Sorrows are now marked where you pick them up. Hyjal Summit's page in the Dungeons and Raids guide lists The Darkness Below between The Gods of the Summit and The Wild King Must Die. WoW Forever now has 1,722 quests of its own in Everything Quests, 1,530 of them on the map.", forever = true },
+            } },
+            { head = "Improvements", items = {
+                { "More hand-in markers. Friendly Advice, Skill Issue, A Useful Concoction, Choice Ammunition and Dust to Dust in Mount Hyjal, and Secret of the Barrow Deeps in Winterspring, now show where you hand them in.", forever = true },
+                { "Closer objective markers. Rift Away now marks the machine itself, in Tirisfal Glades and in Westfall, and shows both as places to hand it in. The Legashi Threat, Master Feardred, Ley of the Land and Seals of the Sin'dorei in Azshara, and Brought to Heel in the Blasted Lands, mark far fewer places, closer to where you complete them. The rogue quests The Horn of Xelthos, The Eye of Bhossca and The Talisman of Kazdor now mark the entrance of the dungeon they send you into, and the Dungeons and Raids guide lists them on that dungeon's page.", forever = true },
+                { "More objective markers on Burning Crusade Classic. The first errand of the Horde shaman quest Call of Water, for Brine in the Barrens, and Ethereum Secrets and Stasis Chambers of Bash'ir in Outland, now show where you complete them.", era = true },
+            } },
+            { head = "Bug Fixes", items = {
+                { "Quests that start from an item only another quest lets you find. On Classic Era and WoW Forever, Parts of the Swarm, The Befouled Element, Guarding Secrets and Allegiance to the Old Gods were marked before you could get the item that starts them. They are now marked once you have taken the quest that lets you find it, such as Moktar Krin's The Swarm Grows in Thousand Needles for Parts of the Swarm. The Quest Browser shows that quest on the page, and the Chain Guide joins the two.", classic = true },
+                { "Quests offered only once you have taken another. Warlord's Command in the Badlands is now marked once you have taken Blood and Thunder, The Windshapers and The High Order on Zephras Isle once you have taken Welcome to Shen'dar Village, and Sin'dorei Tome of Summoning in Azshara once you have taken An Explosive Gambit. The Dungeons and Raids guide lists Blood and Thunder first in the Horde's attunement for Onyxia's Lair.", forever = true },
+                { "The Key to Scholomance. On Classic Era and WoW Forever, the Horde quest is now marked at Apothecary Dithers at the Bulwark, who gives it and takes it, instead of at High Executor Derrington.", classic = true },
+                { "Kibler's Exotic Pets. On Classic Era and WoW Forever, it now marks the entrance to Blackrock Spire.", classic = true },
+                { "Silithus quests WoW Forever does not have. 16 more Silithus quests, such as the Abyssal Council's Abyssal Contacts and Lords of the Council and the four about Silithyst, are no longer marked, as AllTheThings lists them as not in WoW Forever.", forever = true },
+                { "Quests both factions can take. Skill Issue and A Useful Concoction in Mount Hyjal were marked only for the Horde, and the second Secret of the Barrow Deeps in Winterspring only for the Alliance. They are now marked for both.", forever = true },
+                { "Timbermaw Hold's newer quests. 19 quests in Azshara and Felwood, such as Report to Rageroar and Master Feardred, are no longer marked while you are below Neutral with Timbermaw Hold.", forever = true },
+                { "Barkskin Burrow's later quests. Shatter the Stonewatchers, Deeproar Down, Mystic Mix and the second Water of Hyjal are now marked once you are Friendly with Barkskin Burrow, instead of Neutral.", forever = true },
+            } },
+            { head = "Known Issues", items = {
+                { "Until Timbermaw Hold or Barkskin Burrow appears in your reputation list, its quests are still marked.", forever = true },
+                { "The Silithus quests above read in the Quest Browser as no longer in the game. If WoW Forever adds them later, they will come back with a data update.", forever = true },
+                { "First One's Free has no hand-in marker yet.", forever = true },
+                { "Rift Away's marker in Westfall shows the skull for a creature to kill, though you use a machine there.", forever = true },
+            } },
+        },
+    },
+    {
         version = "2.38.0", date = "2026-12-20",
         sections = {
             { head = "New Features", items = {

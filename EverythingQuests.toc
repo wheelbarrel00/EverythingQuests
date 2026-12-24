@@ -2,7 +2,7 @@
 ## Title: Everything Quests
 ## Notes: Unified replacement for the Blizzard quest experience - world map overlays, nameplate quest icons, quest history, and a Midnight chain guide. The objective tracker installs alongside it as EQ Objective Tracker.
 ## Author: Wheelbarrel00
-## Version: 2.38.0
+## Version: 2.39.0
 ## Dependencies: EQObjectiveTracker
 ## SavedVariables: EverythingQuestsDB, EverythingQuestsChainCache, EverythingQuestsHistory, EverythingQuestsHistoryBackups
 ## SavedVariablesPerCharacter: EverythingQuestsCharDB
@@ -147,7 +147,7 @@ Modules\History\Session.lua
 # nil - any retail user running another addon that embeds HereBeDragons has it loaded already.
 # check-toc: flavor-only Modules/Minimap/QuestPins.lua
 
-# Modules\QuestDistance.lua measures how far each quest is for EQ Objective Tracker's Distance sort.
+# Modules\QuestDistance.lua measures how far each quest is, and which zones it is in, for EQ Objective Tracker.
 # Retail and Forever answer that from the game, so only the Era and TBC TOCs list it.
 # check-toc: flavor-only Modules/QuestDistance.lua
 

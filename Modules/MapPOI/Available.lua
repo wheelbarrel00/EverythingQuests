@@ -556,6 +556,10 @@ local function isAvailable(questID, D, hideLowLevel, floor, unfiltered)
         if not parentInLog then return false, REASON_PREREQ end
     end
 
+    -- Offered from the moment that quest is taken, and still once it is done
+    local withID = D.startsWith and D.startsWith[questID]
+    if withID and not (logState(withID) or isCompleted(withID)) then return false, REASON_PREREQ end
+
     -- Measured on Era: Eagan Peltskinner does not offer Wolves Across the Border (33) while the breadcrumb to him (5261) is in the log
     local crumbs = ledBy(D)[questID]
     if crumbs then

@@ -751,7 +751,12 @@ function QB:RenderDetails()
     local function known(ref)
         return { id = ref.id, name = ref.name, done = ref.done, known = AD ~= nil and AD.gates[ref.id] ~= nil }
     end
-    if record.parent then group(ctx, L["Part of"], function(card) return refRows(ctx, card, { known(record.parent) }) end) end
+    if record.parent or record.startsWith then
+        local refs = {}
+        if record.parent then refs[#refs + 1] = known(record.parent) end
+        if record.startsWith then refs[#refs + 1] = known(record.startsWith) end
+        group(ctx, L["Part of"], function(card) return refRows(ctx, card, refs) end)
+    end
     if record.leadsTo and #record.leadsTo > 0 then group(ctx, L["Leads to"], function(card) return refRows(ctx, card, record.leadsTo) end) end
     if record.breadcrumbs and #record.breadcrumbs > 0 then
         group(ctx, L["Breadcrumb quests that lead here"], function(card) return refRows(ctx, card, record.breadcrumbs) end)

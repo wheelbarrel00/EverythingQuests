@@ -173,7 +173,7 @@ end
 -- For /eqsprobe mappoi. Counted in _DoRefresh, never in PointsFor, which the minimap also calls
 M._untrackedHidden = 0
 
--- ALL is for the Distance sort, which wants every live point, not only the ones a map would draw
+-- ALL is for QuestDistance, which wants every live point, not only the ones a map would draw
 function M:PointsFor(questID, mapID, q, all)
     local X, Y, K, MK, S = self._ptX, self._ptY, self._ptKind, self._ptMask, self._ptSrc
     local isComplete = q and q.isComplete

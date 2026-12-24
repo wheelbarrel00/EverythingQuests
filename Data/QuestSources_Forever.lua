@@ -2429,6 +2429,7 @@ obj = {
 	[423898]="Mysterious Book",
 	[423899]="Scrolls",
 	[423900]="Waterlogged Book",
+	[423901]="Book",
 	[424005]="Pocket Litter",
 	[424006]="Hastily Rolled-Up Satchel",
 	[424007]="Carved Figurine",

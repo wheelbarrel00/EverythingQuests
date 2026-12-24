@@ -2,9 +2,9 @@
 -- player traces and hand fixes, as operations the generator lays over the Forever rows after the map conversion, since they
 -- were read on Forever. Of the peer's layer built from Wowhead the reputation each quest rewards is taken, a name and a
 -- finisher where the data has none, whole rows for quests the players' traces show taken that the data lacks, and the name
--- and places of a giver or taker of a quest EQ holds, new to WoW Forever, that no other layer places. The source folder must hold
--- classicQuestDB.lua, classicNpcDB.lua, areaIdToUiMapId.lua and attRules.lua and, when the converter ran, foreverQuestDB.lua
--- and foreverNpcDB.lua.
+-- and places of a giver or taker of a quest EQ holds, new to WoW Forever, each where no other layer has one. The source folder
+-- must hold classicQuestDB.lua, classicNpcDB.lua, classicObjectDB.lua, areaIdToUiMapId.lua and attRules.lua and, when the
+-- converter ran, foreverQuestDB.lua, foreverNpcDB.lua and foreverObjectDB.lua.
 --
 --   lua5.1 tools/build_peer_forever.lua <Forever source folder> <peer database folder> <WoW Forever's Faction table, as CSV>
 --                                       <WoW Forever's QuestV2 table, as CSV>
@@ -245,7 +245,7 @@ local FIELDS = {
     quest = { name = "fill", startedBy = 2, finishedBy = 3, requiredLevel = 4, questLevel = 5, requiredRaces = 6, requiredClasses = 7,
               triggerEnd = 9, objectives = 10, preQuestGroup = 12, preQuestSingle = 13, exclusiveTo = 16,
               requiredSkill = 18, requiredMinRep = 19, requiredMaxRep = 20, nextQuestInChain = 22, specialFlags = 24, parentQuest = 25,
-              reputationReward = 26, availableUntilCompleted = 33 },
+              reputationReward = 26, availableUntilCompleted = 33, availableStartingWith = 34 },
     npc = { name = "fill", spawns = 7, friendlyToFaction = 13 },
     object = { name = "fill", spawns = 4 },
     item = { name = "fill", npcDrops = 2, objectDrops = 3, vendors = 14 },
@@ -482,12 +482,14 @@ for id, value in pairs(traceReward) do
     end
 end
 
--- Values a review keeps against the peer's: a quest field held at our value, or one of a creature's areas dropped
+-- Values a review keeps against the peer's: a quest field held at our value, or one of a creature's or object's areas dropped
 local HOLD = {
     -- [questID] = { field = n, keep = value }: The Darkmoon Faire stays with its herald's faction, which the peer opened to every race
     quests = { [7905] = { field = 6, keep = 77 }, [7926] = { field = 6, keep = 178 } },
     -- [npcID] = { field = n, dropArea = areaID }: Sebastian Jurgens stands off Tanaris, and his Winterspring trace is Nami's spot
     npcs = { [228956] = { field = 7, dropArea = 618 } },
+    -- The Vertically Composited Patch Hampler lies in the Burning Steppes, and one trace put it in Mount Hyjal
+    objects = { [456814] = { field = 4, dropArea = 9002482 } },
 }
 for name, holds in pairs(HOLD) do
     for id, h in pairs(holds) do
@@ -548,13 +550,16 @@ do
     end
 end
 
--- A giver or taker of a quest EQ holds, new to WoW Forever and placed by no other layer, takes the Wowhead layer's name and places
-local wowheadPlaced = {}
+-- A giver or taker of a quest EQ holds, new to WoW Forever, takes the Wowhead layer's name where no other layer names it, and its places where none places it
+local wowheadPlaced = { npc = {}, object = {} }
 do
-    local people = {}
+    -- A quest's starters and finishers are { creatures, objects }
+    local people = { npc = {}, object = {} }
     local function note(value)
-        local list = type(value) == "table" and value[1]
-        for _, n in ipairs(type(list) == "table" and list or {}) do people[n] = true end
+        for i, entity in ipairs({ "npc", "object" }) do
+            local list = type(value) == "table" and value[i]
+            for _, n in pairs(type(list) == "table" and list or {}) do people[entity][n] = true end
+        end
     end
     for _, row in pairs(held) do
         local chunk = loadstring("return " .. (row:gsub(",%s*$", "")))
@@ -569,32 +574,39 @@ do
         end
     end
     for _, row in pairs(newQuests) do note(row[2]); note(row[3]) end
-    local era = {}
-    for id in readAll(srcDir .. "/classicNpcDB.lua"):gmatch("\n%[(%d+)%] = {") do era[tonumber(id)] = true end
-    assert(next(era), srcDir .. "/classicNpcDB.lua does not read as the Era creature data")
-    local placed = {}
-    local converted = io.open(srcDir .. "/foreverNpcDB.lua", "rb")
-    if converted then
-        converted:close()
-        for id, row in pairs(block(srcDir .. "/foreverNpcDB.lua", "npcData = [[")) do
-            if type(row[7]) == "table" and next(row[7]) then placed[id] = true end
+    for _, e in ipairs({ { "npc", "Npc", "npcs", "npcData", 7 }, { "object", "Object", "objects", "objectData", 4 } }) do
+        local entity, file, rows, marker, SPAWNS = e[1], e[2], out[e[3]], e[4], e[5]
+        local era = {}
+        for id in readAll(srcDir .. "/classic" .. file .. "DB.lua"):gmatch("\n%[(%d+)%] = {") do era[tonumber(id)] = true end
+        assert(next(era), srcDir .. "/classic" .. file .. "DB.lua does not read as the Era data")
+        local placed = {}
+        local converted = io.open(srcDir .. "/forever" .. file .. "DB.lua", "rb")
+        if converted then
+            converted:close()
+            for id, row in pairs(block(srcDir .. "/forever" .. file .. "DB.lua", marker .. " = [[")) do
+                if type(row[SPAWNS]) == "table" and next(row[SPAWNS]) then placed[id] = true end
+            end
         end
-    end
-    for id, ops in pairs(out.npcs) do
-        for _, o in ipairs(ops) do if o[1] == 7 and o[2] ~= "remove" and type(o[3]) == "table" and next(o[3]) then placed[id] = true end end
-    end
-    run(peerDir .. "/src/corrections/Forever/generated/foreverBaseNpc.lua", { QuestieLoader = Loader })
-    local base = assert(modules.ForeverBaseNpc, "no module ForeverBaseNpc"):Load()
-    local NAME, SPAWNS = KEYS.npc.name, KEYS.npc.spawns
-    for _, id in ipairs(sortedKeys(people)) do
-        local row = base[id]
-        local spawns = not era[id] and not placed[id] and row and (row[SPAWNS] or row[SPAWNS + 1000])
-        local where = spawns and places(spawns)
-        if where and next(where) then
-            out.npcs[id] = out.npcs[id] or {}
-            table.insert(out.npcs[id], { 7, "fill", where })
-            if type(row[NAME]) == "string" then table.insert(out.npcs[id], { 1, "fill", row[NAME] }) end
-            wowheadPlaced[#wowheadPlaced + 1] = id
+        for id, ops in pairs(rows) do
+            for _, o in ipairs(ops) do if o[1] == SPAWNS and o[2] ~= "remove" and type(o[3]) == "table" and next(o[3]) then placed[id] = true end end
+        end
+        run(peerDir .. "/src/corrections/Forever/generated/foreverBase" .. file .. ".lua", { QuestieLoader = Loader })
+        local base = assert(modules["ForeverBase" .. file], "no module ForeverBase" .. file):Load()
+        assert(KEYS[entity].spawns == SPAWNS, entity .. " spawns are not field " .. SPAWNS)
+        for _, id in ipairs(sortedKeys(people[entity])) do
+            local row = not era[id] and base[id]
+            if row then
+                local spawns = not placed[id] and (row[SPAWNS] or row[SPAWNS + 1000])
+                local where = spawns and places(spawns)
+                rows[id] = rows[id] or {}
+                if where and next(where) then
+                    table.insert(rows[id], { SPAWNS, "fill", where })
+                    wowheadPlaced[entity][#wowheadPlaced[entity] + 1] = id
+                end
+                local name = row[KEYS[entity].name]
+                if type(name) == "string" then table.insert(rows[id], { 1, "fill", name }) end
+                if #rows[id] == 0 then rows[id] = nil end
+            end
         end
     end
 end
@@ -632,8 +644,11 @@ io.stderr:write(("-- peer Forever givers and finishers taken from both factions'
 io.stderr:write(("-- peer Forever reputation from a trace naming one faction that passes no share, for a quest the other layers give none: %d\n"):format(fromTraces))
 io.stderr:write(("-- peer Forever places: %d area(s) placed through their map, %d left out\n"):format(moved, dropped))
 io.stderr:write(("-- peer Forever places all on maps EQ does not draw, so the field kept: %d: %s\n"):format(#keptWhole, table.concat(keptWhole, ", ")))
-io.stderr:write(("-- peer Forever creatures given a place from the Wowhead layer, givers or takers new to WoW Forever of quests EQ holds that no layer placed: %d: %s\n")
-    :format(#wowheadPlaced, table.concat(wowheadPlaced, " ")))
+for _, e in ipairs({ { "npc", "creatures" }, { "object", "objects" } }) do
+    local list = wowheadPlaced[e[1]]
+    io.stderr:write(("-- peer Forever %s given a place from the Wowhead layer, givers or takers new to WoW Forever of quests EQ holds that no layer placed: %d: %s\n")
+        :format(e[2], #list, table.concat(list, " ")))
+end
 local newIds = sortedKeys(newQuests)
 io.stderr:write(("-- peer Forever quests players were seen taking, from the Wowhead layer where the data lacks them: %d: %s\n")
     :format(#newIds, table.concat(newIds, " ")))

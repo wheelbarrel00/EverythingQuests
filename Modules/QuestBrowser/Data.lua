@@ -595,6 +595,8 @@ function QB:Record(questID)
     r.breadcrumbs = questRefs(A:LedBy(questID), A, {})
     local parentID = D.parent[questID]
     if parentID then r.parent = { id = parentID, name = A:Title(parentID), done = A:IsCompleted(parentID) } end
+    local withID = D.startsWith and D.startsWith[questID]
+    if withID then r.startsWith = { id = withID, name = A:Title(withID), done = A:IsCompleted(withID) } end
 
     local skillLine, skillValue = A:SkillGate(questID)
     if skillLine then r.skill = { line = skillLine, value = skillValue, name = A:SkillName(skillLine) } end
@@ -755,6 +757,8 @@ local function statusOf(A, D, questID)
         end
         local parent = D.parent[questID]
         if not by and parent then by = shut(parent) end
+        local withID = D.startsWith and D.startsWith[questID]
+        if not by and withID then by = shut(withID) end
         _visiting[questID] = nil
         if by then s, reason = "closed", by end
     end

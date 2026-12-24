@@ -1174,9 +1174,13 @@ do
 end
 
 do
-    -- Values the rules above leave wrong that ATT's own data or the client's completion flags settle, applied last so they are final
+    -- Values the rules above leave wrong that ATT's own data, the client's completion flags or what players were seen doing settle, applied last so they are final
     local CORRECTIONS = {
         [92842] = { races = RACES_ALLIANCE, why = "97319, which shares its completion flag, is the Horde version" },
+        [96266] = { races = "none", why = "players of both factions were seen taking it" },
+        [96351] = { races = "none", why = "players of both factions were seen taking it" },
+        [96404] = { races = "none", why = "players of both factions were seen taking it" },
+        [96561] = { startedBy = "none", why = "its Fishing Trip item starts it, and ATT's object is where it ends" },
         [97411] = { classes = 2, why = "ATT's rewards are for paladins, and the Era quests sharing its completion flag cover the other Horde classes" },
         [97412] = { classes = 2, why = "ATT's rewards are for paladins, as for 97411 before it" },
         [97413] = { classes = 2, why = "ATT's rewards are for paladins, as for 97411 before it" },
@@ -1188,21 +1192,28 @@ do
         [99194] = { races = RACES_ALLIANCE, why = "its giver's other donations are Alliance, and the Horde ones have a giver of their own" },
         [99435] = { preAll = { 6402 }, why = "Era 6403, which shares its completion flag, needs 6402" },
     }
-    local function shown(v) return type(v) == "table" and table.concat(v, " ") or tostring(v or "none") end
+    local function shown(v)
+        if type(v) ~= "table" then return tostring(v or "none") end
+        return type(v[1]) == "number" and table.concat(v, " ") or "given"
+    end
     local notes = attGateNotes.after
     for _, qid in ipairs(sortedKeys(CORRECTIONS)) do
         local fix, row = CORRECTIONS[qid], qRows[qid]
         if not row then
             notes[#notes + 1] = ("-- att correction not applied, quest %d is not in the build"):format(qid)
         else
-            for _, f in ipairs({ { "classes", Q_CLASSES }, { "races", Q_RACES }, { "preAll", Q_PREGROUP } }) do
+            for _, f in ipairs({ { "classes", Q_CLASSES }, { "races", Q_RACES }, { "preAll", Q_PREGROUP }, { "startedBy", Q_STARTEDBY } }) do
                 local want = fix[f[1]]
                 if want ~= nil then
                     local have = row[f[2]]
                     if shown(have) == shown(want) then
                         notes[#notes + 1] = ("-- att correction no longer needed: quest %d %s already %s"):format(qid, f[1], shown(want))
                     else
-                        row[f[2]] = want
+                        row[f[2]] = want ~= "none" and want or nil
+                        if f[2] == Q_STARTEDBY then
+                            row[Q_FINISHEDBY] = row[Q_FINISHEDBY] or have
+                            if attQuests[qid] then attQuests[qid].atFinish = true end
+                        end
                         -- The availability gate reads an any-of list instead of an all-of one
                         if f[2] == Q_PREGROUP then row[Q_PRESINGLE] = nil end
                         notes[#notes + 1] = ("-- att correction: quest %d %s %s -> %s, because %s"):format(qid, f[1], shown(have), shown(want), fix.why)
@@ -1470,7 +1481,7 @@ for _, qid in ipairs(sortedKeys(qRows)) do
         list[#list + 1] = { areaFor(ui), x, y }
     end
     local sighted = {}
-    for _, p in ipairs(a and a.points or {}) do
+    for _, p in ipairs(a and not a.atFinish and a.points or {}) do
         if packPoint(p[1], p[2], p[3]) then
             local seenOnMap, near = false, false
             for _, v in ipairs(dialogs) do

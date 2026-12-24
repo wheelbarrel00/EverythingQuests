@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Era and TBC cannot say how far away a quest is, so EQ measures it from its own tables for EQ Objective Tracker's Distance sort
+-- Era and TBC cannot say how far away a quest is or which zones it is in, so EQ answers both from its own tables for EQ Objective Tracker
 local D = ns:RegisterSubsystem("QuestDistance", {})
 
 local function core()
@@ -91,6 +91,53 @@ local function collect(HBD, Provider, qid, q, pinst)
     return c
 end
 
+-- [questID] = the maps its next step is on: its unfinished objectives', or its hand-in's once none is left
+D._zones = {}
+local _zones = D._zones
+-- MapsFor, and PointsFor with all set, read only these two fields
+local _view = {}
+
+-- The client never flags a delivery finished. A quest with a place to reach is not one, nor an escort or scripted quest
+-- where the data filled the places those go (QuestArrow follows the same mark)
+local function handInNext(qid, q)
+    if ns.QuestIsDone(q) then return true end
+    if q.objectives and #q.objectives > 0 then return false end
+    local spawns = ns.Compat and ns.Compat.ClassicSpawns and ns.Compat.ClassicSpawns()
+    if spawns and spawns[qid] then return false end
+    local Avail = ns.CLASSIC_EXPLORE_PLACES_FILLED and ns:GetSubsystem("AvailableQuests")
+    return not (Avail and Avail.IsExplorationOrScripted and Avail:IsExplorationOrScripted(qid))
+end
+
+local function zonesOf(Provider, qid, q)
+    local sig = signature(q)
+    local z = _zones[qid]
+    if z and z.sig == sig then return z.maps end
+    local maps = {}
+    local handIn = handInNext(qid, q)
+    _view.isComplete, _view.objectives = handIn, q.objectives
+    Provider:MapsFor(qid, _view, nil, _maps)
+    for m = 1, #_maps do
+        local map = _maps[m]
+        local n, _, source = Provider:PointsFor(qid, map, _view, true)
+        -- A single point is the hand-in or an objective already done, never the place of one still open
+        if n > 0 and (source ~= "single" or (handIn and not marksObjective(qid, map))) then maps[map] = true end
+    end
+    _zones[qid] = { sig = sig, maps = maps }
+    return maps
+end
+
+-- Whether the quest's next step is on that map, for EQ Objective Tracker's current zone filter. nil when EQ cannot place it
+function D:InZone(questID, mapID)
+    local Provider = ns:GetSubsystem("MapPOIProvider")
+    local Cache = ns:GetSubsystem("Cache")
+    if not (Provider and Provider.PointsFor and Provider.MapsFor and Cache) then return nil end
+    local q = Cache:Get(questID)
+    if not q then return nil end
+    local maps = zonesOf(Provider, questID, q)
+    if next(maps) == nil then return nil end
+    return maps[mapID] == true
+end
+
 -- Yards to the quest's nearest point on your continent, or nil inside an instance, on another continent or with nothing to measure
 function D:Yards(questID)
     local HBD = core()
@@ -127,6 +174,9 @@ local function check()
     end
     for qid in pairs(_points) do
         if not _seen[qid] then _points[qid] = nil end
+    end
+    for qid in pairs(_zones) do
+        if not _seen[qid] then _zones[qid] = nil end
     end
     if changed and D._onChanged then D._onChanged() end
 end

@@ -1845,7 +1845,7 @@ if mode == "available" then
     end
 
     local start, gates, names = {}, {}, {}
-    local pre, preAll, excl, chain, parent, untilDone = {}, {}, {}, {}, {}, {}
+    local pre, preAll, excl, chain, parent, peerGates = {}, {}, {}, {}, {}, { untilDone = {}, startsWith = {} }
     local skill, minRep, maxRep = {}, {}, {}
     local emitted, sQuests, sPairs, widest = 0, 0, 0, 0
     local perPairHist = {}
@@ -1861,8 +1861,9 @@ if mode == "available" then
         excl[id]   = idList(q[Q_EXCLUSIVE])
         local nx = tonumber(q[Q_NEXTINCHAIN]); if nx and nx > 0 then chain[id] = nx end
         local pq = tonumber(q[Q_PARENT]);      if pq and pq > 0 then parent[id] = pq end
-        -- Field 33, availableUntilCompleted, written inline because the main chunk sits at Lua 5.1's 200-local limit
-        local ud = tonumber(q[33]);            if ud and ud > 0 then untilDone[id] = ud end
+        -- Fields 33 and 34, availableUntilCompleted and availableStartingWith, written inline because the main chunk sits at Lua 5.1's 200-local limit
+        local ud = tonumber(q[33]);            if ud and ud > 0 then peerGates.untilDone[id] = ud end
+        local sw = tonumber(q[34]);            if sw and sw > 0 then peerGates.startsWith[id] = sw end
         skill[id]  = pairValue(q[Q_REQSKILL], 10000)
         minRep[id] = pairValue(q[Q_MINREP], 1000000)
         maxRep[id] = pairValue(q[Q_MAXREP], 1000000)
@@ -2204,10 +2205,15 @@ if mode == "available" then
     emitScalar("chain", chain)
     emitScalar("parent", parent)
     -- Only where the peer data names one, so a flavor with none keeps its file as it was
-    if next(untilDone) then
+    if next(peerGates.untilDone) then
         local at = #parts + 1
-        emitScalar("untilDone", untilDone)
+        emitScalar("untilDone", peerGates.untilDone)
         parts[at] = "},\n-- untilDone [questID] = questID  that quest completed rules this one out, never while it is in the log\nuntilDone = {\n"
+    end
+    if next(peerGates.startsWith) then
+        local at = #parts + 1
+        emitScalar("startsWith", peerGates.startsWith)
+        parts[at] = "},\n-- startsWith [questID] = questID  offered only once that quest is in the log or completed\nstartsWith = {\n"
     end
     if crumbs then emitList("leads", leads) end
     emitScalar("skill", skill)
@@ -2315,7 +2321,8 @@ if mode == "available" then
         checkList("excl", excl)
         for i = 1, #sortedIds do
             local id = sortedIds[i]
-            assert((got.untilDone and got.untilDone[id]) == untilDone[id], ("quest %d untilDone changed on reload"):format(id))
+            assert((got.untilDone and got.untilDone[id]) == peerGates.untilDone[id], ("quest %d untilDone changed on reload"):format(id))
+            assert((got.startsWith and got.startsWith[id]) == peerGates.startsWith[id], ("quest %d startsWith changed on reload"):format(id))
         end
         if crumbs then checkList("leads", leads) else assert(got.leads == nil, "leads emitted with no breadcrumbs file") end
         checkList("rep", rep)
