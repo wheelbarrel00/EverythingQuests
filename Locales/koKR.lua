@@ -245,6 +245,7 @@ L["|cffEBB706EQ|r: the dungeon guide needs the Classic quest data, which this ve
 L["Version %s"] = "버전 %s"
 L["Everything Quests opens its full options in a dedicated window. Click the button below, or type |cffEBB706/eqs|r in chat."] = "Everything Quests는 전체 설정을 전용 창에서 엽니다. 아래 버튼을 클릭하거나 채팅에 |cffEBB706/eqs|r를 입력하세요."
 L["Open Everything Quests Options"] = "Everything Quests 설정 열기"
+L["Target nearest quest mob"] = "가장 가까운 퀘스트 몹 대상 지정"
 L["|cffEBB706EQ|r: that command is not available on this version of the game."] = "|cffEBB706EQ|r: 이 버전의 게임에서는 이 명령어를 사용할 수 없습니다."
 L["|cffEBB706Everything Quests|r: couldn't open Options \226\128\148 %s"] = "|cffEBB706Everything Quests|r: 설정을 열 수 없습니다 - %s"
 
@@ -841,9 +842,8 @@ L["X offset"] = "가로 위치 조정"
 L["Nudges the icon and count together left or right from the Position above, so you can slide them right up against the health bar."] = "위의 위치를 기준으로 아이콘과 처치 수를 좌우로 함께 밀어 생명력 막대에 바짝 붙일 수 있습니다."
 L["Y offset"] = "세로 위치 조정"
 L["Nudges the icon and count together up or down from the Position above (positive moves them up)."] = "위의 위치를 기준으로 아이콘과 처치 수를 위아래로 함께 밉니다 (양수면 위로 이동)."
-L["Target nearest quest mob"] = "가장 가까운 퀘스트 몹 대상 지정"
 L["Mark the target with a skull"] = "대상에 해골 표시"
-L["Set a key for \"Target nearest quest mob\" in the game's Key Bindings, under Everything Quests. It targets the nearest creature you still need for a quest in your log. With this ticked it also puts a skull over that creature. In a raid only the leader or an assistant can mark."] = "게임의 단축키 설정에서 Everything Quests 아래의 \"가장 가까운 퀘스트 몹 대상 지정\"에 키를 지정하세요. 퀘스트 일지의 퀘스트에 아직 필요한 가장 가까운 대상을 지정합니다. 이 옵션을 켜면 그 대상 위에 해골 표시도 합니다. 공격대에서는 공격대장이나 부공격대장만 표시할 수 있습니다."
+L["Set a key for \"Target nearest quest mob\" in the game's Key Bindings, under Everything Quests. It targets the nearest creature you still need for a quest in your log. Nearest goes by Everything Quests' quest data, not by where creatures stand right now. With this ticked it also puts a skull over that creature. In a raid only the leader or an assistant can mark."] = "게임의 단축키 설정에서 Everything Quests 아래의 \"가장 가까운 퀘스트 몹 대상 지정\"에 키를 지정하세요. 퀘스트 일지의 퀘스트에 아직 필요한 가장 가까운 대상을 지정합니다. 가까운 정도는 대상이 지금 서 있는 위치가 아니라 Everything Quests의 퀘스트 데이터를 기준으로 합니다. 이 옵션을 켜면 그 대상 위에 해골 표시도 합니다. 공격대에서는 공격대장이나 부공격대장만 표시할 수 있습니다."
 
 -- ─── Options/TabQuestBrowser.lua ───
 L["Open Quest Browser"] = "퀘스트 검색기 열기"

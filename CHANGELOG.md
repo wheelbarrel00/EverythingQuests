@@ -5,6 +5,34 @@ All notable changes to Everything Quests will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.40.0] - 2026-12-25
+
+On WoW Forever, quests that send you into its own dungeons, such as the Ruins of Lordaeron and The Drowned City, now mark the way in, and Honorable Mentions in Mount Hyjal is in Everything Quests.
+
+### New Features
+
+- **The way into WoW Forever's own dungeons.** 57 quests with something to do inside the Ruins of Lordaeron, The Drowned City, Blackmaw Hold, Alcaz Prison, Hyjal Summit and WoW Forever's other new dungeons and raids had no objective marker. They now mark the dungeon's entrance on the map and minimap, A Frightened Request, Important Heirlooms and The Grave Knight among them. 12 quests you hand in inside one of them, such as The Man in the Iron Chains and Opportunistic Education, mark the entrance once they are ready to turn in.
+
+### Improvements
+
+- **Directions to four more dungeons.** The Dungeons and Raids guide now has the entrance of The Hall of Thanes, Krol'dok Stronghold, Alcaz Prison and Blackmaw Hold.
+- **Honorable Mentions.** This level 60 quest in Mount Hyjal is now marked at Aisarra Nightmeadow once you have finished Friendly Advice. WoW Forever now has 1,723 quests of its own in Everything Quests, 1,531 of them on the map.
+- **A second giver for Call of Fire.** The Skyborne shaman quest on Zephras Isle is now also marked at Aarnor Galestrike.
+- **What "nearest" means for the target key.** The tooltip of Mark the target with a skull, in the Map tab, now says that Target nearest quest mob goes by Everything Quests' quest data, not by where creatures stand right now.
+
+### Bug Fixes
+
+- **Quests for the Guardians of Hyjal.** Friendly Advice, Skill Issue, A Useful Concoction, Choice Ammunition and Dust to Dust in Mount Hyjal are no longer marked while you are below Friendly with the Guardians of Hyjal. Friendly Advice also waits until you have finished Skill Issue.
+- **Brought to Heel.** This Blasted Lands quest was marked only for hunters and druids. It is now marked for every class.
+- **Horde shaman quests the Skyborne cannot take.** Skyborne shamans of the Horde no longer see Mulgore's Call of Earth quests, or the Call of Fire quests that belong to orcs, tauren and trolls. They have quests of their own for both on Zephras Isle.
+
+### Known Issues
+
+- Until the Guardians of Hyjal appear in your reputation list, their quests are still marked.
+- Skill Issue needs 300 skill in Blacksmithing, Leatherworking or Tailoring to hand in, which Everything Quests cannot check yet, so it is marked for characters without it too.
+- Honorable Mentions has no objective or hand-in marker yet.
+- The Call of Fire quest that sends Skyborne shamans from Thunder Bluff to Zephras Isle is also marked for the Horde's other shamans, who cannot take it.
+
 ## [2.39.0] - 2026-12-24
 
 On Classic Era and Burning Crusade Classic, EQ Objective Tracker's current zone filter also shows the quests you can work on in your zone and the finished ones you turn in there, by Everything Quests' quest data. On WoW Forever, more of its own quests are in Everything Quests, more of them show where you hand them in, and 16 Silithus quests it does not have are no longer marked.

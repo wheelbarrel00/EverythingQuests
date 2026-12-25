@@ -388,7 +388,7 @@ local function targetKeyCard(self, content, stack)
     if not ns:GetSubsystem("QuestTarget") then return end
     local card = stack(self:CreateGroup(content, L["Target nearest quest mob"]))
     card:Add(mapBox(self, content, "questTargetSkull", false, L["Mark the target with a skull"],
-        L["Set a key for \"Target nearest quest mob\" in the game's Key Bindings, under Everything Quests. It targets the nearest creature you still need for a quest in your log. With this ticked it also puts a skull over that creature. In a raid only the leader or an assistant can mark."],
+        L["Set a key for \"Target nearest quest mob\" in the game's Key Bindings, under Everything Quests. It targets the nearest creature you still need for a quest in your log. Nearest goes by Everything Quests' quest data, not by where creatures stand right now. With this ticked it also puts a skull over that creature. In a raid only the leader or an assistant can mark."],
         function()
             local QT = ns:GetSubsystem("QuestTarget")
             if QT then QT:Refresh() end

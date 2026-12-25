@@ -480,6 +480,21 @@ if entrances then
         end
     end
 end
+-- foreverEntrances.lua, from build_peer_forever.lua: the ways into WoW Forever's own dungeons, already in Forever's map space.
+do
+    local path = dir .. "/foreverEntrances.lua"
+    local f = io.open(path, "rb")
+    if f then
+        f:close()
+        assert(PREFIX == "classic", "Forever entrances cannot be applied to " .. PREFIX .. " data")
+        for areaId, row in pairs(assert(loadfile(path))()) do
+            assert(not entranceFor[areaId], ("area %d has an entrance already"):format(areaId))
+            local coords = {}
+            for i = 2, #row do coords[#coords + 1] = row[i] end
+            entranceFor[areaId] = coords
+        end
+    end
+end
 
 -- Set for the duration of one quest's objective walk. An objective that only ever answered
 -- "exists here, location unknown" is inside an instance, so its entrance is the only honest pin.
@@ -1752,6 +1767,7 @@ if mode == "available" then
             for _, part in ipairs({ "caps", "ended", "daily", "faction" }) do
                 assert(type(rules[part]) == "table", path .. ": no " .. part .. " table")
             end
+            rules.races = rules.races or {}
         end
     end
 
@@ -1786,6 +1802,10 @@ if mode == "available" then
     local function ruleRaces(id, q)
         local races = tonumber(q[Q_RACES]) or 0
         if overlaid[quests] and overlaid[quests][id] then return races end
+        if rules.races[id] then
+            factionStats.changed[id] = races == 0 and rules.races[id] or maskAnd(races, rules.races[id])
+            return factionStats.changed[id]
+        end
         local side = giversSide(q)
         local qf = factionOfRaces(races)
         if not side or qf == side then return races end

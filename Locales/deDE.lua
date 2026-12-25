@@ -235,6 +235,7 @@ L["|cffEBB706EQ|r: the dungeon guide needs the Classic quest data, which this ve
 L["Version %s"] = "Version %s"
 L["Everything Quests opens its full options in a dedicated window. Click the button below, or type |cffEBB706/eqs|r in chat."] = "Everything Quests öffnet seine vollständigen Optionen in einem eigenen Fenster. Klicke auf die Schaltfläche unten oder tippe |cffEBB706/eqs|r in den Chat."
 L["Open Everything Quests Options"] = "Everything-Quests-Optionen öffnen"
+L["Target nearest quest mob"] = "Nächsten Questgegner anvisieren"
 L["|cffEBB706EQ|r: that command is not available on this version of the game."] = "|cffEBB706EQ|r: Dieser Befehl ist in dieser Spielversion nicht verfügbar."
 L["|cffEBB706Everything Quests|r: couldn't open Options \226\128\148 %s"] = "|cffEBB706Everything Quests|r: Optionen konnten nicht geöffnet werden — %s"
 
@@ -831,9 +832,8 @@ L["X offset"] = "X-Versatz"
 L["Nudges the icon and count together left or right from the Position above, so you can slide them right up against the health bar."] = "Verschiebt Symbol und Anzahl gemeinsam nach links oder rechts von der Position oben, sodass du sie direkt an die Lebensleiste rücken kannst."
 L["Y offset"] = "Y-Versatz"
 L["Nudges the icon and count together up or down from the Position above (positive moves them up)."] = "Verschiebt Symbol und Anzahl gemeinsam nach oben oder unten von der Position oben (positive Werte nach oben)."
-L["Target nearest quest mob"] = "Nächsten Questgegner anvisieren"
 L["Mark the target with a skull"] = "Ziel mit einem Totenschädel markieren"
-L["Set a key for \"Target nearest quest mob\" in the game's Key Bindings, under Everything Quests. It targets the nearest creature you still need for a quest in your log. With this ticked it also puts a skull over that creature. In a raid only the leader or an assistant can mark."] = "Lege in der Tastaturbelegung des Spiels unter Everything Quests eine Taste für „Nächsten Questgegner anvisieren“ fest. Sie visiert die nächstgelegene Kreatur an, die du noch für eine Quest in deinem Questlog brauchst. Ist dies angehakt, setzt sie zusätzlich einen Totenschädel über diese Kreatur. In einem Schlachtzug können nur der Leiter oder ein Assistent markieren."
+L["Set a key for \"Target nearest quest mob\" in the game's Key Bindings, under Everything Quests. It targets the nearest creature you still need for a quest in your log. Nearest goes by Everything Quests' quest data, not by where creatures stand right now. With this ticked it also puts a skull over that creature. In a raid only the leader or an assistant can mark."] = "Lege in der Tastaturbelegung des Spiels unter Everything Quests eine Taste für „Nächsten Questgegner anvisieren“ fest. Sie visiert die nächstgelegene Kreatur an, die du noch für eine Quest in deinem Questlog brauchst. Was am nächsten ist, richtet sich nach den Questdaten von Everything Quests, nicht danach, wo Kreaturen gerade stehen. Ist dies angehakt, setzt sie zusätzlich einen Totenschädel über diese Kreatur. In einem Schlachtzug können nur der Leiter oder ein Assistent markieren."
 
 -- ─── Options/TabQuestBrowser.lua ───
 L["Open Quest Browser"] = "Questbrowser öffnen"

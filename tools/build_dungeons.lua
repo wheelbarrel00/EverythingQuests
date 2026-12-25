@@ -305,6 +305,23 @@ local entrances = loadBlock(SRC .. "/dungeonEntrances.lua", "dungeonEntrances = 
 local area2ui = loadBlock(SRC .. "/areaIdToUiMapId.lua", "areaIdToUiMapId = [[")
 local mapsXform = io.open(SRC .. "/foreverMaps.lua", "rb") and dofile(SRC .. "/foreverMaps.lua") or nil
 
+-- The ways into WoW Forever's own dungeons, by dungeon name, in Forever's map space (foreverEntrances.lua, from build_peer_forever.lua)
+local ownWays = {}
+do
+    local f = io.open(SRC .. "/foreverEntrances.lua", "rb")
+    if f then
+        f:close()
+        for _, row in pairs(dofile(SRC .. "/foreverEntrances.lua")) do
+            local list = {}
+            for k = 2, #row do
+                local m = area2ui[row[k][1]]
+                list[#list + 1] = { assert(m and m > 0 and m, "no map for an entrance of " .. row[1]), row[k][2] / 100, row[k][3] / 100 }
+            end
+            ownWays[row[1]] = list
+        end
+    end
+end
+
 local inst = {}
 local function takeInstances(r, firstWins)
     for id, i in pairs(r.instances) do
@@ -495,8 +512,14 @@ local function areasOf(area)
     for k, r in pairs(entrances) do if r[1] == area then set[k] = true end end
     return set
 end
-local function entranceKeys(areas)
+local function entranceKeys(areas, name)
     local keys = {}
+    for _, w in ipairs(ownWays[name] or {}) do
+        local cx, cy = math.floor(w[2] * 1e4 + 1e-6), math.floor(w[3] * 1e4 + 1e-6)
+        for dx = -1, 1 do
+            for dy = -1, 1 do keys[string.format("%d:%d:%d", w[1], cx + dx, cy + dy)] = true end
+        end
+    end
     for a in pairs(areas) do
         for _, e in ipairs(entrances[a] and entrances[a][2] or {}) do
             local m = area2ui[e[1]]
@@ -627,7 +650,7 @@ do
         local areas = areasOf(inst[id].area)
         for a in pairs(areasOf(inst[id].voteArea)) do areas[a] = true end
         inst[id].allAreas = areas
-        for key in pairs(entranceKeys(areas)) do
+        for key in pairs(entranceKeys(areas, FLAVOR == "Forever" and mapName[inst[id].map])) do
             for qid in pairs(entranceQuests[key] or {}) do
                 claims[qid] = claims[qid] or {}
                 claims[qid][id] = true
@@ -798,6 +821,8 @@ for _, id in ipairs(ids) do
         local x, y = p[2] / 100, p[3] / 100
         if not first then x, y = convert(p[1], x, y) end
         entrance = { p[1], x, y }
+    elseif FLAVOR == "Forever" and ownWays[mapName[i.map]] then
+        entrance = ownWays[mapName[i.map]][1]
     end
     local name = mapName[i.map] or ("map " .. i.map)
     local lv = levels[name]

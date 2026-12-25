@@ -243,6 +243,7 @@ L["|cffEBB706EQ|r: the dungeon guide needs the Classic quest data, which this ve
 L["Version %s"] = "Version %s"
 L["Everything Quests opens its full options in a dedicated window. Click the button below, or type |cffEBB706/eqs|r in chat."] = "Everything Quests ouvre son menu complet de configuration dans une fenêtre dédiée. Cliquez sur le boûton ci-dessous, ou tapez |cffEBB706/eqs|r dans la fenêtre de discussion."
 L["Open Everything Quests Options"] = "Ouvrir les options de Everything Quests"
+L["Target nearest quest mob"] = "Cibler l'ennemi de quête le plus proche"
 L["|cffEBB706EQ|r: that command is not available on this version of the game."] = "|cffEBB706EQ|r : cette commande est indisponible sur cette version du jeu."
 L["|cffEBB706Everything Quests|r: couldn't open Options \226\128\148 %s"] = "|cffEBB706Everything Quests|r: impossible d'ouvrir les Options \226\128\148 %s"
 
@@ -839,9 +840,8 @@ L["X offset"] = "Décalage X"
 L["Nudges the icon and count together left or right from the Position above, so you can slide them right up against the health bar."] = "Décale l'icône et le compteur ensemble vers la gauche ou la droite depuis la Position ci-dessus, pour pouvoir les coller contre la barre de vie."
 L["Y offset"] = "Décalage Y"
 L["Nudges the icon and count together up or down from the Position above (positive moves them up)."] = "Décale l'icône et le compteur ensemble vers le haut ou le bas depuis la Position ci-dessus (une valeur positive les monte)."
-L["Target nearest quest mob"] = "Cibler l'ennemi de quête le plus proche"
 L["Mark the target with a skull"] = "Marquer la cible d'un crâne"
-L["Set a key for \"Target nearest quest mob\" in the game's Key Bindings, under Everything Quests. It targets the nearest creature you still need for a quest in your log. With this ticked it also puts a skull over that creature. In a raid only the leader or an assistant can mark."] = "Définissez une touche pour \"Cibler l'ennemi de quête le plus proche\" dans les Raccourcis du jeu, sous Everything Quests. Elle cible la créature la plus proche dont vous avez encore besoin pour une quête de votre journal. Si cette option est cochée, elle place aussi un crâne au-dessus de cette créature. En raid, seuls le chef ou un assistant peuvent marquer."
+L["Set a key for \"Target nearest quest mob\" in the game's Key Bindings, under Everything Quests. It targets the nearest creature you still need for a quest in your log. Nearest goes by Everything Quests' quest data, not by where creatures stand right now. With this ticked it also puts a skull over that creature. In a raid only the leader or an assistant can mark."] = "Définissez une touche pour \"Cibler l'ennemi de quête le plus proche\" dans les Raccourcis du jeu, sous Everything Quests. Elle cible la créature la plus proche dont vous avez encore besoin pour une quête de votre journal. La plus proche est déterminée par les données de quête d'Everything Quests, et non par l'endroit où se trouvent les créatures à cet instant. Si cette option est cochée, elle place aussi un crâne au-dessus de cette créature. En raid, seuls le chef ou un assistant peuvent marquer."
 
 -- ─── Options/TabQuestBrowser.lua ───
 L["Open Quest Browser"] = "Ouvrir le navigateur de quêtes"

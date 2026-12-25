@@ -235,6 +235,7 @@ L["|cffEBB706EQ|r: the dungeon guide needs the Classic quest data, which this ve
 L["Version %s"] = "版本 %s"
 L["Everything Quests opens its full options in a dedicated window. Click the button below, or type |cffEBB706/eqs|r in chat."] = "Everything Quests 在独立窗口打开完整设置，点击下方按钮，或聊天框输入 |cffEBB706/eqs|r。"
 L["Open Everything Quests Options"] = "打开Everything Quests设置"
+L["Target nearest quest mob"] = "选中最近的任务怪物"
 L["|cffEBB706EQ|r: that command is not available on this version of the game."] = "|cffEBB706EQ|r：该命令在此版本的游戏中不可用。"
 L["|cffEBB706Everything Quests|r: couldn't open Options \226\128\148 %s"] = "|cffEBB706Everything Quests|r：无法打开设置面板 — %s"
 
@@ -831,9 +832,8 @@ L["X offset"] = "X轴偏移"
 L["Nudges the icon and count together left or right from the Position above, so you can slide them right up against the health bar."] = "图标与计数整体左右偏移，可以紧贴血条摆放。"
 L["Y offset"] = "Y轴偏移"
 L["Nudges the icon and count together up or down from the Position above (positive moves them up)."] = "图标与计数整体上下偏移（正数向上移动）。"
-L["Target nearest quest mob"] = "选中最近的任务怪物"
 L["Mark the target with a skull"] = "用骷髅标记目标"
-L["Set a key for \"Target nearest quest mob\" in the game's Key Bindings, under Everything Quests. It targets the nearest creature you still need for a quest in your log. With this ticked it also puts a skull over that creature. In a raid only the leader or an assistant can mark."] = "在游戏的按键设置中，于 Everything Quests 下为「选中最近的任务怪物」设置按键。它会选中你任务日志中的任务仍需要的最近生物。勾选此项后，它还会在该生物头顶放上骷髅标记。在团队中只有团队领袖或助理可以标记。"
+L["Set a key for \"Target nearest quest mob\" in the game's Key Bindings, under Everything Quests. It targets the nearest creature you still need for a quest in your log. Nearest goes by Everything Quests' quest data, not by where creatures stand right now. With this ticked it also puts a skull over that creature. In a raid only the leader or an assistant can mark."] = "在游戏的按键设置中，于 Everything Quests 下为「选中最近的任务怪物」设置按键。它会选中你任务日志中的任务仍需要的最近生物。「最近」以 Everything Quests 的任务数据为准，而不是生物当前所在的位置。勾选此项后，它还会在该生物头顶放上骷髅标记。在团队中只有团队领袖或助理可以标记。"
 
 -- ─── Options/TabQuestBrowser.lua ───
 L["Open Quest Browser"] = "打开任务浏览器"

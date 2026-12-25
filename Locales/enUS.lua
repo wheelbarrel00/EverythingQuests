@@ -247,6 +247,7 @@ L["|cffEBB706EQ|r: the dungeon guide needs the Classic quest data, which this ve
 L["Version %s"] = true
 L["Everything Quests opens its full options in a dedicated window. Click the button below, or type |cffEBB706/eqs|r in chat."] = true
 L["Open Everything Quests Options"] = true
+L["Target nearest quest mob"] = true
 L["|cffEBB706EQ|r: that command is not available on this version of the game."] = true
 L["|cffEBB706Everything Quests|r: couldn't open Options \226\128\148 %s"] = true
 
@@ -843,9 +844,8 @@ L["X offset"] = true
 L["Nudges the icon and count together left or right from the Position above, so you can slide them right up against the health bar."] = true
 L["Y offset"] = true
 L["Nudges the icon and count together up or down from the Position above (positive moves them up)."] = true
-L["Target nearest quest mob"] = true
 L["Mark the target with a skull"] = true
-L["Set a key for \"Target nearest quest mob\" in the game's Key Bindings, under Everything Quests. It targets the nearest creature you still need for a quest in your log. With this ticked it also puts a skull over that creature. In a raid only the leader or an assistant can mark."] = true
+L["Set a key for \"Target nearest quest mob\" in the game's Key Bindings, under Everything Quests. It targets the nearest creature you still need for a quest in your log. Nearest goes by Everything Quests' quest data, not by where creatures stand right now. With this ticked it also puts a skull over that creature. In a raid only the leader or an assistant can mark."] = true
 
 -- ─── Options/TabQuestBrowser.lua ───
 L["Open Quest Browser"] = true

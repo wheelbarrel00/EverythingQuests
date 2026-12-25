@@ -1900,6 +1900,7 @@ npc = {
 	[253851]="Hagiak",
 	[254040]="Rokren",
 	[254078]="Tom \"Half-fish\" Wilson",
+	[254082]="Aarnor Galestrike",
 	[254084]="Elayaa Easewind",
 	[254131]="Skylord Omnuron",
 	[254151]="Vayn Moongaze",

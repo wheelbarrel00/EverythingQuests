@@ -669,6 +669,16 @@ do
 end
 
 local attQuests, attSkipped, attSkipNotes, skippedWhy, twinOf = {}, {}, {}, {}, {}
+-- 98517 is for the Skyborne alone, which EQ's race slot cannot say, so it stays at Thunder Bluff's giver, not in front of every
+-- Horde shaman in Orgrimmar, Durotar and Mulgore too.
+do
+    local a = att and att.quests[98517]
+    if a and #a.givers > 1 then
+        assert(table.concat(a.givers, " "):find("%f[%d]3032%f[%D]"), "98517 is no longer given by creature 3032, review its hold")
+        a.givers, a.points = { 3032 }, { { 1456, 22.8, 19.4 } }
+        io.stderr:write("-- att givers held by review: quest 98517 at creature 3032 alone\n")
+    end
+end
 for _, id in ipairs(sortedKeys(att and att.quests)) do
     local a = att.quests[id]
     if not base.quests[id] then
@@ -1179,6 +1189,7 @@ do
         [92842] = { races = RACES_ALLIANCE, why = "97319, which shares its completion flag, is the Horde version" },
         [96266] = { races = "none", why = "players of both factions were seen taking it" },
         [96351] = { races = "none", why = "players of both factions were seen taking it" },
+        [96366] = { name = "Honorable Mentions", why = "ATT's own source names it and no player's client has yet" },
         [96404] = { races = "none", why = "players of both factions were seen taking it" },
         [96561] = { startedBy = "none", why = "its Fishing Trip item starts it, and ATT's object is where it ends" },
         [97411] = { classes = 2, why = "ATT's rewards are for paladins, and the Era quests sharing its completion flag cover the other Horde classes" },
@@ -1202,8 +1213,9 @@ do
         if not row then
             notes[#notes + 1] = ("-- att correction not applied, quest %d is not in the build"):format(qid)
         else
-            for _, f in ipairs({ { "classes", Q_CLASSES }, { "races", Q_RACES }, { "preAll", Q_PREGROUP }, { "startedBy", Q_STARTEDBY } }) do
+            for _, f in ipairs({ { "classes", Q_CLASSES }, { "races", Q_RACES }, { "preAll", Q_PREGROUP }, { "startedBy", Q_STARTEDBY }, { "name", Q_NAME } }) do
                 local want = fix[f[1]]
+                if want and f[2] == Q_NAME and row[Q_NAME] then want = row[Q_NAME] end
                 if want ~= nil then
                     local have = row[f[2]]
                     if shown(have) == shown(want) then

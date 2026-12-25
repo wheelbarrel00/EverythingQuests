@@ -245,6 +245,7 @@ L["|cffEBB706EQ|r: the dungeon guide needs the Classic quest data, which this ve
 L["Version %s"] = "Версия %s"
 L["Everything Quests opens its full options in a dedicated window. Click the button below, or type |cffEBB706/eqs|r in chat."] = "Everything Quests открывает полные настройки в отдельном окне. Нажмите кнопку ниже или введите |cffEBB706/eqs|r в чате."
 L["Open Everything Quests Options"] = "Открыть настройки Everything Quests"
+L["Target nearest quest mob"] = "Выбрать целью ближайшего моба для задания"
 L["|cffEBB706EQ|r: that command is not available on this version of the game."] = "|cffEBB706EQ|r: эта команда недоступна в этой версии игры."
 L["|cffEBB706Everything Quests|r: couldn't open Options \226\128\148 %s"] = "|cffEBB706Everything Quests|r: не удалось открыть настройки \226\128\148 %s"
 
@@ -841,9 +842,8 @@ L["X offset"] = "Смещение X"
 L["Nudges the icon and count together left or right from the Position above, so you can slide them right up against the health bar."] = "Сдвигает иконку и счётчик влево или вправо от выбранного положения, позволяя придвинуть их вплотную к полосе здоровья."
 L["Y offset"] = "Смещение Y"
 L["Nudges the icon and count together up or down from the Position above (positive moves them up)."] = "Сдвигает иконку и счётчик вверх или вниз от выбранного положения (положительные значения сдвигают вверх)."
-L["Target nearest quest mob"] = "Выбрать целью ближайшего моба для задания"
 L["Mark the target with a skull"] = "Отмечать цель черепом"
-L["Set a key for \"Target nearest quest mob\" in the game's Key Bindings, under Everything Quests. It targets the nearest creature you still need for a quest in your log. With this ticked it also puts a skull over that creature. In a raid only the leader or an assistant can mark."] = "Назначьте клавишу для «Выбрать целью ближайшего моба для задания» в окне «Назначение клавиш» игры, в разделе Everything Quests. Она выбирает целью ближайшее существо, которое вам ещё нужно для задания из журнала. Если галочка стоит, над этим существом также ставится череп. В рейде метки могут ставить только лидер или помощник."
+L["Set a key for \"Target nearest quest mob\" in the game's Key Bindings, under Everything Quests. It targets the nearest creature you still need for a quest in your log. Nearest goes by Everything Quests' quest data, not by where creatures stand right now. With this ticked it also puts a skull over that creature. In a raid only the leader or an assistant can mark."] = "Назначьте клавишу для «Выбрать целью ближайшего моба для задания» в окне «Назначение клавиш» игры, в разделе Everything Quests. Она выбирает целью ближайшее существо, которое вам ещё нужно для задания из журнала. Ближайшее определяется по данным заданий Everything Quests, а не по тому, где существа стоят прямо сейчас. Если галочка стоит, над этим существом также ставится череп. В рейде метки могут ставить только лидер или помощник."
 
 -- ─── Options/TabQuestBrowser.lua ───
 L["Open Quest Browser"] = "Открыть обозреватель заданий"
