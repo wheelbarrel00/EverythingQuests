@@ -26,8 +26,15 @@ end
 
 Data.revision = 0
 
+local listeners = {}
+
+function Data:OnTouch(fn)
+    listeners[#listeners + 1] = fn
+end
+
 function Data:Touch()
     self.revision = self.revision + 1
+    for i = 1, #listeners do listeners[i]() end
     return self.revision
 end
 

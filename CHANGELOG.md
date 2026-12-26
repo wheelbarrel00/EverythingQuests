@@ -5,6 +5,26 @@ All notable changes to Everything Quests will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.41.0] - 2026-12-26
+
+On Classic Era, Burning Crusade Classic and WoW Forever, your map can show where your group still needs something, and on WoW Forever, Everything Quests works with Shortest Path Forever's journeys.
+
+### New Features
+
+- **See where your group still needs something.** Tick Show where your group still needs something in the Map tab, and the world map and minimap mark the places where someone in your group still needs something for a quest and you do not, for quests you do not have and for objectives you have already finished. These markers have a blue ring. Hover one to see who needs what, left-click it on the world map to point your arrow there, or right-click it to open the quest in the Quest Browser. It works in groups of five or fewer, with members running Everything Quests or Questie who share their progress, and is off by default.
+- **Journeys in Shortest Path Forever.** With Shortest Path Forever installed, you can pick it under Arrow to use in the General tab, even with TomTom installed. Everything Quests then plans a journey there wherever it would set an arrow. A journey you pick in Shortest Path Forever yourself is left alone until you focus a quest or ask Everything Quests for directions. Once it is over, Everything Quests plans the next one when your focused quest moves on, such as when you finish an objective. Whichever arrow you use, a quest's right-click menu in EQ Objective Tracker has a Plan journey row.
+- **Plan a pickup trip.** With Shortest Path Forever installed, a dungeon's page in the Dungeons and Raids guide has a Plan pickup trip button while there is a quest you can pick up for it. It plans one journey past a place to pick up each of those quests, nearest first, then to the entrance. Quests that start from an item that drops, or whose place is not known, are left out.
+
+### Bug Fixes
+
+- **Journeys that started over.** With Shortest Path Forever installed and TomTom not, a journey to the quest you focus could end and start over again and again as you walked. The journey now keeps going, and the quest stays focused in EQ Objective Tracker.
+
+### Known Issues
+
+- A group member's quest that is ready to hand in, or that only asks for a delivery, gets no marker for your group.
+- A group member's quest marks at most 20 places on a map, whatever Objective pins per quest is set to.
+- A place to explore can keep its marker for your group after that member has been there, while the quest still needs something else.
+
 ## [2.40.0] - 2026-12-25
 
 On WoW Forever, quests that send you into its own dungeons, such as the Ruins of Lordaeron and The Drowned City, now mark the way in, and Honorable Mentions in Mount Hyjal is in Everything Quests.

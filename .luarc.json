@@ -135,6 +135,7 @@
     "UnitInParty",
     "UnitInRaid",
     "UnitIsConnected",
+    "UnitIsDeadOrGhost",
     "UnitInBattleground",
     "UnitClassBase",
     "GetNumGroupMembers",

@@ -1,27 +1,36 @@
 local _, ns = ...
 
--- One arrow slot, TomTom's or Everything Quests' own, so a new arrow replaces the last instead of leaving two
+-- One arrow slot, TomTom's, Everything Quests' own or a journey in Shortest Path Forever, so a new arrow replaces the last instead of leaving two
 local Arrow = ns:RegisterSubsystem("QuestArrow", {})
 
 -- _questID is the quest the slot follows, kept with no waypoint showing until a spot is known
 local _uid, _questID, _title, _followed
 local _m, _x, _y
 local _sig, _progress, _rows, _settling
+local _replacedAt, _refused, _over
 local FROM = "Everything Quests"
+
+local function journeys()
+    local J = ns:GetSubsystem("Journey")
+    return J and J:Present() and J or nil
+end
 
 local function style()
     local DB = ns:GetSubsystem("DB")
     local g = DB and DB.db and DB.db.profile.general
     local s = g and g.arrowStyle
+    if s == "spf" and journeys() then return s end
     return (s == "eq" or s == "none") and s or "tomtom"
 end
 
--- Where the arrow goes: TomTom (the default, as before), Everything Quests' own arrow, or nowhere
+-- Where the arrow goes: TomTom (the default, as before), Everything Quests' own arrow, Shortest Path Forever or nowhere
 local function tomtom()
     local s = style()
     if s == "eq" then
         local E = ns:GetSubsystem("EQArrow")
         return (E and E.AddWaypoint) and E or nil
+    elseif s == "spf" then
+        return journeys()
     elseif s == "none" then
         return nil
     end
@@ -108,6 +117,7 @@ end
 -- TomTom takes a waypoint down on arrival without telling EQ, so the held handle is looked for in its list. A list EQ cannot read counts as showing
 local function showing(T)
     if not _uid then return false end
+    if T and T.Showing then return T:Showing(_uid) end
     local all = T and type(T.waypoints) == "table" and T.waypoints
     if not all then return true end
     local byKey = all[_m]
@@ -142,26 +152,98 @@ local function remember(questID)
     if q then _sig, _progress, _rows = stateOf(q) end
 end
 
+-- A new journey takes the old one's place by itself. Canceling first hands the focus back to the old quest, which would then take the new one's place
+local function replacesItself(T)
+    local J = journeys()
+    return J ~= nil and (T == J or Arrow:StandIn())
+end
+
+-- A journey hands the focus back to its old quest as an arrow EQ sets takes its place, one in TomTom too where Shortest Path Forever follows TomTom
+function Arrow:JustReplaced()
+    return _replacedAt ~= nil and GetTime() - _replacedAt <= 1
+end
+
+-- Whether an arrow is a journey, planned by EQ or by Shortest Path Forever answering for TomTom
+function Arrow:Journeys()
+    return journeys() ~= nil and (style() == "spf" or self:StandIn())
+end
+
+local function owner(J)
+    return style() ~= "spf" and J.TOMTOM_OWNER or nil
+end
+
+-- No journey starts in combat or without a player position, as in some dungeons, so a followed quest asks again, unless another is picked before it can
+local function refuse(over)
+    local J = journeys()
+    _refused, _over = true, over or J and J:Others(owner(J)) or nil
+end
+
+-- Whether an arrow's quest asks for its journey again when one could not start
+function Arrow:AsksAgain(uid)
+    return uid ~= nil and uid == _uid and _questID ~= nil
+end
+
+-- A journey asked for in combat could not start once it ended. Its quest asks again, or is let go with another journey picked since. before is whose ran as it was asked for
+function Arrow:NotStarted(uid, again, before)
+    if not uid or uid ~= _uid then return false end
+    if not (again and self:AsksAgain(uid)) then
+        self:Clear()
+        return false
+    end
+    takeDown(tomtom())
+    _m, _x, _y = nil, nil, nil
+    refuse(before)
+    return true
+end
+
+-- Whether the quest's journey waits for combat to end where Shortest Path Forever answers for TomTom, which takes none until then
+function Arrow:Waiting()
+    return _refused == true and InCombatLockdown() and true or false
+end
+
 -- followed marks an arrow the focus listener placed, the only kind unticking the focus arrow box takes down
 function Arrow:Set(mapID, x, y, title, questID, followed)
     local T = tomtom()
     if not (T and mapID and x and y) then return false end
-    takeDown(T)
+    local J = journeys()
+    local replaces = replacesItself(T)
+    if not replaces then takeDown(T) end
     sweepTomTom()
     -- persistent, minimap and world are left unset so TomTom's own profile decides them
     local ok, uid = pcall(T.AddWaypoint, T, mapID, x, y, {
         title = title,
         from  = FROM,
         crazy = true,
+        questID = J and questID or nil,
     })
     -- TomTom raises when it cannot take a waypoint, and Shortest Path Forever standing in for it answers nil
     if not (ok and uid) then
+        -- As with a journey EQ queues itself, the old one runs on until combat ends
+        if replaces and InCombatLockdown() and questID and cached(questID) then
+            if T ~= J then J:Forget() end
+            _questID, _title, _followed = questID, title, followed == true
+            _m, _x, _y = nil, nil, nil
+            remember(questID)
+            refuse()
+            return true
+        end
+        if replaces then takeDown(T) end
         _m, _x, _y = nil, nil, nil
         -- An arrow asked for elsewhere ends the old follow, whose waypoint is already down
         if questID and questID == _questID then remember(questID) else _questID, _followed = nil, false end
+        _refused = false
+        if replaces then refuse() end
         return false
     end
+    if replaces and T ~= J then
+        J:Forget()
+        J:Resume(J.TOMTOM_OWNER)
+        local Bridge = ns:GetSubsystem("TrackerBridge")
+        if Bridge and Bridge.GiveFocusBack then Bridge:GiveFocusBack() end
+    end
     _uid, _questID, _title, _followed = uid, questID, title, followed == true
+    _replacedAt = J and T ~= J and GetTime() or nil
+    _refused = false
     _m, _x, _y = mapID, x, y
     remember(questID)
     return true
@@ -180,6 +262,11 @@ end
 
 function Arrow:Holds(questID)
     return questID ~= nil and _uid ~= nil and _questID == questID
+end
+
+-- Held, and its arrow or journey not taken down since by the addon showing it
+function Arrow:Shows(questID)
+    return self:Holds(questID) and showing(tomtom())
 end
 
 -- Whether the slot is for this quest, its waypoint showing or still waiting for a spot
@@ -266,10 +353,10 @@ local function mapInstance(HBD, map)
     return inst
 end
 
-local function near(a, b) return math.abs(a - b) < 1e-4 end
-
 -- Yards from a spot TomTom took down within which the player still counts as standing at it, or TomTom's own clear distance if wider
 local AT_SPOT = 40
+
+local function near(a, b) return math.abs(a - b) < 1e-4 end
 
 local function playerAt(m, x, y)
     local HBD = core()
@@ -393,6 +480,7 @@ end
 function Arrow:PointAtQuest(questID)
     if not tomtom() then return false end
     local mapID, x, y, title = self:PointFor(questID)
+    _refused = false
     if not mapID then return false end
     return self:Set(mapID, x, y, title or (ns.Util and ns.Util.QuestTitle(questID, true)), questID, true)
 end
@@ -415,13 +503,28 @@ function Arrow:Retarget()
     local q = cached(questID)
     if not q then return end
     local sig, progress, rows = stateOf(q)
-    if sig == _sig then return end
+    if sig == _sig and (not _refused or InCombatLockdown()) then return end
+    local J = self:Journeys() and journeys()
+    -- A journey waiting behind a corpse run cannot be read, so the quest waits until you are alive
+    if J and UnitIsDeadOrGhost("player") then return end
+    if J and _refused then
+        -- A journey picked in Shortest Path Forever since then is the player's own choice
+        if J:PickedSince(_over, owner(J)) then
+            _refused = false
+            self:Clear()
+            return
+        end
+    elseif J and J:Others(owner(J)) then
+        -- Another's journey, the player's own among them, is let finish first, and the quest read again after it
+        return
+    end
     -- For a while after a loading screen the log can read objectives undone and the quest not ready, so a step back then waits
     local waiting = _settling and (not GetTime or GetTime() < _settling)
     if waiting and _progress and (progress < _progress or rows < _rows) then return end
     local keep = showing(tomtom())
     local m, x, y = place(self, questID, q, keep and _m, _x, _y)
     if not m then
+        _refused = false
         self:Follow(questID, _followed)
         return
     end
@@ -467,6 +570,10 @@ function Arrow:OnEnable()
         if C_Timer and C_Timer.After then C_Timer.After(SETTLE, soon) end
     end
     Events:On("QUEST_LOG_UPDATE", soon)
+    Events:On("PLAYER_REGEN_ENABLED", function() if _refused then soon() end end)
+    local function alive() if Arrow:Journeys() then soon() end end
+    Events:On("PLAYER_ALIVE", alive)
+    Events:On("PLAYER_UNGHOST", alive)
     Events:On("QUEST_REMOVED", gone)
     Events:On("QUEST_TURNED_IN", gone)
     Events:On("PLAYER_LEAVING_WORLD", settling)

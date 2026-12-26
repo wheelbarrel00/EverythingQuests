@@ -2,7 +2,8 @@
 
     python tools/gen_mapicons.py
 
-Writes Media/Textures/slay.tga, loot.tga, object.tga, entrance.tga, explore.tga, talk.tga and use.tga.
+Writes Media/Textures/slay.tga, loot.tga, object.tga, entrance.tga, explore.tga, talk.tga, use.tga
+and party-ring.tga.
 Media/Textures/skull.tga is NOT touched: it is the nameplate kill marker and keeps its own art.
 
 The art is drawn at 18 units on the world map (Modules/MapPOI/Pin.xml) and 12 on the minimap
@@ -28,6 +29,11 @@ GLYPH = (250, 246, 238)
 
 R_OUTER = 0.478
 R_INNER = 0.426
+
+# The ring around a pin only a group member's quest put there, drawn at 28 units around the 18 unit
+# badge, whose own edge lands at 0.307 of this image.
+RING_BLUE = (96, 170, 255)
+RING_EDGES = (0.318, 0.350, 0.452, 0.484)
 
 # Blue is the entrance because Modules/MapPOI/Pin.lua still tints the turn-in mark blue for a
 # quest handed in inside an instance.
@@ -231,6 +237,30 @@ def render(kind):
     return b"".join(rows)
 
 
+def render_ring():
+    step = 1.0 / (SIZE * SS)
+    r0, r1, r2, r3 = RING_EDGES
+    rows = []
+    for py in range(SIZE):
+        row = bytearray()
+        for px in range(SIZE):
+            acc, covered = [0, 0, 0], 0
+            for sy in range(SS):
+                for sx in range(SS):
+                    d = math.hypot((px * SS + sx + 0.5) * step - 0.5, (py * SS + sy + 0.5) * step - 0.5)
+                    if r0 <= d <= r3:
+                        src = RING_BLUE if r1 <= d <= r2 else INK
+                        acc = [acc[i] + src[i] for i in range(3)]
+                        covered += 1
+            if covered == 0:
+                row += b"\x00\x00\x00\x00"
+                continue
+            r, g, b = (int(round(v / covered)) for v in acc)
+            row += bytes((b, g, r, int(round(covered * 255.0 / (SS * SS)))))
+        rows.append(bytes(row))
+    return b"".join(rows)
+
+
 def write_tga(path, pixels):
     header = struct.pack(
         "<BBBHHBHHHHBB",
@@ -253,6 +283,8 @@ def main():
         path = os.path.join(OUT_DIR, name + ".tga")
         size = write_tga(path, render(name))
         print("wrote %-38s %d bytes" % (path, size))
+    path = os.path.join(OUT_DIR, "party-ring.tga")
+    print("wrote %-38s %d bytes" % (path, write_tga(path, render_ring())))
 
 
 if __name__ == "__main__":

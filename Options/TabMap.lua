@@ -171,6 +171,13 @@ local function mapCard(self, content, stack, w)
         card:Add(size, { dependent = true })
         w.mm[#w.mm + 1] = size
     end
+    if ns:GetSubsystem("PartyPins") and ns.HAS_CLASSIC_SPAWNS then
+        local party = mapBox(self, content, "partyPins", false, L["Show where your group still needs something"],
+            L["Marks the places where someone in your group still needs something for a quest and you do not, for quests you do not have and for objectives you have already finished. These markers have a blue ring, and also show on the minimap while its objective pins are on. Hover one to see who needs what. It works in groups of five or fewer, with up to 20 places for each quest on a map, for members running Everything Quests or Questie who share their progress. It needs \"Share quest progress with your group\" ticked under General, and for members running Questie \"Read other quest addons as well\" too. Off by default."],
+            function() ns:GetSubsystem("PartyPins"):Repaint() end)
+        card:Add(party)
+        w.party = party
+    end
     if Avail then availableRows(self, content, card, w) end
 end
 
@@ -407,6 +414,11 @@ Options:RegisterTab({
             for _, c in ipairs(w.avail) do self:SetDependent(c, availOn) end
             local mmOn = w.mmOn and w.mmOn() and true or false
             for _, c in ipairs(w.mm) do self:SetDependent(c, mmOn) end
+            if w.party then
+                local DB = ns:GetSubsystem("DB")
+                local group = DB and DB.db.profile.group
+                self:SetDependent(w.party, not (group and group.partyProgress == false))
+            end
             if w.prec then self:SetDependent(w.prec, w.coordOn() and true or false) end
             local npOn = w.npOn and w.npOn() and true or false
             for _, c in ipairs(w.np) do self:SetDependent(c, npOn) end

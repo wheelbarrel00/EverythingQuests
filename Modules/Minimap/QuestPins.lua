@@ -22,6 +22,9 @@ local function mapCfg()
     return DB and DB.db.profile.map
 end
 
+-- The ring art's share of the world map's own pin, 28 units around an 18 unit badge
+local RING_RATIO = 28 / 18
+
 local function pinSize()
     local cfg = mapCfg()
     local s = cfg and cfg.minimapPinScale
@@ -46,7 +49,7 @@ local _pool, _active = {}, {}
 
 -- The world map's own numbers: one pin width of reach, and four neighbors before a count
 local TOOLTIP_MAX_EXTRA = 4
-local _nearF, _nearD, _nearAt = {}, {}, {}
+local _nearF, _nearD, _nearE, _nearAt = {}, {}, {}, {}
 
 -- A marker on the rim can stand for a place far away, so only one inside the minimap counts as near
 local function listable(f)
@@ -63,33 +66,46 @@ local function nearbyPins(self)
     wipe(_nearAt)
     local hoveredKey = self.avail or self.questID
     local n = 0
+    local function note(key, f, d, entry)
+        local at = _nearAt[key]
+        if not at then
+            n = n + 1
+            _nearF[n], _nearD[n], _nearE[n], _nearAt[key] = f, d, entry, n
+        elseif d < _nearD[at] then
+            _nearF[at], _nearD[at], _nearE[at] = f, d, entry
+        end
+    end
     for i = 1, #_active do
         local f = _active[i]
-        local key = f.avail or f.questID
-        if key and key ~= hoveredKey and listable(f) then
+        if f.questID and listable(f) then
             local x, y = screenCenter(f)
             if x then
                 local dx, dy = x - hx, y - hy
                 local d = dx * dx + dy * dy
                 if d <= reachSq then
-                    local at = _nearAt[key]
-                    if not at then
-                        n = n + 1
-                        _nearF[n], _nearD[n], _nearAt[key] = f, d, n
-                    elseif d < _nearD[at] then
-                        _nearF[at], _nearD[at] = f, d
+                    if f.party then
+                        for k = 1, #f.party do
+                            local entry = f.party[k]
+                            if not (self.party and ns.QuestPinPartyLists(self.party, entry[1])) then
+                                -- Negative, as a member's need can stand beside your own on the same quest
+                                note(-entry[1], f, d, entry)
+                            end
+                        end
+                    else
+                        local key = f.avail or f.questID
+                        if self.party or key ~= hoveredKey then note(key, f, d, false) end
                     end
                 end
             end
         end
     end
     for i = 2, n do
-        local f, d, j = _nearF[i], _nearD[i], i - 1
+        local f, d, e, j = _nearF[i], _nearD[i], _nearE[i], i - 1
         while j >= 1 and _nearD[j] > d do
-            _nearF[j + 1], _nearD[j + 1] = _nearF[j], _nearD[j]
+            _nearF[j + 1], _nearD[j + 1], _nearE[j + 1] = _nearF[j], _nearD[j], _nearE[j]
             j = j - 1
         end
-        _nearF[j + 1], _nearD[j + 1] = f, d
+        _nearF[j + 1], _nearD[j + 1], _nearE[j + 1] = f, d, e
     end
     return n
 end
@@ -100,13 +116,14 @@ local function addNeighbors(tip, self, Cache)
     local total = 0
     for i = 1, n do
         local f = _nearF[i]
-        if f.avail or Cache:Get(f.questID) then total = total + 1 end
+        if f.avail or _nearE[i] or Cache:Get(f.questID) then total = total + 1 end
     end
     local shown = 0
     for i = 1, n do
         local f = _nearF[i]
-        local other = (not f.avail) and Cache:Get(f.questID) or nil
-        if f.avail or other then
+        local entry = _nearE[i]
+        local other = not (f.avail or entry) and Cache:Get(f.questID) or nil
+        if f.avail or entry or other then
             tip:AddLine(" ")
             if shown >= TOOLTIP_MAX_EXTRA then
                 tip:AddLine((ns.L["and %d more"]):format(total - shown), 0.6, 0.6, 0.6)
@@ -114,6 +131,8 @@ local function addNeighbors(tip, self, Cache)
             end
             if f.avail then
                 ns.QuestPinAvailable(tip, f.avail)
+            elseif entry then
+                ns.QuestPinPartyQuest(tip, entry[1], entry[2], entry[3])
             else
                 tip:AddLine(ns.QuestPinTitle(other, f.questID), 1.0, 0.82, 0.0, true)
                 ns.QuestPinOwned(tip, other, f.kind, f.objMask, f.srcID)
@@ -127,12 +146,14 @@ local function onEnter(self)
     if not self.questID then return end
     local Cache = ns:GetSubsystem("Cache")
     if not Cache then return end
-    local q = (not self.avail) and Cache:Get(self.questID) or nil
-    if not (q or self.avail) then return end
+    local q = not (self.avail or self.party) and Cache:Get(self.questID) or nil
+    if not (q or self.avail or self.party) then return end
     local tip = ns.Util.PinTooltip()
     tip:SetOwner(self, "ANCHOR_LEFT")
     if self.avail then
         ns.QuestPinAvailable(tip, self.avail, true)
+    elseif self.party then
+        ns.QuestPinPartyList(tip, self.party)
     else
         tip:SetText(ns.QuestPinTitle(q, self.questID), 1.0, 0.82, 0.0, 1, true)
         ns.QuestPinOwned(tip, q, self.kind, self.objMask, self.srcID)
@@ -167,9 +188,19 @@ local function acquire(size)
     return f
 end
 
+local function showRing(f, size)
+    if not f.ring then
+        f.ring = f:CreateTexture(nil, "ARTWORK")
+        f.ring:SetPoint("CENTER")
+        f.ring:SetTexture(ns.QUEST_PIN_PARTY_RING)
+    end
+    f.ring:SetSize(size * RING_RATIO, size * RING_RATIO)
+    f.ring:Show()
+end
+
 -- Read by /eqsprobe minimap, where 0 registered and 200 refused by HereBeDragons look alike on the minimap
 M._registered, M._rejected, M._mapID, M._stage = 0, 0, nil, "never ran"
-M._yielded = 0
+M._yielded, M._partyPins = 0, 0
 M._blizzardMarks, M._blizzardMarkAt = {}, {}
 
 -- No Lua call lists the engine's own markers, so yield only for the narrowest set seen in game
@@ -484,7 +515,8 @@ local function releaseAll()
         f.held = nil
         if f.edge then setMarkerShown(f, true) end
         f.edge, f.at, f.complete, f.inside, f.edgeAlpha = nil, nil, nil, nil, nil
-        f.fadeKey, f.underArrow = nil, nil
+        f.fadeKey, f.underArrow, f.party = nil, nil, nil
+        if f.ring then f.ring:Hide() end
         setAlpha(f, 1)
         f:Hide()
         _active[i] = nil
@@ -496,12 +528,16 @@ end
 -- Resizes the pins in place, as a slider drag would otherwise rebuild on every step
 function M:ApplySize()
     local size = pinSize()
-    for i = 1, #_active do _active[i]:SetSize(size, size) end
+    for i = 1, #_active do
+        local f = _active[i]
+        f:SetSize(size, size)
+        if f.party and f.ring then f.ring:SetSize(size * RING_RATIO, size * RING_RATIO) end
+    end
 end
 
 function M:Rebuild()
     releaseAll()
-    M._yielded = 0
+    M._yielded, M._partyPins = 0, 0
     wipe(M._blizzardMarks)
 
     local HBDP = lib()
@@ -576,6 +612,27 @@ function M:Rebuild()
     end
     for qid in pairs(_cand) do
         if not M._edge[qid] then _cand[qid] = nil end
+    end
+
+    -- In range only, as a member's need is no reason to point across the zone
+    local Party = ns:GetSubsystem("PartyPins")
+    local spots = Party and Party:SpotsFor(mapID)
+    for i = 1, spots and #spots or 0 do
+        local spot = spots[i]
+        local first = spot.quests[1]
+        local f = acquire(size)
+        f.questID, f.kind, f.objMask, f.party = first[1], first[2], first[3], spot.quests
+        f.fadeKey = "p" .. spot.x .. ":" .. spot.y
+        f.texture:SetTexture(ns.QuestPinTexture(false, f.kind, f.questID, f.objMask))
+        f.texture:SetVertexColor(ns.QuestPinTint(f.kind, false))
+        showRing(f, size)
+        if HBDP:AddMinimapIconMap(REF, f, mapID, spot.x, spot.y, false, false) then
+            M._registered = M._registered + 1
+            M._partyPins = M._partyPins + 1
+        else
+            M._rejected = M._rejected + 1
+            f:Hide()
+        end
     end
 
     -- Same producer as the world map, so the two cannot silently diverge.

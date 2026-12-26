@@ -49,7 +49,7 @@ read_globals = {
     "hooksecurefunc", "issecurevariable", "InCombatLockdown", "secureexecuterange",
     "IsModifiedClick", "IsAltKeyDown", "IsInGroup", "IsInRaid", "GetNumGroupMembers",
     "StaticPopup_Hide",
-    "UnitInParty", "UnitInRaid", "UnitIsConnected", "UnitInBattleground", "UnitClassBase",
+    "UnitInParty", "UnitInRaid", "UnitIsConnected", "UnitIsDeadOrGhost", "UnitInBattleground", "UnitClassBase",
     "SendChatMessage", "IsQuestCompletable",
     "QuestMapFrame_OpenToQuestDetails", "QuestUtil", "ProfessionsUtil", "QuestUtils_GetQuestName",
     "QuestUtils_IsQuestWorldQuest", "QuestMapQuestOptions_OpenQuestDetails",

@@ -10,6 +10,8 @@ local SIDEBAR_W = 280
 local SIDE_PAD, FIELD_GAP, CHECK_GAP, LIST_GAP = 12, 8, 10, 8
 local PAD_TOP, PAD_SIDE, PAD_BOTTOM = 20, 24, 28
 local META_GAP, BLOCK_GAP, LANE_GAP, LABEL_GAP = 4, 14, 16, 6
+-- A start source kind: 1 NPC, 2 object, 3 item
+local ITEM_START = 3
 local ROW_PAD, ICON_W, LEVEL_W, LINE_GAP, STEP_H = 12, 18, 26, 2, 18
 local PARTY_W, ACTION_W, ACTION_GAP = 56, 26, 2
 local SHARE_H, BOSS_H, CHIP_GAP = 22, 28, 6
@@ -252,6 +254,83 @@ function DG:Prepare()
     for _, q in ipairs(missed) do parts[#parts + 1] = (QL and QL.Link and QL:Link(q)) or D:Title(q) end
     print((L["|cffEBB706EQ|r: to pick up for %s: %s"]):format(name, table.concat(parts, ", ")))
     self:Directions(missed[1], D:Title(missed[1]))
+end
+
+-- The nearest start of any quest left, from the spot before it. With none on this continent the lowest map's comes next, and the walk goes on from there
+local function nextStart(left, wx, wy, inst)
+    local best, bestD, away
+    for q, starts in pairs(left) do
+        for i = 1, #starts do
+            local s = starts[i]
+            if inst and s.inst == inst then
+                local d = (s.wx - wx) ^ 2 + (s.wy - wy) ^ 2
+                if not bestD or d < bestD or (d == bestD and q < best.quest) then best, bestD = s, d end
+            elseif not away or s.mapID < away.mapID or (s.mapID == away.mapID and q < away.quest) then
+                away = s
+            end
+        end
+    end
+    return best or away
+end
+
+-- A stop for each giver with a quest left to pick up, nearest first, then the entrance. An item that drops is left out, as no one spot gives it
+function DG:TripStops(id)
+    local D = data()
+    local Avail = ns:GetSubsystem("AvailableQuests")
+    local HBD = LibStub and LibStub("HereBeDragons-2.0", true)
+    local stops = {}
+    if not (D and Avail and HBD) then return stops end
+    local left, n = {}, 0
+    for _, q in ipairs(D:Missed(id, {})) do
+        local starts, kept = {}, {}
+        Avail:StartsFor(q, starts)
+        for i = 1, #starts do
+            local s = starts[i]
+            if s.kind ~= ITEM_START then
+                s.quest = q
+                s.wx, s.wy, s.inst = HBD:GetWorldCoordinatesFromZone(s.x, s.y, s.mapID)
+                if s.wx and s.wy then kept[#kept + 1] = s end
+            end
+        end
+        if #kept > 0 then left[q], n = kept, n + 1 end
+    end
+    local wx, wy, inst = HBD:GetPlayerWorldPosition()
+    if not (wx and wy) then inst = nil end
+    local last
+    for _ = 1, n do
+        local s = nextStart(left, wx, wy, inst)
+        left[s.quest] = nil
+        wx, wy, inst = s.wx, s.wy, s.inst
+        local title = D:Title(s.quest)
+        if last and last.map == s.mapID and last.x == s.x and last.y == s.y then
+            last.title = last.title .. ", " .. title
+        else
+            last = { map = s.mapID, x = s.x, y = s.y, title = title, tooltip = s.name }
+            stops[#stops + 1] = last
+        end
+    end
+    local d = D:Info(id)
+    if d and d.entrance then
+        stops[#stops + 1] = { map = d.entrance[1], x = d.entrance[2], y = d.entrance[3], title = D:Name(id) }
+    end
+    return stops
+end
+
+function DG:Trip()
+    local J = ns:GetSubsystem("Journey")
+    if not (J and J:Present() and self._sel) then return end
+    local stops = self:TripStops(self._sel)
+    local say
+    if #stops == 0 then
+        say = L["No place is known yet for the next step of %s."]:format(data():Name(self._sel))
+    elseif not J:Trip(stops) then
+        say = L["Shortest Path Forever did not take the journey. Its journeys may be turned off, or the game gives no position here."]
+    else
+        local Arrow = ns:GetSubsystem("QuestArrow")
+        if Arrow and Arrow.Clear then Arrow:Clear() end
+        if J:Waiting() then say = L["The journey starts when combat ends."] end
+    end
+    if say then print("|cffEBB706EQ|r: " .. say) end
 end
 
 local function rowClick(self)
@@ -591,6 +670,8 @@ function DG:Build()
         L["Shares every quest of this dungeon in your log with your group, one a second."])
     f._prepare = ctx:CreateButton(content, L["Prepare for this run"], nil, function() DG:Prepare() end,
         L["Lists the quests you can still pick up for this dungeon in chat, with links, and points your arrow at the first."])
+    f._trip = ctx:CreateButton(content, L["Plan pickup trip"], nil, function() DG:Trip() end,
+        L["Plans one journey in Shortest Path Forever past each place where you can still pick up a quest for this dungeon, nearest first, then to the entrance. Quests that start from an item that drops, or whose place is not known, are left out. While it runs, Everything Quests does not change it when you focus a quest."])
     f._findGroup = ctx:CreateButton(content, L["Find a group"], nil, function() DG:FindGroup() end,
         L["Opens Looking For Group on this dungeon or raid and searches for groups."])
     f._ready = makeCard(ctx, content)
@@ -752,7 +833,7 @@ function DG:RenderPage()
     release()
     local content = f._content
     local width = contentWidth(f)
-    local parts = { f._title, f._meta, f._directions, f._shareAll, f._prepare, f._ready, f._foot, f._noEntrance, f._findGroup }
+    local parts = { f._title, f._meta, f._directions, f._shareAll, f._prepare, f._ready, f._foot, f._noEntrance, f._findGroup, f._trip }
     if not (self._sel and D:Info(self._sel)) then
         for _, p in ipairs(parts) do p:Hide() end
         f._empty:Show()
@@ -794,6 +875,13 @@ function DG:RenderPage()
     f._meta:SetPoint("TOPLEFT", content, "TOPLEFT", PAD_SIDE, -y)
     f._meta:SetText(metaLine(D, id))
     y = y + (f._meta:GetStringHeight() or 13) + BLOCK_GAP
+    local J = ns:GetSubsystem("Journey")
+    f._trip:ClearAllPoints()
+    f._trip:SetPoint("TOPRIGHT", f._prepare, "BOTTOMRIGHT", 0, -META_GAP)
+    f._trip:SetShown(J ~= nil and J:Present() and page.counts.pickup > 0)
+    if f._trip:IsShown() then
+        y = math.max(y, PAD_TOP + f._prepare:GetHeight() + META_GAP + f._trip:GetHeight() + BLOCK_GAP)
+    end
 
     local keys = D:Keys(id)
     if #keys > 0 then

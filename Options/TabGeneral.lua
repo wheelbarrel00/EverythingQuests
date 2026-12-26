@@ -324,8 +324,14 @@ local function arrowCard(self, content, stack, deps)
     local STYLES = {
         { value = "tomtom", label = "TomTom" },
         { value = "eq",     label = L["Everything Quests' arrow"] },
-        { value = "none",   label = L["None"] },
     }
+    local arrowTip = L["Which arrow points the way when Everything Quests sets one, such as from Get Directions, the Chain Guide or the focused quest. TomTom uses TomTom when it is installed, as before. Everything Quests' arrow is drawn by Everything Quests itself, with a marker where it points on the map, and needs no other addon. None sets no arrow."]
+    local J = ns:GetSubsystem("Journey")
+    if J and J:Present() then
+        STYLES[#STYLES + 1] = { value = "spf", label = "Shortest Path Forever" }
+        arrowTip = arrowTip .. " " .. L["Shortest Path Forever plans a journey to the place instead of setting an arrow, even with TomTom installed."]
+    end
+    STYLES[#STYLES + 1] = { value = "none", label = L["None"] }
     card:Add(self:CreateDropdown(content, L["Arrow to use"], STYLES,
         function() return Arrow:Style() end,
         function(v)
@@ -334,7 +340,7 @@ local function arrowCard(self, content, stack, deps)
             if Bridge and Bridge.ApplyFocusArrowSetting then Bridge:ApplyFocusArrowSetting() end
             if deps.sync then deps.sync() end
         end,
-        L["Which arrow points the way when Everything Quests sets one, such as from Get Directions, the Chain Guide or the focused quest. TomTom uses TomTom when it is installed, as before. Everything Quests' arrow is drawn by Everything Quests itself, with a marker where it points on the map, and needs no other addon. None sets no arrow."]))
+        arrowTip))
     local scale = self:CreateSlider(content, L["Arrow scale"], 0.5, 2.0, 0.05,
         function()
             local DB = ns:GetSubsystem("DB")

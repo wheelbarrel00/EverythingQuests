@@ -20,12 +20,16 @@ M._drawnS = {}
 -- An available pin's quest list, nil for every pin backed by the quest log
 M._drawnA = {}
 
-local function record(qid, x, y, kind, mask, avail, srcID)
+-- True for a pin only a group member's quest put there
+M._drawnP = {}
+
+local function record(qid, x, y, kind, mask, avail, srcID, party)
     local n = M._drawnN + 1
     M._drawnN, M._drawnQ[n], M._drawnX[n], M._drawnY[n] = n, qid, x, y
     M._drawnK[n], M._drawnM[n], M._drawnA[n] = kind, mask, avail
     -- Assigned even when nil, or a reused index keeps the last refresh's finisher
     M._drawnS[n] = srcID
+    M._drawnP[n] = party
 end
 
 function providerMixin:RemoveAllData()
@@ -90,6 +94,20 @@ local function spreadAccepts(x, y)
     return true
 end
 
+-- The value kept in the 3 by 3 cells around a spot, or with VALUE given, puts it in the spot's own cell. The party pins' one grid for every quest
+function ns.QuestPinCell(cells, x, y, value)
+    local cx = math.floor(x * MAP_ASPECT / PIN_SEPARATION)
+    local cy = math.floor(y / PIN_SEPARATION)
+    if value then cells[cx * 4096 + cy] = value return value end
+    for dx = -1, 1 do
+        for dy = -1, 1 do
+            local v = cells[(cx + dx) * 4096 + (cy + dy)]
+            if v then return v end
+        end
+    end
+    return nil
+end
+
 -- Nil for unlimited rather than a sentinel number a caller could forget
 local function pinLimit()
     local DB = ns:GetSubsystem("DB")
@@ -128,25 +146,25 @@ function ns.QuestIsEntrance(kind)
 end
 
 -- By type in client order, so bit i of a mask indexes its bucket. Reused scratch
-local _byType = {}
-local function bucketObjectives(q)
-    wipe(_byType)
+local _byType, _otherByType = {}, {}
+local function bucketObjectives(q, into)
+    wipe(into)
     local objs = q and q.objectives
     if not objs then return end
     for i = 1, #objs do
         local o = objs[i]
         local t = o.type
         if t then
-            local bucket = _byType[t]
-            if not bucket then bucket = {}; _byType[t] = bucket end
+            local bucket = into[t]
+            if not bucket then bucket = {}; into[t] = bucket end
             bucket[#bucket + 1] = o
         end
     end
 end
 
 -- Fails open, as the client reports no objectives before the quest log loads
-local function maskWanted(mask, kind)
-    local bucket = _byType[ns.QUEST_KIND_TYPE[ns.QuestRealKind(kind)] or ""]
+local function maskWanted(mask, kind, byType)
+    local bucket = byType[ns.QUEST_KIND_TYPE[ns.QuestRealKind(kind)] or ""]
     if not bucket or #bucket == 0 then return true end
     local rest, i = mask, 0
     while rest > 0 do
@@ -158,6 +176,14 @@ local function maskWanted(mask, kind)
         rest, i = math.floor(rest / 2), i + 1
     end
     return false
+end
+
+local function otherWants(mask, kind) return maskWanted(mask, kind, _otherByType) end
+
+-- Whether a quest still needs a point's objectives, to pass to PointsFor as SKIP. Good until the next Wanter
+function M:Wanter(q)
+    bucketObjectives(q, _otherByType)
+    return otherWants
 end
 
 -- Owned pins only. isWatched is nil when nothing could answer, and nil SHOWS the pin
@@ -173,8 +199,8 @@ end
 -- For /eqsprobe mappoi. Counted in _DoRefresh, never in PointsFor, which the minimap also calls
 M._untrackedHidden = 0
 
--- ALL is for QuestDistance, which wants every live point, not only the ones a map would draw
-function M:PointsFor(questID, mapID, q, all)
+-- ALL is for QuestDistance, which wants every live point, not only the ones a map would draw. MOST lowers the player's own limit, and a point SKIP says yes to takes no place in it
+function M:PointsFor(questID, mapID, q, all, most, skip)
     local X, Y, K, MK, S = self._ptX, self._ptY, self._ptKind, self._ptMask, self._ptSrc
     local isComplete = q and q.isComplete
 
@@ -209,8 +235,9 @@ function M:PointsFor(questID, mapID, q, all)
         return 1, 0, "single"
     end
 
-    bucketObjectives(q)
+    bucketObjectives(q, _byType)
     local limit = not all and pinLimit() or nil
+    if most and (not limit or limit > most) then limit = most end
     local n, thinned = 0, 0
     -- Per quest, so two different quests may still pin the same spot
     spreadReset()
@@ -221,7 +248,7 @@ function M:PointsFor(questID, mapID, q, all)
         local mask = math.floor(v / 1e9)
         local kind = math.floor(v % 1e9 / 1e8)
         -- Before the separation grid, so a finished objective's point cannot take a wanted one's cell
-        if maskWanted(mask, kind) then
+        if maskWanted(mask, kind, _byType) and not (skip and skip(mask, kind)) then
             local rest = v % 1e8
             local x = math.floor(rest / 1e4) / 1e4
             local y = (rest % 1e4) / 1e4
@@ -321,13 +348,14 @@ end
 -- For /eqsprobe mappoi, since never called, found nothing and drew invisible pins all look alike
 M._refreshes, M._pins, M._stage, M._mapID = 0, 0, "never ran", nil
 M._spawnPins, M._spawnThinned, M._availPins, M._turnInPins = 0, 0, 0, 0
-M._yielded = 0
+M._yielded, M._partyPins = 0, 0
 
 function providerMixin:_DoRefresh()
     self:RemoveAllData()
     M._refreshes = M._refreshes + 1
     M._pins, M._mapID, M._spawnPins, M._spawnThinned = 0, nil, 0, 0
     M._availPins, M._turnInPins, M._untrackedHidden, M._yielded = 0, 0, 0, 0
+    M._partyPins = 0
     wipe(M._blizzardMarks)
     M._blizzardStage = "not reached"
 
@@ -352,6 +380,20 @@ function providerMixin:_DoRefresh()
         return
     end
     M._stage, M._mapID = "ran", mapID
+
+    local Party = ns:GetSubsystem("PartyPins")
+    local spots = Party and Party:SpotsFor(mapID)
+    for i = 1, spots and #spots or 0 do
+        local spot = spots[i]
+        local first = spot.quests[1]
+        map:AcquirePin(PIN_TEMPLATE, first[1], spot.x, spot.y, false, mapID, first[2], first[3], nil, nil, spot.quests)
+        for k = 1, #spot.quests do
+            local e = spot.quests[k]
+            record(e[1], spot.x, spot.y, e[2], e[3], nil, nil, true)
+        end
+        M._pins = M._pins + 1
+        M._partyPins = M._partyPins + 1
+    end
 
     local Cache = ns:GetSubsystem("Cache")
     wipe(_seenQids)

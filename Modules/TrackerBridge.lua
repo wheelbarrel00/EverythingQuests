@@ -13,6 +13,7 @@ local EQ_ORDER    = 20
 -- Lands between Focus (30) and Open in Map & Quest Log (40).
 local DIRECTIONS_ORDER = 35
 local SHOW_MAP_ORDER = 36
+local JOURNEY_ORDER = 37
 -- Lands between Open in Map & Quest Log (40) and Pop Out Quest Details (50).
 local CHAIN_MENU_ORDER = 45
 local DUNGEON_MENU_ORDER = 46
@@ -179,6 +180,60 @@ function Bridge:ApplyFocusArrowSetting()
     if A and A.GetFocus and self._focusArrow then self._focusArrow.onFocus(A:GetFocus()) end
 end
 
+local LENT_TICK = 0.5
+
+-- A focus that comes back does so within a frame of the guidance stopping, or starting over for another place. Sometimes it never does, and the same quest focused later is a choice
+local function lend(J, questID)
+    Bridge._lent, Bridge._lentIdle, Bridge._lentMoved, Bridge._lentGone = questID, 0, 0, nil
+    Bridge._lentTo = questID and J:Goal()
+    if not questID or Bridge._lentWatched then return end
+    Bridge._lentWatched = true
+    local function tick()
+        Bridge._lentIdle = J:Guiding() and 0 or Bridge._lentIdle + 1
+        if Bridge._lentIdle > 1 and Bridge._lent then Bridge._lent, Bridge._lentGone = nil, true end
+        local goal = J:Goal()
+        -- Never handed back, the quest is no longer the one focused, and goes once the journey is over
+        if Bridge._lentGone and not goal then
+            Bridge._focused, Bridge._lentGone = nil, nil
+            ns:GetSubsystem("QuestArrow"):ClearFollowed()
+        end
+        Bridge._lentMoved = goal == Bridge._lentTo and 0 or Bridge._lentMoved + 1
+        if Bridge._lentMoved > 1 then Bridge._lentTo, Bridge._lentMoved = goal, 0 end
+        if not (Bridge._lent or Bridge._lentGone) then Bridge._lentWatched = false return end
+        C_Timer.After(LENT_TICK, tick)
+    end
+    C_Timer.After(LENT_TICK, tick)
+end
+
+-- Seconds between two focuses given back, so an addon that keeps taking it is not fought on every frame
+local GIVE_BACK = 1
+
+-- The game tracks one thing at a time, so a walk's waypoint takes the focus from the very quest it leads to. Focused again, the quest keeps it, and Shortest Path Forever goes on with its own arrow and no waypoint
+local function giveBack(J, Arrow, questID)
+    local S = _G.C_SuperTrack
+    if not (S and S.SetSuperTrackedQuestID and S.GetSuperTrackedQuestID) then return end
+    -- Asked a frame later, once the journey is known and the click behind it settled
+    local function taken()
+        return questID ~= nil and Bridge._focused == questID and J:Walking() and J:OwnWaypoint()
+            and J:LeadsTo(questID, Arrow:StandIn() and Arrow:Shows(questID)) and not UnitIsDeadOrGhost("player")
+    end
+    local wait = Bridge._gaveAt and Bridge._gaveAt + GIVE_BACK - GetTime() or 0
+    C_Timer.After(math.max(0, wait), function()
+        if (S.GetSuperTrackedQuestID() or 0) ~= 0 or not taken() then return end
+        -- Taken and given back within one frame, the quest never left the tracker's focus and is not announced again
+        local A = api()
+        local shown = A and A.GetFocus and select(2, A:GetFocus())
+        Bridge._gaveAt, Bridge._given, Bridge._gave = GetTime(), shown ~= questID and questID or nil, (Bridge._gave or 0) + 1
+        S.SetSuperTrackedQuestID(questID)
+    end)
+end
+
+-- A walk that turns to the focused quest while it runs changes nothing the game tells of
+function Bridge:GiveFocusBack()
+    local J, Arrow = ns:GetSubsystem("Journey"), ns:GetSubsystem("QuestArrow")
+    if J and Arrow then giveBack(J, Arrow, self._focused) end
+end
+
 -- EQOT announces the focused row without coordinates, so EQ places the arrow, from its own data or the game's
 function Bridge:ApplyFocusArrow()
     local A = api()
@@ -192,12 +247,30 @@ function Bridge:ApplyFocusArrow()
             local Arrow = ns:GetSubsystem("QuestArrow")
             if not Arrow or (providerID ~= "quests" and providerID ~= "worldquests") then return end
             local last = Bridge._focused
+            local J = ns:GetSubsystem("Journey")
+            local lent, lentTo = Bridge._lent, Bridge._lentTo
+            local given = Bridge._given and GetTime() - Bridge._gaveAt <= GIVE_BACK and Bridge._given
+            Bridge._given = nil
+            -- A walking step takes the focus for the game's own waypoint, and hands it back when its guidance stops or starts over for another place
+            lend(J, J and not entryID and J:Walking() and last or nil)
+            -- The focus EQ itself just gave back
+            if entryID and entryID == given then return end
+            if J and not entryID then giveBack(J, Arrow, last) end
+            -- For a journey EQ planned that is no reason to end it, nor to let the quest go while an errand or a corpse run is walked
+            if J and not entryID and (J:TookFocus() or (Arrow:Journeys() and J:Walking())) then return end
             Bridge._focused = entryID
             -- Ahead of the clear below, so with the box off no follow or clear takes down an arrow EQ holds
             if not Bridge:FocusArrowOn() then
                 -- TomTom restores this character's EQ waypoints from an earlier session, a follow saved before the box went off among them
                 Arrow:ClearLeftovers()
                 return
+            end
+            -- Each quest picked up on a trip can take the focus, and the trip still has its other stops to make
+            if J and Arrow:Journeys() and J:TripRuns() then return end
+            -- A focus handed back is no new choice, so it starts no journey, takes no new arrow's place and sets none again at the spot just reached
+            if J and entryID and entryID == lent then
+                if Arrow:JustReplaced() or (J:JustEnded() and Arrow:Follows(entryID)) then return end
+                if Arrow:Journeys() and (not J:Guiding() or J:Goal() ~= lentTo) then return end
             end
             -- The focus's own arrow, or any arrow for the quest just let go, so Get Directions for another quest stays
             if not entryID then
@@ -426,6 +499,41 @@ function Bridge:Directions(questID)
     if QB and QB.ShowMap then QB:ShowMap(mapID) end
 end
 
+-- A journey to the quest's next place, whichever arrow is picked. The arrow slot takes it where arrows go to Shortest Path Forever already
+function Bridge:PlanJourney(questID)
+    local J = ns:GetSubsystem("Journey")
+    if not (J and J:Present()) then return end
+    local mapID, x, y, title, Arrow = questPlace(questID)
+    if not mapID then return end
+    local taken
+    if Arrow:Journeys() then
+        taken = Arrow:Set(mapID, x, y, title, questID)
+    else
+        taken = J:AddWaypoint(mapID, x, y, { title = title, questID = questID })
+    end
+    if not taken then
+        say(L["Shortest Path Forever did not take the journey. Its journeys may be turned off, or the game gives no position here."])
+    elseif J:Waiting() or Arrow:Waiting() then
+        say(L["The journey starts when combat ends."])
+    end
+end
+
+function Bridge:ApplyJourneyMenu()
+    local A = api()
+    if not (A and ns:GetSubsystem("Journey")) then return end
+    A:AddMenuItem({
+        id         = "eq-journey",
+        providerID = "quests",
+        label      = L["Plan journey"],
+        order      = JOURNEY_ORDER,
+        shouldShow = function()
+            local J = ns:GetSubsystem("Journey")
+            return J ~= nil and J:Present()
+        end,
+        onClick    = function(_, questID) Bridge:PlanJourney(questID) end,
+    })
+end
+
 -- The map at the quest's next place with its markers lit, and no arrow
 function Bridge:ShowOnMap(questID)
     local mapID = questPlace(questID)
@@ -477,6 +585,7 @@ function Bridge:OnEnable()
             end,
         })
     end
+    self:ApplyJourneyMenu()
     self:ApplyChainMenu()
     self:ApplyDungeonMenu()
 

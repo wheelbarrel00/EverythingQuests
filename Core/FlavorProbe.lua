@@ -930,6 +930,9 @@ function Probe:MapPOI()
          tostring(MP._spawnPins), tostring(MP._turnInPins), tostring(MP._availPins),
          tostring((MP._pins or 0) - (MP._spawnPins or 0) - (MP._availPins or 0)
                   - (MP._turnInPins or 0)))
+    line("  ...and group members' spots=%s, counted in the last figure above (option on=%s, group fits=%s)",
+         tostring(MP._partyPins), tostring(ns:GetSubsystem("PartyPins") and ns:GetSubsystem("PartyPins"):Enabled()),
+         tostring(ns:GetSubsystem("PartyPins") and ns:GetSubsystem("PartyPins"):Wanted()))
     line("  turn-in table loaded=%s  quests in it=%s",
          tostring(ns.CLASSIC_QUEST_TURNIN ~= nil), tostring(countKeys(ns.CLASSIC_QUEST_TURNIN)))
     -- Zero with a high spawn count means the spread filter is not running
@@ -979,7 +982,7 @@ function Probe:MapPOI()
     end
 
     -- Tooltips aggregate off this record, so a count below pins acquired means a missed record() call
-    line("  pins recorded for tooltip aggregation=%s  (must equal pins acquired above)",
+    line("  pins recorded for tooltip aggregation=%s  (must equal pins acquired above, more where a group spot serves several quests)",
          tostring(MP._drawnN))
     -- Read BEFORE the loader runs, or this reports the state the probe just created
     local wasBuilt = ns.CLASSIC_QUEST_SPAWNS ~= nil
@@ -2214,6 +2217,8 @@ function Probe:Misc()
          cur and ("%d %.3f %.3f"):format(cur.m, cur.x, cur.y) or "-",
          turn and ("%.0f deg"):format(math.deg(turn)) or (away and "another continent" or "-"), yards and ("%.0f"):format(yards) or "-",
          tostring(_G.GetPlayerFacing and _G.GetPlayerFacing()))
+    local J = ns:GetSubsystem("Journey")
+    if J then line("%s", J:DebugLine()) end
 end
 
 local minimapLogAgainstRows, minimapGivers
@@ -2248,6 +2253,7 @@ function Probe:Minimap()
          tostring(MM._registered), tostring(MM._rejected))
     line("  quests yielded to Blizzard's own minimap marker=%s  (tracked, on Blizzard's rows: %s)",
          tostring(MM._yielded), tostring(countKeys(MM._blizzardMarks)))
+    line("  group members' spots=%s", tostring(MM._partyPins))
     line("  edge markers=%s  showing=%s  pins faded under your arrow=%s",
          tostring(countKeys(MM._edge or {})), tostring(MM._edgeShown), tostring(MM._faded))
 

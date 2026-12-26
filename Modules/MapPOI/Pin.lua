@@ -54,6 +54,10 @@ end
 
 local AVAILABLE_RING = { 1.0, 0.82, 0.0 }
 local OWNED_RING     = { 0.635, 0.0, 0.039 }
+-- The ring and the title of a pin only a group member's quest put there
+local PARTY_RING  = MEDIA .. "party-ring.tga"
+local PARTY_COLOR = { 0.55, 0.75, 1.0 }
+ns.QUEST_PIN_PARTY_RING = PARTY_RING
 
 -- The minimap draws no ring, so only this tint tells an available "!" from a carried quest's fallback "!"
 function ns.QuestPinAvailableTint()
@@ -221,11 +225,12 @@ function Pin:ApplyFrameLevel()
             MapCanvasPinMixin.ApplyFrameLevel(self)
         end
         self.eqWantedLevel = nil
+        if self.party then self:SetFrameLevel(math.max(1, self:GetFrameLevel() - 1)) end
         return
     end
-    -- Read back by /eqsprobe to tell an override that never ran from one that was overwritten
-    self.eqWantedLevel = _level
-    self:SetFrameLevel(_level)
+    -- Read back by /eqsprobe to tell an override that never ran from one that was overwritten. A party pin sits one under your own
+    self.eqWantedLevel = self.party and _level - 1 or _level
+    self:SetFrameLevel(self.eqWantedLevel)
 end
 
 function Pin:OnLoad()
@@ -343,7 +348,7 @@ local function stopFlash(pin)
 end
 
 local function startFlash(pin)
-    if not (_flashQuest and pin.questID == _flashQuest and not pin.avail and GetTime() < _flashUntil) then return end
+    if not (_flashQuest and pin.questID == _flashQuest and not pin.avail and not pin.party and GetTime() < _flashUntil) then return end
     local ag = pin._eqFlash
     if not ag then
         ag = pin.icon:CreateAnimationGroup()
@@ -369,13 +374,14 @@ function ns.QuestPinFlash(questID)
     end)
 end
 
-function Pin:OnAcquired(questID, x, y, isComplete, mapID, kind, objMask, avail, srcID)
+function Pin:OnAcquired(questID, x, y, isComplete, mapID, kind, objMask, avail, srcID, party)
     self.questID    = questID
     self.isComplete = isComplete
     self.kind       = kind
     self.objMask    = objMask
     self.avail      = avail
     self.srcID      = srcID
+    self.party      = party
     self.mapX, self.mapY, self.mapID = x, y, mapID
     self:SetPosition(x, y)
 
@@ -388,8 +394,13 @@ function Pin:OnAcquired(questID, x, y, isComplete, mapID, kind, objMask, avail, 
     if _levelType then self:UseFrameLevelType(_levelType) end
 
     if self.ring then
-        local atlas = ringWanted(avail) and ringAtlas()
-        if atlas then
+        local atlas = not party and ringWanted(avail) and ringAtlas()
+        if party then
+            self.ring:SetTexture(PARTY_RING)
+            self.ring:SetTexCoord(0, 1, 0, 1)
+            self.ring:SetVertexColor(1, 1, 1, 1)
+            self.ring:Show()
+        elseif atlas then
             local c = avail and AVAILABLE_RING or OWNED_RING
             self.ring:SetAtlas(atlas)
             self.ring:SetVertexColor(c[1], c[2], c[3], 1)
@@ -419,7 +430,7 @@ end
 
 function Pin:OnReleased()
     self.questID, self.isComplete, self.kind, self.objMask = nil, nil, nil, nil
-    self.avail, self.srcID = nil, nil
+    self.avail, self.srcID, self.party = nil, nil, nil
     self.mapX, self.mapY, self.mapID = nil, nil, nil
     _live[self] = nil
     unfade(self)
@@ -436,6 +447,14 @@ ns.MAPPOI_TOOLTIP_RADIUS_PINS = TOOLTIP_RADIUS_PINS
 local TOOLTIP_MAX_EXTRA = 4
 
 local _nearQ, _nearD, _nearMin, _nearAt, _nearIdx = {}, {}, {}, {}, {}
+
+local function listsQuest(party, questID)
+    for i = 1, #party do
+        if party[i][1] == questID then return true end
+    end
+    return false
+end
+ns.QuestPinPartyLists = listsQuest
 
 -- Compared in canvas units, because the canvas is wider than it is tall
 local function nearbyQuests(pin)
@@ -457,12 +476,15 @@ local function nearbyQuests(pin)
 
     wipe(_nearMin)
     wipe(_nearAt)
-    local Q, X, Y, A = Provider._drawnQ, Provider._drawnX, Provider._drawnY, Provider._drawnA
+    local Q, X, Y, A, G = Provider._drawnQ, Provider._drawnX, Provider._drawnY, Provider._drawnA, Provider._drawnP
     -- An available pin is keyed by its quest list, since two givers can share a first quest
     local hoveredKey = pin.avail or pin.questID
     for i = 1, Provider._drawnN do
-        local key = A[i] or Q[i]
-        if key and key ~= hoveredKey then
+        -- Negative for a group member's need, which can stand beside your own on the same quest
+        local key = A[i] or (G[i] and Q[i] and -Q[i]) or Q[i]
+        local hovered = key == hoveredKey
+        if pin.party then hovered = G[i] and listsQuest(pin.party, Q[i]) end
+        if key and not hovered then
             local dx, dy = (X[i] - hx) * cw, (Y[i] - hy) * ch
             local d = dx * dx + dy * dy
             if d <= reachSq and (not _nearMin[key] or d < _nearMin[key]) then
@@ -605,8 +627,8 @@ function ns.QuestPinOwned(tip, q, kind, objMask, srcID)
 end
 
 local _partySlots = {}
--- Called for the hovered quest only, since neighbors' lines would outgrow the screen in a full group
-function ns.QuestPinParty(tip, questID, kind, objMask)
+-- For your own quests only the hovered one, since neighbors' lines would outgrow the screen in a full group. NEEDING leaves out members a party pin is not for
+function ns.QuestPinParty(tip, questID, kind, objMask, needing)
     local D = ns:GetSubsystem("GroupData")
     if not (D and D.Progress and questID) then return 0 end
     local typeChar, slots
@@ -623,7 +645,61 @@ function ns.QuestPinParty(tip, questID, kind, objMask)
         slots = _partySlots
     end
     local rows, n = D:Progress(questID, typeChar, slots)
+    if needing then
+        local isOnline = D.Roster().isOnline
+        local kept = 0
+        for i = 1, n do
+            local row = rows[i]
+            if not row.allDone and isOnline(row.name) then
+                kept = kept + 1
+                rows[kept] = row
+            end
+        end
+        n = kept
+    end
     return ns.Util.AddPartyLines(tip, rows, n, typeChar == nil)
+end
+
+local function partyTitle(questID)
+    local Cache = ns:GetSubsystem("Cache")
+    local q = Cache and Cache:Get(questID)
+    if q then return ns.QuestPinTitle(q, questID) end
+    local Avail = ns:GetSubsystem("AvailableQuests")
+    local level = Avail and Avail:QuestLevel(questID)
+    local title = (Avail and Avail:Title(questID)) or ("Quest #" .. tostring(questID))
+    return level and ("[%d] %s"):format(level, title) or title
+end
+ns.QuestPinPartyTitle = partyTitle
+
+-- One quest of a group member's pin: its title, unless the line above was the same quest's, then who still needs what here
+function ns.QuestPinPartyQuest(tip, questID, kind, objMask, isFirstLine, sameQuest)
+    local c = PARTY_COLOR
+    if sameQuest then
+        return ns.QuestPinParty(tip, questID, kind, objMask, true)
+    elseif isFirstLine then
+        tip:SetText(partyTitle(questID), c[1], c[2], c[3], 1, true)
+    else
+        tip:AddLine(partyTitle(questID), c[1], c[2], c[3], true)
+    end
+    if ns.QuestIsEntrance(kind) then tip:AddLine(L["Dungeon entrance"], 0.5, 0.75, 1.0) end
+    ns.QuestPinParty(tip, questID, kind, objMask, true)
+end
+
+-- Every quest at the spot, within the tooltip's own cap
+function ns.QuestPinPartyList(tip, party)
+    local n = #party
+    local shown = math.min(n, TOOLTIP_MAX_AT_LOCATION)
+    for i = 1, shown do
+        local same = i > 1 and party[i - 1][1] == party[i][1]
+        if i > 1 and not same then tip:AddLine(" ") end
+        ns.QuestPinPartyQuest(tip, party[i][1], party[i][2], party[i][3], i == 1, same)
+    end
+    if n > shown then tip:AddLine((L["and %d more"]):format(n - shown), 0.6, 0.6, 0.6) end
+end
+
+local function browserFor(questID)
+    local QB = ns:GetSubsystem("QuestBrowser")
+    return QB and QB.HasPage and QB:HasPage(questID) and QB or nil
 end
 
 -- Kept out of the shared builders, as a minimap pin or a neighbor line cannot take the right-click
@@ -668,8 +744,8 @@ end
 function Pin:OnMouseEnter()
     if not self.questID then return end
     local Cache = ns:GetSubsystem("Cache")
-    local q = (not self.avail) and Cache:Get(self.questID) or nil
-    if not (q or self.avail) then return end
+    local q = (not self.avail and not self.party) and Cache:Get(self.questID) or nil
+    if not (q or self.avail or self.party) then return end
 
     -- Private tooltip, not GameTooltip - sharing GameTooltip seeds our taint onto it and the next AreaPOI tooltip crashes on it
     local tip = ns.Util.PinTooltip()
@@ -677,6 +753,9 @@ function Pin:OnMouseEnter()
     if self.avail then
         ns.QuestPinAvailable(tip, self.avail, true)
         addBrowserHint(tip)
+    elseif self.party then
+        ns.QuestPinPartyList(tip, self.party)
+        if browserFor(self.questID) then tip:AddLine(L["Right-click for quest details"], 0.5, 0.75, 1.0) end
     else
         tip:SetText(ns.QuestPinTitle(q, self.questID), 1.0, 0.82, 0.0, 1, true)
         if q.zone   then tip:AddLine(q.zone, 0.7, 0.7, 0.7) end
@@ -695,15 +774,16 @@ function Pin:OnMouseEnter()
     local total = 0
     for i = 1, n do
         local at = _nearIdx[i]
-        if (at and Provider._drawnA[at]) or Cache:Get(_nearQ[i]) then total = total + 1 end
+        if (at and (Provider._drawnA[at] or Provider._drawnP[at])) or Cache:Get(_nearQ[i]) then total = total + 1 end
     end
 
     local shown = 0
     for i = 1, n do
         local at = _nearIdx[i]
         local availList = at and Provider._drawnA[at]
-        local other = (not availList) and Cache:Get(_nearQ[i]) or nil
-        if availList or other then
+        local partyAt = at and Provider._drawnP[at]
+        local other = (not availList and not partyAt) and Cache:Get(_nearQ[i]) or nil
+        if availList or partyAt or other then
             if shown >= TOOLTIP_MAX_EXTRA then
                 tip:AddLine(" ")
                 tip:AddLine((L["and %d more"]):format(total - shown), 0.6, 0.6, 0.6)
@@ -712,6 +792,8 @@ function Pin:OnMouseEnter()
             tip:AddLine(" ")
             if availList then
                 ns.QuestPinAvailable(tip, availList)
+            elseif partyAt then
+                ns.QuestPinPartyQuest(tip, _nearQ[i], Provider._drawnK[at], Provider._drawnM[at])
             else
                 tip:AddLine(ns.QuestPinTitle(other, _nearQ[i]), 1.0, 0.82, 0.0, true)
                 ns.QuestPinOwned(tip, other, Provider._drawnK[at], Provider._drawnM[at],
@@ -737,6 +819,19 @@ function Pin:OnClick(button)
         local QLink = ns:GetSubsystem("QuestLink")
         if QLink and QLink:WantsShare() and QLink:Share(self.questID) then return end
         if self.avail and IsShiftKeyDown and IsShiftKeyDown() and showHideMenu(self) then return end
+    end
+    if self.party then
+        if button == "RightButton" then
+            local QB = browserFor(self.questID)
+            if QB then QB:Open(self.questID) end
+            return
+        end
+        local Arrow = ns:GetSubsystem("QuestArrow")
+        -- With no quest passed, as an arrow that follows your own copy of the quest would leave this spot
+        if not (Arrow and Arrow:Set(self.mapID, self.mapX, self.mapY, partyTitle(self.questID))) and Arrow and Arrow.Hint then
+            Arrow:Hint()
+        end
+        return
     end
     if button == "RightButton" then
         -- A quest you have not accepted has no log entry, so the browser takes the click

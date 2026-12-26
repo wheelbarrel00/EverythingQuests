@@ -2,7 +2,7 @@
 ## Title: Everything Quests
 ## Notes: Unified replacement for the Blizzard quest experience - world map overlays, nameplate quest icons, quest history, and a Midnight chain guide. The objective tracker installs alongside it as EQ Objective Tracker.
 ## Author: Wheelbarrel00
-## Version: 2.40.0
+## Version: 2.41.0
 ## Dependencies: EQObjectiveTracker
 ## SavedVariables: EverythingQuestsDB, EverythingQuestsChainCache, EverythingQuestsHistory, EverythingQuestsHistoryBackups
 ## SavedVariablesPerCharacter: EverythingQuestsCharDB
@@ -172,6 +172,12 @@ Modules\History\Session.lua
 # and both self-gate on the table's presence as well.
 # check-toc: flavor-only Modules/MapPOI/Available.lua
 # check-toc: flavor-only Modules/MapPOI/BreadcrumbCard.lua
+
+# Modules\MapPOI\PartyPins.lua marks what group members still need, from the Classic spawn table.
+# check-toc: flavor-only Modules/MapPOI/PartyPins.lua
+
+# Modules\Journey.lua sends arrows to Shortest Path Forever, a WoW Forever addon, so only the Camelot TOC lists it.
+# check-toc: flavor-only Modules/Journey.lua
 
 # The Quest Browser looks a quest up in the tables above, which is the only place that answer
 # exists on Classic. Retail can already open any quest in Blizzard's own quest log and map, so

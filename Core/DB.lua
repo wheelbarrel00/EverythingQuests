@@ -83,6 +83,7 @@ DB.defaults = {
             hideProfessionQuests = false,
             onlyTrackedPins      = false,
             fadePinsOverPlayer   = false,
+            partyPins            = false,
             showMapCoords        = true,
             showMinimapCoords    = false,
             coordPrecision       = 1,
