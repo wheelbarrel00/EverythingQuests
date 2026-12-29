@@ -197,6 +197,8 @@ local function categoryCard(self, content, stack)
         L["Leaves out the quests you can hand in over and over, usually a turn-in for reputation or a common trade good. They never stop being offered, so they stay on the map forever once you can see them."])
     category("hideProfessionQuests", L["Profession quests"],
         L["Leaves out quests that need a skill, such as Blacksmithing or Fishing, or Riding on Burning Crusade Classic. Even with this off, a quest that needs a skill you lack, or a higher rank of it, is left out, as long as Everything Quests can read your whole skill list, which a collapsed heading in your Skills tab stops."])
+    category("hideItemStartQuests", L["Quests that start from an item"],
+        L["Leaves out quests that start from an item, such as one an enemy drops. One quest like that can put up to four markers on a map, at places where you can get its item. A quest that an NPC or an object also gives keeps its marker at that giver."])
 end
 
 local function coordinatesCard(self, content, stack, w)

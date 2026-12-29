@@ -81,6 +81,7 @@ DB.defaults = {
             hideDungeonQuests    = false,
             hideRepeatableQuests = false,
             hideProfessionQuests = false,
+            hideItemStartQuests  = false,
             onlyTrackedPins      = false,
             fadePinsOverPlayer   = false,
             partyPins            = false,

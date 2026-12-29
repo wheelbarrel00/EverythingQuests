@@ -2550,10 +2550,11 @@ function Probe:Available()
     do
         local DB = ns:GetSubsystem("DB")
         local map = DB and DB.db.profile.map
-        line("  filters: dungeon/raid=%s repeatable=%s profession=%s",
+        line("  filters: dungeon/raid=%s repeatable=%s profession=%s item start=%s",
              tostring(map and map.hideDungeonQuests == true),
              tostring(map and map.hideRepeatableQuests == true),
-             tostring(map and map.hideProfessionQuests == true))
+             tostring(map and map.hideProfessionQuests == true),
+             tostring(map and map.hideItemStartQuests == true))
     end
     line("6. what the WORLD MAP last drew, which is a different question:")
     local P = ns:GetSubsystem("MapPOIProvider")

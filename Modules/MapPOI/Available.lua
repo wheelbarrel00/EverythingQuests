@@ -308,6 +308,7 @@ local REASON_EVENT       = "event not running"
 local REASON_UNRELEASED  = "not released"
 local REASON_DAILY_DONE  = "daily done today"
 local REASON_HIDDEN      = "hidden by you"
+local REASON_ITEM_START  = "starts from an item"
 
 -- The ended codes tools/build_att_rules.lua writes. An unknown code still refuses, so the reasons keep summing to the total
 local ENDED_REASON = { [1] = REASON_NOT_IN_GAME, [2] = REASON_EVENT, [3] = REASON_EVENT, [4] = REASON_UNRELEASED }
@@ -388,9 +389,10 @@ local CATEGORY_FILTERS = {
 
 -- Rebuilt per pass, so the settings are read once rather than once per quest.
 local _catMask = 0
+local _hideItemStarts = false
 
 local function refreshCategoryMask()
-    _catMask = 0
+    _catMask, _hideItemStarts = 0, false
     local DB = ns:GetSubsystem("DB")
     local map = DB and DB.db.profile.map
     if not map then return end
@@ -398,6 +400,7 @@ local function refreshCategoryMask()
         local f = CATEGORY_FILTERS[i]
         if map[f.key] == true then _catMask = _catMask + f.bit end
     end
+    _hideItemStarts = map.hideItemStartQuests == true
 end
 
 -- Answers the reason, so every refusal counts toward /eqsprobe available's sum to the total
@@ -413,6 +416,30 @@ local function categoryHidden(questID)
         end
     end
     return nil
+end
+
+-- The start table's kind for an item that starts the quest where it drops
+local START_ITEM = 3
+
+-- [questID] = true or false, kept for the session because the shipped start table never changes
+local _itemOnly = {}
+
+-- A quest a character or object gives too is not item only, and PointsFor leaves out just its item spots
+local function onlyFromItem(questID, D)
+    local known = _itemOnly[questID]
+    if known ~= nil then return known end
+    local only = false
+    for _, list in pairs(D.start[questID] or {}) do
+        for i = 1, #list do
+            if math.floor(list[i] / 1e8) % 10 ~= START_ITEM then
+                _itemOnly[questID] = false
+                return false
+            end
+            only = true
+        end
+    end
+    _itemOnly[questID] = only
+    return only
 end
 
 -- [follow-up questID] = { breadcrumb questID, ... }, built at first use from the shipped leads, which never change
@@ -575,6 +602,9 @@ local function isAvailable(questID, D, hideLowLevel, floor, unfiltered)
     if repFails(D.maxRep[questID], false) then return false, REASON_REPUTATION end
 
     if skillFails(D.skill[questID]) then return false, REASON_PROFESSION end
+
+    -- After the game's own gates, so a quest you finished or carry keeps its own reason
+    if _hideItemStarts and not unfiltered and onlyFromItem(questID, D) then return false, REASON_ITEM_START end
 
     -- Last, so it counts only quests every other gate passes, and never in an unfiltered answer, which asks what the game offers
     if not unfiltered and _hidden and _hidden[questID] then return false, REASON_HIDDEN end
@@ -1055,7 +1085,7 @@ function M:PointsFor(mapID)
             for i = 1, #list do
                 if taken >= MAX_PER_QUEST then break end
                 local kind, x, y, key, src = decodeStart(list[i])
-                if not hostileGiver(D, kind, src) then
+                if not hostileGiver(D, kind, src) and not (_hideItemStarts and kind == START_ITEM) then
                     local slot = _byCoord[key]
                     if not slot then
                         slot = { x = x, y = y, kind = kind, src = src, quests = {}, kinds = {} }

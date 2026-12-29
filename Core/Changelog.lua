@@ -2,6 +2,14 @@ local _, ns = ...
 
 ns.Changelog = {
     {
+        version = "2.42.0", date = "2026-12-28",
+        sections = {
+            { head = "New Features", items = {
+                { "Hide quests that start from an item. Tick Quests that start from an item, under Hide these quests on the map in the Map tab, and the gold markers for quests that start from an item, such as one an enemy drops, leave your world map and minimap. A quest that an NPC or an object also gives keeps its marker at that giver. The hidden quests also leave the Quest Browser's list while the menu above it is set to \"Available to you\", and a search under \"All quests\" still finds them. It is off by default. Requested by Metafuel.", classic = true },
+            } },
+        },
+    },
+    {
         version = "2.41.0", date = "2026-12-26",
         sections = {
             { head = "New Features", items = {

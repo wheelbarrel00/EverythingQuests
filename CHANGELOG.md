@@ -5,6 +5,14 @@ All notable changes to Everything Quests will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.42.0] - 2026-12-28
+
+On Classic Era, Burning Crusade Classic and WoW Forever, you can hide the map markers for quests that start from an item, such as one an enemy drops.
+
+### New Features
+
+- **Hide quests that start from an item.** Tick Quests that start from an item, under Hide these quests on the map in the Map tab, and the gold markers for quests that start from an item, such as one an enemy drops, leave your world map and minimap. A quest that an NPC or an object also gives keeps its marker at that giver. The hidden quests also leave the Quest Browser's list while the menu above it is set to "Available to you", and a search under "All quests" still finds them. It is off by default. Requested by Metafuel.
+
 ## [2.41.0] - 2026-12-26
 
 On Classic Era, Burning Crusade Classic and WoW Forever, your map can show where your group still needs something, and on WoW Forever, Everything Quests works with Shortest Path Forever's journeys.

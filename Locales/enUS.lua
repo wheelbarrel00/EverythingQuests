@@ -609,6 +609,7 @@ L["You do not have the skill this quest needs yet, or not at a high enough rank.
 L["Hidden by your dungeon and raid filter."] = true
 L["Hidden by your repeatable quest filter."] = true
 L["Hidden by your profession quest filter."] = true
+L["Hidden by your item quest filter."] = true
 L["This quest is no longer in the game, or never was."] = true
 L["Part of a one-time world event that is not running here."] = true
 L["Part of content that is not released on this version of the game yet."] = true
@@ -802,6 +803,8 @@ L["Leaves out quests that are sorted into a dungeon or a raid. Most are finished
 L["Repeatable quests"] = true
 L["Leaves out the quests you can hand in over and over, usually a turn-in for reputation or a common trade good. They never stop being offered, so they stay on the map forever once you can see them."] = true
 L["Leaves out quests that need a skill, such as Blacksmithing or Fishing, or Riding on Burning Crusade Classic. Even with this off, a quest that needs a skill you lack, or a higher rank of it, is left out, as long as Everything Quests can read your whole skill list, which a collapsed heading in your Skills tab stops."] = true
+L["Quests that start from an item"] = true
+L["Leaves out quests that start from an item, such as one an enemy drops. One quest like that can put up to four markers on a map, at places where you can get its item. A quest that an NPC or an object also gives keeps its marker at that giver."] = true
 L["Coordinates"] = true
 L["Puts a small readout in the bottom left of the world map with the position your mouse is pointing at, and your own position when you are looking at the zone you are standing in. Turn it off if another addon already shows coordinates there."] = true
 L["The readout leaves out the mouse position and your position while the game's own map coordinates show them, set by its \"%1$s\" and \"%2$s\" options."] = true
