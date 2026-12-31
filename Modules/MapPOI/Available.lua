@@ -24,7 +24,7 @@ local CLASS_BIT = {
     SHAMAN = 64, MAGE = 128, WARLOCK = 256, MONK = 512, DRUID = 1024,
 }
 
--- Forever's Skyborne races (ids 95 and 96) have no mask bit, so they need every Era race of their faction
+-- Forever's Skyborne races (ids 95 and 96) have no mask bit, so without a skyborne row they need every Era race of their faction
 local ALLIANCE_ERA_RACES = { 1, 4, 8, 64 }
 local HORDE_ERA_RACES    = { 2, 16, 32, 128 }
 
@@ -34,13 +34,18 @@ local function readLevel()
     _level = UnitLevel and UnitLevel("player") or 0
 end
 
-local function raceAllows(races)
+-- A skyborne row: 1 High Order, 2 Windshaper, and 4 more when no other race takes the quest
+local SKY_ALLIANCE, SKY_HORDE, SKY_ALONE = 1, 2, 4
+
+local function raceAllows(races, sky)
     if _raceEveryOf then
+        if sky then return hasBit(sky, _side == 2 and SKY_ALLIANCE or SKY_HORDE) end
         for i = 1, #_raceEveryOf do
             if not hasBit(races, _raceEveryOf[i]) then return false end
         end
         return true
     end
+    if sky and sky >= SKY_ALONE then return false end
     return hasBit(races, _raceBit)
 end
 
@@ -536,7 +541,7 @@ local function isAvailable(questID, D, hideLowLevel, floor, unfiltered)
     end
 
     local races = math.floor(gates % 1e8 / 1e4)
-    if not raceAllows(races) then
+    if not raceAllows(races, D.skyborne and D.skyborne[questID]) then
         if not _raceEveryOf then _permaNo[questID] = true end
         return false, REASON_RACE_CLASS
     end
@@ -768,6 +773,14 @@ function M:RaceMask(questID)
     local gates = D and D.gates[questID]
     if not gates then return nil end
     return math.floor(gates % 1e8 / 1e4)
+end
+
+-- The Skyborne sides a quest names beside its mask, and whether it is theirs alone. Nil where the mask says it all
+function M:SkyborneSides(questID)
+    local D = data()
+    local sky = D and D.skyborne and D.skyborne[questID]
+    if not sky then return nil end
+    return hasBit(sky, SKY_ALLIANCE), hasBit(sky, SKY_HORDE), sky >= SKY_ALONE
 end
 
 function M:ClassMask(questID)
@@ -1050,7 +1063,7 @@ function M:CanEverTake(questID)
     if not gates then return nil end
     if not ((_raceBit or _raceEveryOf) and _classBit) then readPlayer() end
     if not ((_raceBit or _raceEveryOf) and _classBit) then return nil end
-    return raceAllows(math.floor(gates % 1e8 / 1e4)) and hasBit(gates % 1e4, _classBit)
+    return raceAllows(math.floor(gates % 1e8 / 1e4), D.skyborne and D.skyborne[questID]) and hasBit(gates % 1e4, _classBit)
 end
 
 -- The same two gates for a quest that has no gate row here, such as one picked up inside a dungeon

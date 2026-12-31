@@ -140,11 +140,14 @@ local E = Lib.Enum
 -- Forever's set holds only what differs from Classic's
 local FOREVER = E.byExpansion and E.byExpansion.Forever or {}
 local CLASSIC = E.byExpansion and E.byExpansion.Classic or {}
+-- Names the fixes use that the peer's own list lacks: Booty Bay is area 35
+local UNLISTED = { zoneIDs = { BOOTY_BAY = 35 } }
 local function enum(name)
     local t = FOREVER[name] or CLASSIC[name] or E[name]
     assert(type(t) == "table", "no enum " .. name)
     return setmetatable({}, { __index = function(_, k)
         local v = t[k]
+        if v == nil and UNLISTED[name] then v = UNLISTED[name][k] end
         assert(v ~= nil, ("enum %s has no %s"):format(name, tostring(k)))
         return v
     end })
@@ -332,12 +335,15 @@ end
 
 -- Fix lines a review found wrong: 99199's race and next step, two rewards copied from traces, 93567's lone Praise, 8254 chained to itself.
 -- Trace lines a review found wrong: 98906's and 98908's battleground wins logged outside the battleground, 98286's skill-up on Stormwind, and
--- 93362's objectives, whose kill credit for all four plants put every plant on every objective
+-- 93362's and 92544's objectives, whose one kill credit put every creature on every objective, 97965's and 97967's skill-ups on their own
+-- giver, and 94963's giver as a kill
 local WRONG = { ["foreverQuestFixes.lua"] = { [99199] = { "requiredRaces", "nextQuestInChain" },
                                               [87288] = { "reputationReward" }, [93963] = { "reputationReward" },
                                               [93567] = { "preQuestSingle" }, [8254] = { "nextQuestInChain" } },
                 ["traces/foreverQuestTraces.lua"] = { [98906] = { "triggerEnd" }, [98908] = { "triggerEnd" },
-                                                     [98286] = { "triggerEnd" }, [93362] = { "objectives" } } }
+                                                     [98286] = { "triggerEnd" }, [93362] = { "objectives" },
+                                                     [97965] = { "triggerEnd" }, [97967] = { "triggerEnd" },
+                                                     [92544] = { "objectives" }, [94963] = { "objectives" } } }
 
 local guesses, wrongs, wrongSeen, refilled = 0, 0, {}, {}
 local traceReward = {}
@@ -519,16 +525,30 @@ end
 local HOLD = {
     -- [questID] = { field = n, keep = value }: The Darkmoon Faire stays with its herald's faction, which the peer opened to every race
     quests = { [7905] = { field = 6, keep = 77 }, [7926] = { field = 6, keep = 178 } },
-    -- [npcID] = { field = n, dropArea = areaID }: Sebastian Jurgens stands off Tanaris, and his Winterspring trace is Nami's spot
-    npcs = { [228956] = { field = 7, dropArea = 618 } },
+    -- [npcID] = { field = n, dropArea = areaID or keep = its places }: Sebastian Jurgens stands off Tanaris, and his Winterspring trace is Nami's spot
+    -- Umarak stands at the Maraudine camp in AllTheThings, the Wowhead layer and an older trace, and one trace put them far north of it
+    npcs = { [228956] = { field = 7, dropArea = 618 }, [253066] = { field = 7, keep = { [405] = { { 43.4, 78.6 } } } } },
     -- The Vertically Composited Patch Hampler lies in the Burning Steppes, and one trace put it in Mount Hyjal
     objects = { [456814] = { field = 4, dropArea = 9002482 } },
 }
+-- A kept place counts as agreed when the peer's places all lie within a map unit of it
+local function agrees(value, keep)
+    if type(keep) ~= "table" or type(value) ~= "table" then return value == keep end
+    for area in pairs(keep) do if value[area] == nil then return false end end
+    for area, spots in pairs(value) do
+        local at = keep[area] and keep[area][1]
+        if not at then return false end
+        for _, p in ipairs(spots) do
+            if math.abs(p[1] - at[1]) > 1 or math.abs(p[2] - at[2]) > 1 then return false end
+        end
+    end
+    return true
+end
 for name, holds in pairs(HOLD) do
     for id, h in pairs(holds) do
         local list, needed = out[name][id] or {}, false
         for _, o in ipairs(list) do
-            if o[1] == h.field and h.keep ~= nil then needed = o[2] == "set" and o[3] ~= h.keep end
+            if o[1] == h.field and h.keep ~= nil then needed = o[2] == "set" and not agrees(o[3], h.keep) end
             if o[1] == h.field and h.dropArea and type(o[3]) == "table" and o[3][h.dropArea] then
                 o[3][h.dropArea] = nil
                 needed = true
@@ -538,7 +558,7 @@ for name, holds in pairs(HOLD) do
         if needed then
             out[name][id] = list
             io.stderr:write(("-- peer Forever hold: %s %d field %d %s\n"):format(name, id, h.field,
-                h.keep ~= nil and ("kept at " .. tostring(h.keep)) or ("area " .. h.dropArea .. " dropped")))
+                h.keep ~= nil and ("kept at " .. (type(h.keep) == "table" and "its reviewed place" or tostring(h.keep))) or ("area " .. h.dropArea .. " dropped")))
         else
             io.stderr:write(("-- peer Forever hold no longer needed: %s %d field %d, the peer now agrees\n"):format(name, id, h.field))
         end
@@ -657,6 +677,21 @@ do
                 if #rows[id] == 0 then rows[id] = nil end
             end
         end
+    end
+end
+
+-- A trace's races gate nothing here, but another race seen with a quest held to the Skyborne alone calls for a review.
+-- Reviewed: 98517's own text is the Skyborne's, and only classes a Skyborne can be were seen with 99203 and 99216.
+do
+    local REVIEWED = { [98517] = true, [99203] = true, [99216] = true }
+    local others = {}
+    local sky = dofile(srcDir .. "/attRules.lua").skyborne or {}
+    for _, id in ipairs(sortedKeys(sky)) do
+        local seen = sky[id][1] >= 4 and not REVIEWED[id] and kept.traced[id] and kept.traced[id][6]
+        if type(seen) == "number" and (seen == 0 or seen % 4294967296 > 0) then others[#others + 1] = id end
+    end
+    if #others > 0 then
+        io.stderr:write("-- peer Forever players of other races seen with quests held to the Skyborne alone, REVIEW: " .. table.concat(others, " ") .. "\n")
     end
 end
 

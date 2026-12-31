@@ -2513,6 +2513,13 @@ function Probe:Available()
     A:All()
     line("  stage=%q  quests considered=%s  AVAILABLE=%s  race route=%s",
          tostring(A._stage), tostring(A._resolved), tostring(A._availableN), tostring(A._raceRoute))
+    local avail = ns.CLASSIC_QUEST_AVAILABLE
+    local sky, alone = 0, 0
+    for _, v in pairs(avail and avail.skyborne or {}) do
+        sky = sky + 1
+        if v >= 4 then alone = alone + 1 end
+    end
+    line("  quests with a Skyborne row=%d  for the Skyborne alone=%d (WoW Forever only)", sky, alone)
     line("  gates that actually ran: raceClass=%s trivial=%s reputation=%s highLevel=%s season=%s profession=%s",
          tostring(A._gatesRun.raceClass), tostring(A._gatesRun.trivial),
          tostring(A._gatesRun.reputation), tostring(A._gatesRun.highLevel),

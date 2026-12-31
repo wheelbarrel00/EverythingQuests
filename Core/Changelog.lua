@@ -2,6 +2,28 @@ local _, ns = ...
 
 ns.Changelog = {
     {
+        version = "2.43.0", date = "2026-12-31",
+        sections = {
+            { head = "New Features", items = {
+                { "Skyborne-only quests. 33 quests only the Skyborne can take are no longer marked for characters of other races. Among them are the welcome quests in Stormwind, Orgrimmar, Alterac Mountains and Mulgore, the riding quests on Zephras Isle and the Skyborne's own class quests. Those characters also no longer find them in the Chain Guide, the zone progress bar or the Quest Browser's \"Available to you\" list. The Quest Browser now names High Order Skyborne, Windshaper Skyborne or both on each of these quests, and on quests the Skyborne share with only some other races.", forever = true },
+                { "Class quests for Skyborne characters. Skyborne druids now see the quests for Aquatic Form and for curing poison. High Order mages see Mirror Lake in Stormwind and the quests for the Manaweave Robe and the Astral Knot Garment, and Windshaper shamans see With Wind Beneath Your Wings, which Troll shamans now see too. Windshaper characters of any class also see Compendium of the Fallen. All of these were hidden from the Skyborne before.", forever = true },
+            } },
+            { head = "Improvements", items = {
+                { "Call of Fire for Windshaper shamans. The quest that sends them to Zephras Isle is now marked in Orgrimmar, Durotar and Mulgore too, not only in Thunder Bluff.", forever = true },
+                { "New quests. Field of Honor: Week 8 and A Winter Veil Gift are now in Everything Quests. The gift is under the tree in Ironforge and Orgrimmar from December 25 to January 2. In Feralas, the Brawl at the Maul quest that starts from Razza's Heart now has a marker too. Without the four quests from the beta listed below, WoW Forever now has 1,721 quests of its own in Everything Quests, 1,530 of them on the map.", forever = true },
+                { "Enchanted Thorium Platemail. Its three volumes are back on Dire Maul's page in the Dungeons and Raids guide, as the quest data now lists them for WoW Forever.", forever = true },
+            } },
+            { head = "Bug Fixes", items = {
+                { "Quests from the beta. Hearts of the Lost, Accessories of the Lost, Sentiments of the Lost and Of Mice and Milk were removed after the WoW Forever beta. They are no longer marked, and the Quest Browser says they are not in the game. Thanks to synthosomatic for the report.", forever = true },
+                { "Lifted by Legacy and Wake Memories. Each race has one of these two quests, but Undead characters saw both, and so did Night Elves. Undead characters now see only Wake Memories, and Night Elves only Lifted by Legacy.", forever = true },
+                { "Dawn's Gambit. On Classic Era and WoW Forever, it is now marked once you have finished Leonid Barthalomew. Before, it waited for Betina Bigglezink.", classic = true },
+            } },
+            { head = "Known Issues", items = {
+                { "A few quests, such as Defending the Dead and Stronger than Steel, are marked for every race of their faction, though the quest data suggests some of those races cannot take them.", forever = true },
+            } },
+        },
+    },
+    {
         version = "2.42.0", date = "2026-12-28",
         sections = {
             { head = "New Features", items = {

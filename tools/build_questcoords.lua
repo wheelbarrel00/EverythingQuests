@@ -1801,6 +1801,11 @@ if mode == "available" then
     -- Forever's own quests took their faction in the supplement, from the collector, AllTheThings and their givers, so only upstream rows are judged here.
     local function ruleRaces(id, q)
         local races = tonumber(q[Q_RACES]) or 0
+        -- The rules file names the exact races beside the Skyborne, Forever's own quests included
+        if rules.skyborne and rules.skyborne[id] then
+            factionStats.changed[id] = rules.skyborne[id][2]
+            return factionStats.changed[id]
+        end
         if overlaid[quests] and overlaid[quests][id] then return races end
         if rules.races[id] then
             factionStats.changed[id] = races == 0 and rules.races[id] or maskAnd(races, rules.races[id])
@@ -2240,6 +2245,13 @@ if mode == "available" then
     emitScalar("minRep", minRep)
     emitScalar("maxRep", maxRep)
     if capsFile then emitScalar("maxLevel", maxLevel) end
+    if rules and rules.skyborne then
+        local at, sides = #parts + 1, {}
+        for id, r in pairs(rules.skyborne) do sides[id] = r[1] end
+        emitScalar("skyborne", sides)
+        parts[at] = "},\n-- skyborne [questID] = 1 High Order, 2 Windshaper, 3 both, and 4 more for a quest of the Skyborne alone, whose ids no race\n" ..
+            "-- mask holds. A quest with a row says all there is for them, and its mask is for every other race.\nskyborne = {\n"
+    end
     if rules then
         emitScalar("ended", ended)
         emitScalar("daily", daily)
@@ -2350,6 +2362,7 @@ if mode == "available" then
             local id = sortedIds[i]
             assert((got.maxLevel and got.maxLevel[id]) == maxLevel[id], ("quest %d level cap changed on reload"):format(id))
             assert((got.ended and got.ended[id]) == ended[id], ("quest %d ended reason changed on reload"):format(id))
+            assert((got.skyborne and got.skyborne[id]) == (rules and rules.skyborne and rules.skyborne[id] and rules.skyborne[id][1]), ("quest %d Skyborne row changed on reload"):format(id))
             assert((got.daily and got.daily[id]) == daily[id], ("quest %d daily flag changed on reload"):format(id))
         end
         local accepted = 0

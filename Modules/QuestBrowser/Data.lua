@@ -142,6 +142,22 @@ local function raceNames(A, D, mask)
     return maskNames(mask, raceName, #RACE_TOKEN, out)
 end
 
+-- The Skyborne have no mask bit, so a quest that names them says so beside its mask
+local SKYBORNE_HIGH_ORDER, SKYBORNE_WINDSHAPER = 95, 96
+
+local function questRaces(A, D, questID)
+    local mask = A:RaceMask(questID)
+    local highOrder, windshaper, alone
+    if A.SkyborneSides then highOrder, windshaper, alone = A:SkyborneSides(questID) end
+    if highOrder == nil then return raceNames(A, D, mask) end
+    local out = not alone and raceNames(A, D, mask) or {}
+    local first = highOrder and (raceName(SKYBORNE_HIGH_ORDER) or "Skyborne")
+    local second = windshaper and (raceName(SKYBORNE_WINDSHAPER) or "Skyborne")
+    if first then out[#out + 1] = first end
+    if second and second ~= first then out[#out + 1] = second end
+    return out
+end
+
 -- Blizzard's own reputation bar boundaries. The generator clamps a negative requirement to zero,
 -- so only the standings from Neutral upward can ever be stored.
 local STANDING_FLOOR = { 0, 3000, 9000, 21000, 42000 }
@@ -526,7 +542,7 @@ function QB:Record(questID)
     r.canMark = A.CanMark and A:CanMark(questID) or false
     r.inLog, r.failed = A:InLog(questID)
 
-    r.races   = raceNames(A, D, A:RaceMask(questID))
+    r.races   = questRaces(A, D, questID)
     r.classes = maskNames(A:ClassMask(questID), className, #CLASS_TOKEN)
 
     local cats = ns.CLASSIC_QUEST_CATEGORY and ns.CLASSIC_QUEST_CATEGORY[questID]

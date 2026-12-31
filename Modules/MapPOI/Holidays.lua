@@ -59,9 +59,7 @@ end
 
 M.DARKMOON, M.LUNAR_FESTIVAL = 3, 8
 
--- One time read and at most twelve date compares per pass. Without this the gate asks the client
--- for the time once per holiday quest it REACHES, bounded by the 181 in the Era table and the 352
--- in the TBC one. Fewer in practice, because race, class and level reject most of them first.
+-- One time read per pass, where the gate would otherwise ask the client once per holiday quest it reaches
 local _snap, _active = nil, {}
 
 -- Server time where the client offers it. An event flips on realm time rather than on whatever
